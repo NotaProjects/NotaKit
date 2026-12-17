@@ -1,0 +1,19 @@
+:root {
+  --paper: #fff;
+  --ink: #1b1a17;
+  --line: #1b1a1733;
+  --blue: #205bca;
+}
+
+.site-logo {
+  font: 700 30px/1.2 system-ui, "PingFang SC", sans-serif;
+  letter-spacing: -0.04em;
+  color: #1c2430;
+}
+.site-switch { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 4px; border: 1px solid var(--line); border-radius: 7px }
+.site-switch button {
+  padding: 8px 17px; border: 0; border-radius: 4px; background: transparent; color: inherit;
+  font: 500 14px system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.site-switch button:hover { background: #82828222 }
+.site-switch button[aria-pressed=true] { color: white; background: var(--blue) }

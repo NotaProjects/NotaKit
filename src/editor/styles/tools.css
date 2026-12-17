@@ -1,0 +1,93 @@
+.nk-actions, .nk-access, .nk-register {
+  display: flex; align-items: center; gap: 3px;
+}
+/* 操作键独占首行，制谱工具从第二行起连续排列。 */
+.nk-tools {
+  container: nk-tools / inline-size;
+  display: flex; justify-content: space-between; flex-wrap: wrap; row-gap: 6px;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--nk-line);
+}
+.nk-tools :is(.nk-actions, .nk-access) button {
+  width: clamp(28px, 12cqi - 3px, 36px); padding: 0;
+}
+.nk-notation {
+  --key-gap: 3px;
+  width: 100%; overflow-x: clip;
+  display: flex; flex-wrap: wrap; gap: 5px var(--key-gap);
+}
+.nk-notation button { width: 36px; min-width: 0; padding: 0 }
+.nk-notation button:focus-visible { outline-offset: -2px }
+.nk-notation :is(.nk-rhythm, .nk-unpitched, .nk-signs) {
+  display: flex; gap: var(--key-gap); position: relative;
+}
+.nk-notation .nk-quick, .nk-keyboard .nk-signs { display: contents }
+/* 分隔线跟随组首，换到行首时由容器裁掉。 */
+.nk-notation :is(.nk-unpitched, .nk-signs, .nk-quick > button:first-of-type)::before {
+  content: ""; position: absolute; inset-inline-start: calc((-1px - var(--key-gap)) / 2);
+  top: 6px; width: 1px; height: 24px; background: var(--nk-line); pointer-events: none;
+}
+@container nk-tools (width < 465px) {
+  .nk-notation { --key-gap: 1px }
+  .nk-notation button { width: min(36px, (100cqi - 11px) / 12) }
+}
+@container nk-tools (width < 400px) {
+  .nk-notation .glyph { max-width: 100% }
+  .nk-notation button.nk-picker::after { top: 3px; right: 1px }
+}
+.nk-editor button > .glyph { font-family: Bravura; width: 30px; height: 36px; fill: currentColor; }
+.nk-editor button[aria-disabled=true] { opacity: .38; cursor: not-allowed; }
+.nk-editor button[aria-expanded=true] { color: var(--nk-accent); background: var(--nk-accent-soft); }
+
+.nk-keyboard {
+  container-type:inline-size;
+  order: 1; position: sticky; bottom: 0; z-index: 1;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 7px 0;
+  padding: 6px max(8px, (100% - 560px) / 2) max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--nk-line); background: var(--nk-raised);
+}
+.nk-keyboard .nk-access { grid-column: 3; grid-row: 1; justify-self:end; }
+.nk-register { justify-content: center; gap: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.nk-range.muted { opacity:.38 }
+.nk-range { min-width: 4.5em; text-align: center; }
+.nk-keyboard :is(.nk-rhythm, .nk-edits, .nk-pitches) {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px;
+}
+.nk-editor button.nk-picker { position: relative; }
+.nk-editor .nk-picker::after {
+  content: ""; position: absolute; top: 5px; right: 5px;
+  width: 5px; height: 5px; background: currentColor; opacity: .55;
+  clip-path: polygon(0 0, 100% 0, 100% 100%); pointer-events: none;
+}
+.nk-editor button.nk-picker > svg.nk-dynamic { width: 36px; }
+.nk-editor button.nk-picker > svg.nk-tuplet-icon { width: 30px; max-width: 82%; height: 28px; }
+.nk-editor .nk-picker span { width: 26px; font-size: 15px; font-weight: 600; }
+.nk-keyboard button { height: 42px; min-width: 0; padding: 0; }
+.nk-keyboard :is(.nk-actions, .nk-register, .nk-access) button { width:clamp(22px, 10cqi - 6.4px, 44px) }
+@container (max-width:520px) {
+  .nk-keyboard :is(.nk-actions, .nk-access) { gap:0 }
+  .nk-range { min-width:0; font-size:12px }
+}
+.nk-keyboard :is(.nk-rhythm, .nk-edits, .nk-pitches) button {
+  background: var(--nk-surface); box-shadow: 0 1px 2px #1c243025; border-radius: 7px;
+}
+.nk-keyboard .nk-pitches button { height: 52px; font-size: clamp(15px, 4.6vw, 20px); font-weight: 600; }
+.nk-range, .nk-pitches button > span {
+  font-family: NotaTinos, serif;
+  font-weight: 700;
+}
+.nk-pitches.nk-altered button > span { font-size: min(1em, 4.4cqi); }
+.nk-pitches .nk-alter {
+  font-family: Bravura;
+  font-weight: 400;
+  line-height: 0;
+  vertical-align: .32em;
+  margin-right: .08em;
+}
+.nk-pitches small { font-size: .75em; }
+.nk-keyboard button:is([aria-pressed=true], :active):not([aria-disabled=true]) {
+  background: var(--nk-accent); color: var(--nk-on-accent);
+}
+@media (max-height: 500px) {
+  .nk-keyboard { position: static; }
+}

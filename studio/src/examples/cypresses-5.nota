@@ -1,0 +1,17 @@
+[nota view=staff,key=Ab,time=4/4,lineGap=1.2mm]
+!group(bracket){
+  !staff("",treble){
+    R/2 !pp !slur{G5 !beam{Eb5/8 G4/8}} | R/2 !slur{G5 !beam{Eb5/8 G4/8}} |
+    R/2 !slur{C6 !beam{Ab5/8 C5/8}} | R/2 !slur{C6 !beam{Ab5/8 C5/8}} |
+  }
+  !staff("",treble){
+    R R/8 !pp !slur{G4/8 !start(beam,b1) Eb5/8 G4/8} !slur{G4/8 Eb4/8 !end(b1)} |
+    R R/8 !slur{G4/8 !start(beam,b2) Eb5/8 G4/8} !slur{G4/8 Eb4/8 !end(b2)} |
+    R R/8 !slur{C5/8 Ab5/8 C5 Ab4/8} | R R/8 !slur{C5/8 Ab5/8 C5 Ab4/8} |
+  }
+  !staff("",alto){!barRest | !barRest | !barRest | !barRest}
+  !staff("",bass){
+    !pp !slur{!beam{Eb2/8 Bb2/8} Eb3 ~ <Eb3 Db4>/2} | !slur{!beam{Eb2/8 Bb2/8} Eb3 ~ <Eb3 Db4>/2} |
+    !slur{!beam{Ab2/8 Eb3/8} Ab3 ~ <Ab3 Eb4>/2} | !slur{!beam{Ab2/8 Eb3/8} Ab3 ~ <Ab3 Eb4>/2} |
+  }
+}

@@ -1,0 +1,9 @@
+* text=auto
+*.otf binary
+*.woff2 binary
+
+# 随 Bravura 发布的字形度量表，按上游原文件保存。
+nota-core/scene/assets/bravura_metadata.json -text -diff
+
+# FluidR3 采样保留上游文件的字节和校验值。
+src/audio/FluidR3-piano.txt -text -diff

@@ -1,0 +1,5 @@
+{
+ "extends":"../tsconfig.json",
+ "compilerOptions":{"outDir":"../.generated/formats","noEmit":false,"declaration":true,"types":[]},
+ "include":["**/*.ts"]
+}

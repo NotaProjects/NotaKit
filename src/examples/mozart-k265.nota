@@ -1,0 +1,780 @@
+[nota paper=A4,lineGap=1.6mm,time=2/4,title="小星星变奏曲",subtitle="Ah, vous dirai-je, Maman · K. 265",composer="Wolfgang Amadeus Mozart",credit="Noctave · CC BY 4.0 / NotaKit"]
+!group(brace){
+!staff(upper,treble){
+!voice(右手){
+!text("Thema") !tempo(100) C5 C5 | G5 G5 | A5 A5 | G5 G5 | F5 F5 | E5 E5 | D5 !trill D5/8. E5/16 | C5/2 :|:
+G5 G5 | F5 F5 | E5 E5 | D5 D5 |
+!lineBreak G5 G5 | F5 F5 | E5 !trill E5/8. F5/16 | !slur{E5 D5} |
+C5 C5 | G5 G5 | A5 A5 | G5 G5 | F5 F5 | E5 E5 | D5 !trill D5/8. E5/16 | !fermata C5/2 :|:
+
+!pageBreak !barNumber("1") !text("VAR. I") !text("legato",below) !beam{!start(slur,s1) D5/16 C5/16 B4/16 C5/16} !beam{B4/16 C5/16 B4/16 C5/16} |
+!beam{A5/16 G5/16 !accidental("#") F#5/16 G5/16} !beam{F#5/16 G5/16 F#5/16 G5/16} |
+!beam{!accidental("#") G#5/16 A5/16 C6/16 B5/16} !beam{D6/16 C6/16 B5/16 A5/16} |
+!beam{A5/16 G5/16 E6/16 D6/16} !beam{C6/16 B5/16 A5/16 G5/16 ~} |
+!beam{G5/16 F5/16 D6/16 C6/16} !beam{B5/16 A5/16 G5/16 F5/16 ~} |
+!beam{F5/16 E5/16 C6/16 B5/16} !beam{A5/16 G5/16 F5/16 E5/16} |
+!beam{D5/8 !slur{A5/8 G5/8} B4/8} |
+[1 C5 !end(s1) R ] :|
+[2 C5 R ] |:
+!beam{!start(slur,s2) A5/16 G5/16 !accidental("#") F#5/16 G5/16} !beam{F#5/16 G5/16 A5/16 G5/16} |
+!beam{G5/16 F5/16 E5/16 F5/16} !beam{E5/16 F5/16 G5/16 F5/16} |
+!beam{F5/16 E5/16 !accidental("#") D#5/16 E5/16} !beam{D#5/16 E5/16 F5/16 E5/16} |
+!beam{E5/16 D5/16 !accidental("#") C#5/16 D5/16} !beam{C#5/16 D5/16 E5/16 D5/16} |
+!beam{A5/16 G5/16 !accidental("#") F#5/16 G5/16} !beam{E6/16 C6/16 A5/16 G5/16} |
+!beam{G5/16 F5/16 E5/16 F5/16} !beam{D6/16 B5/16 G5/16 F5/16} |
+!beam{F5/16 E5/16 !accidental("#") D#5/16 E5/16} !beam{C6/16 G5/16 F5/16 E5/16 !end(s2)} |
+!beam{!start(slur,s3) G5/8. E5/16} D5 !end(s3) |
+!beam{!start(slur,s4) D5/16 C5/16 B4/16 C5/16} !beam{B4/16 C5/16 B4/16 C5/16} |
+!beam{A5/16 G5/16 !accidental("#") F#5/16 G5/16} !beam{F#5/16 G5/16 F#5/16 G5/16} |
+!beam{!accidental("#") G#5/16 A5/16 C6/16 B5/16} !beam{D6/16 C6/16 B5/16 A5/16} |
+!beam{A5/16 G5/16 E6/16 D6/16} !beam{C6/16 B5/16 A5/16 G5/16 ~} |
+!beam{G5/16 F5/16 D6/16 C6/16} !beam{B5/16 A5/16 G5/16 F5/16 ~} |
+!beam{F5/16 E5/16 C6/16 B5/16} !beam{A5/16 G5/16 F5/16 E5/16} |
+!beam{D5/8 !slur{A5/8 G5/8} B4/8} |
+C5 !end(s4) !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. II") !text("legato",below) C5 C5 |
+<C5 G5> <C5~ G5~> |
+<C5 G5 A5~> <F5~ A5> |
+<F5 G5~> <E5~ G5> |
+<E5 F5> <G4 D5 F5> |
+<G4 D5 E5> <A4 C5 E5> |
+<A4 C5 D5> !beam{<G4 B4~ D5~>/8. <F4 B4 D5>/16} |
+<E4 G4 C5> R :|:
+<C5 G5> <C5 G5> |
+<C5 F5> <B4 F5> |
+!beam{!trill <C5 E5>/8. D5/16} !beam{<C5 E5>/8. F5/16} |
+!start(slur,s5) <B4~ E5> <B4 D5> !end(s5) |
+<C5 G5> <C5 G5> |
+<C5 F5> <B4 F5> |
+!beam{!trill <G4 E5>/8. D5/16} !beam{<G4 E5>/8. F5/16} |
+<G4~ E5> <G4 D5> |
+<E4 G4 C5> !beam{!start(slur,s6) !trill C5/8. B4/32 C5/32} |
+G5 !end(s6) <C5~ G5~> |
+<C5 G5 A5> <C5~ F5~ A5> |
+<C5 F5 G5> !accidental("b") <Bb4 E5~ G5> |
+!accidental("#",note=3) <A4 E5 F#5> !accidental("b") !accidental("n",note=3) <Ab4 D5~ F5> |
+<A4 D5 E5> <A4 C5 E5> |
+<A4 C5 D5> !beam{<G4 B4~ D5~>/8. <F4 B4 D5>/16} |
+<E4 G4 C5> !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. III") !tuplet(3,2,bracket=false){ !beam{!start(slur,s7) C4/8 E4/8 G4/8} } !tuplet(3,2,bracket=false){ !beam{C5/8 E5/8 G5/8} } |
+!tuplet(3,2,bracket=false){ !beam{C6/8 G5/8 F5/8} } !tuplet(3,2,bracket=true){ !tuplet(3,2,bracket=false){ !start(beam,b75v1n3) E5/16 F5/16 E5/16 } D5/8 C5/8 !end(s7) !end(b75v1n3) } |
+!tuplet(3,2,bracket=false){ !beam{!trill !start(slur,s8) A5/8 !accidental("#") G#5/8 A5/8} } !tuplet(3,2,bracket=false){ !beam{C6/8 B5/8 A5/8 !end(s8)} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s9) A5/8 !accidental("#") F#5/8 !end(s9) !staccato G5/8} } !tuplet(3,2,bracket=false){ !beam{!staccato G5/8 !staccato C6/8 !staccato E6/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s10) E6/8 F5/8 !end(s10) !staccato F5/8} } !tuplet(3,2,bracket=false){ !beam{!staccato F5/8 !staccato B5/8 !staccato D6/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s11) D6/8 E5/8 !end(s11) !staccato E5/8} } !tuplet(3,2,bracket=false){ !beam{!staccato E5/8 !staccato A5/8 !staccato C6/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s12) C6/8 D5/8 !end(s12) !staccato A5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s13) A5/8 G5/8 !end(s13) !staccato B4/8} } |
+C5 R :|:
+!tuplet(3,2,bracket=false){ !beam{!trill !start(slur,s14) G5/8 !accidental("#") F#5/8 !end(s14) !staccato G5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s15) E6/8 C6/8 !end(s15) !staccato G5/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s16) G5/8 E5/8 !end(s16) !staccato F5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s17) D6/8 B5/8 !end(s17) !staccato F5/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s18) F5/8 !accidental("#") D#5/8 !end(s18) !staccato E5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s19) C6/8 G5/8 !end(s19) !staccato E5/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s20) E5/8 !accidental("#") C#5/8 !end(s20) !staccato D5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s21) F5/8 D5/8 !end(s21) !staccato B4/8} } |
+!tuplet(3,2,bracket=true){ !tuplet(3,2,bracket=false){ !start(beam,b86v1n0) !start(slur,s22) G5/16 A5/16 G5/16 } !accidental("#") F#5/8 !end(s22) !staccato G5/8 !end(b86v1n0) } !tuplet(3,2,bracket=false){ !beam{!start(slur,s23) E6/8 A5/8 !end(s23) !staccato G5/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s24) G5/8 E5/8 !end(s24) !staccato F5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s25) D6/8 G5/8 !end(s25) !staccato F5/8} } |
+!f !tuplet(3,2,bracket=false){ !beam{!start(slur,s26) F5/8 !accidental("#") D#5/8 !end(s26) !staccato E5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s27) C6/8 A5/8 !end(s27) !staccato E5/8} } |
+!beam{!start(slur,s28) G5/8. E5/16} D5 !end(s28) |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s30) C4/8 E4/8 G4/8} } !tuplet(3,2,bracket=false){ !beam{C5/8 E5/8 G5/8} } |
+!tuplet(3,2,bracket=false){ !beam{C6/8 G5/8 F5/8} } !tuplet(3,2,bracket=true){ !tuplet(3,2,bracket=false){ !start(beam,b91v1n3) E5/16 F5/16 E5/16 } D5/8 C5/8 !end(s30) !end(b91v1n3) } |
+!tuplet(3,2,bracket=false){ !beam{!trill !start(slur,s31) A5/8 !accidental("#") G#5/8 A5/8} } !tuplet(3,2,bracket=false){ !beam{C6/8 B5/8 A5/8 !end(s31)} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s32) A5/8 !accidental("#") F#5/8 !end(s32) !staccato G5/8} } !tuplet(3,2,bracket=false){ !beam{!staccato G5/8 !staccato C6/8 !staccato E6/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s33) E6/8 F5/8 !end(s33) !staccato F5/8} } !tuplet(3,2,bracket=false){ !beam{!staccato F5/8 !staccato B5/8 !staccato D6/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s34) D6/8 E5/8 !end(s34) !staccato E5/8} } !tuplet(3,2,bracket=false){ !beam{!staccato E5/8 !staccato A5/8 !staccato C6/8} } |
+!tuplet(3,2,bracket=false){ !beam{!start(slur,s35) C6/8 D5/8 !end(s35) !staccato A5/8} } !tuplet(3,2,bracket=false){ !beam{!start(slur,s36) A5/8 G5/8 !end(s36) !staccato B4/8} } |
+C5 !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. IV") <E4 G4 C5> C5 |
+<C5 E5 G5> G5 |
+!start(slur,s37) !grace{A5/16} G5 F5 !end(s37) |
+!start(slur,s38) F5 E5 !end(s38) |
+<C5 E5 F5> <G4 D5 F5> |
+<G4 D5 E5> <A4 C5 E5> |
+<A4 C5 D5> <F4 B4 D5> |
+<E4 G4 C5> R :|:
+<E5 G5> <E5 G5> |
+F5/2 |
+E5 ~ !beam{E5/8. A5/16} |
+!start(slur,s47) E5 !tuplet(3,2,bracket=false){ !beam{D5/8 !end(s47) E5/8 F5/8} } |
+G5 G5 |
+F5/2 |
+E5 ~ !beam{E5/8. A5/16} |
+!start(slur,s51) E5 !tuplet(3,2,bracket=false){ !beam{D5/8 !end(s51) F5/8 D5/8} } |
+C5 C5 |
+G5 G5 |
+!start(slur,s53) !grace{A5/16} G5 F5 !end(s53) |
+!start(slur,s54) F5 E5 !end(s54) |
+<E5 F5> <D5 F5> |
+<D5 E5> <C5 E5> |
+<C5 D5> <B4 D5> |
+<G4 C5> !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. V") !p C5 R/8 C5/8 |
+G5 R/8 G5/8 |
+A5 R/8 A5/8 |
+G5 R/8 <E5 G5>/8 |
+R/8 <E5 F5>/8 R/8 <D5 F5>/8 |
+R/8 <D5 E5>/8 R/8 <C5 E5>/8 |
+R/8 <C5 D5>/8 R/8 <B4 D5>/8 |
+C5 R :|:
+G5 R/8 !start(slur,s61) G5/8 |
+!accidental("#") F#5 !end(s61) R/8 !start(slur,s63) !accidental("n") F5/8 |
+E5 !end(s63) R/8 !start(slur,s65) !accidental("b") Eb5/8 |
+D5 !end(s65) R/8 G4/8 |
+G5 R/8 !beam{!start(slur,s68) G5/16 !accidental("#") F#5/16} |
+!accidental("n") F5 !end(s68) R/8 !beam{!start(slur,s70) F5/16 E5/16} |
+!accidental("b") Eb5 !end(s70) R/8 !beam{!start(slur,s72) !accidental("#") F#5/16 G5/16} |
+D5 !end(s72) R/8 !beam{!start(slur,s74) F5/16 D5/16} |
+C5 !end(s74) R/8 !beam{!start(slur,s76) C5/16 E5/16} |
+G5 !end(s76) R/8 !beam{!start(slur,s78) G5/16 E5/16} |
+A5 !end(s78) R/8 !beam{!start(slur,s80) A5/16 C6/16} |
+G5 !end(s80) R/8 !beam{!start(slur,s82) E5/16 G5/16 !end(s82)} |
+R/8 !beam{!start(slur,s84) G5/16 !accidental("#") F#5/16 !end(s84)} R/8 !beam{!start(slur,s85) D5/16 !accidental("n") F5/16 !end(s85)} |
+R/8 !beam{!start(slur,s86) F5/16 E5/16 !end(s86)} R/8 !beam{!start(slur,s87) G5/16 E5/16 !end(s87)} |
+R/8 !beam{!start(slur,s88) !accidental("#") C#5/16 D5/16 !end(s88)} R/8 !beam{!start(slur,s89) F5/16 D5/16 !end(s89)} |
+R/8 !beam{!start(slur,s90) B4/16 C5/16 !end(s90)} !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. VI") !p !text("legato",below) <E4 G4 C5>/8 R/8 <E4 G4 C5>/8 R/8 |
+<C5 E5 G5>/8 R/8 <C5 E5 G5>/8 R/8 |
+!text("cresc.",below) <C5 G5 A5>/8 R/8 <C5 F5 A5>/8 R/8 |
+<C5 F5 G5>/8 R/8 <C5 E5 G5>/8 R/8 |
+<A4 E5 F5>/8 R/8 <A4 D5 F5>/8 R/8 |
+<G4 D5 E5>/8 R/8 !f <A4 C5 E5>/8 R/8 |
+<F4 A4 D5>/8 R/8 <D4 F4 D5>/8 R/8 |
+<E4 G4 C5> R :|:
+!p !text("legato",below) !beam{G3/16 !accidental("#") F#3/16 G3/16 F#3/16} !beam{G3/16 F#3/16 G3/16 F#3/16} |
+!beam{G3/16 !accidental("#") F#3/16 G3/16 F#3/16} !beam{G3/16 A3/16 B3/16 A3/16} |
+!beam{C4/16 B3/16 C4/16 D4/16} !beam{E4/16 D4/16 E4/16 !accidental("#") F#4/16} |
+!text("cresc.",below) !beam{G4/16 !accidental("#") F#4/16 G4/16 F#4/16} !beam{G4/16 F#4/16 G4/16 F#4/16} |
+!beam{G4/16 !accidental("#") F#4/16 G4/16 F#4/16} !beam{G4/16 F#4/16 G4/16 F#4/16} |
+!beam{G4/16 !accidental("#") F#4/16 G4/16 F#4/16} !beam{G4/16 A4/16 B4/16 G4/16} |
+!f !beam{C5/16 B4/16 C5/16 D5/16} !beam{E5/16 D5/16 E5/16 !accidental("#") F#5/16} |
+!beam{G5/16 A5/16 F5/16 G5/16} !beam{E5/16 F5/16 D5/16 E5/16} |
+!p C5/8 R/8 <E4 G4 C5>/8 R/8 |
+<C5 E5 G5>/8 R/8 <C5 E5 G5>/8 R/8 |
+!text("cresc.",below) <C5 G5 A5>/8 R/8 <C5 F5 A5>/8 R/8 |
+<C5 F5 G5>/8 R/8 <C5 E5 G5>/8 R/8 |
+<A4 E5 F5>/8 R/8 <G4 D5 F5>/8 R/8 |
+<G4 D5 E5>/8 R/8 !f <A4 C5 E5>/8 R/8 |
+<F4 A4 D5>/8 R/8 <D4 F4 B4>/8 R/8 |
+<E4 G4 C5> !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. VII") !f !beam{!start(slur,s91) C4/8 D4/16 E4/16} !beam{F4/16 G4/16 A4/16 B4/16} |
+!beam{C5/16 D5/16 E5/16 F5/16} !beam{G5/16 A5/16 B5/16 C6/16} |
+!beam{B5/16 A5/16 !accidental("#") G#5/16 A5/16} !beam{D6/16 C6/16 B5/16 A5/16 !end(s91)} |
+!beam{!start(slur,s94) A5/16 G5/16 !accidental("#") F#5/16 G5/16 !end(s94)} R/16 !beam{!start(slur,s95) G5/16 E6/16 G5/16 !end(s95)} |
+R/16 !beam{!start(slur,s96) F5/16 E6/16 F5/16 !end(s96)} R/16 !beam{!start(slur,s97) F5/16 D6/16 F5/16 !end(s97)} |
+R/16 !beam{!start(slur,s98) E5/16 D6/16 E5/16 !end(s98)} R/16 !beam{!start(slur,s99) E5/16 C6/16 E5/16 !end(s99)} |
+R/16 !beam{!start(slur,s100) D5/16 C6/16 D5/16 !end(s100)} R/16 !beam{!start(slur,s101) D5/16 B5/16 D5/16 !end(s101)} |
+<E5 G5 C6> R :|:
+!beam{!start(slur,s102) G5/16 C6/16 E6/16 D6/16} !beam{C6/16 B5/16 A5/16 G5/16} |
+!beam{F5/16 E5/16 D5/16 C5/16} !beam{B4/16 A4/16 G4/16 F4/16} |
+!beam{E4/8 !end(s102) !start(slur,s103) !staccato E5/8} !beam{!staccato F5/8 !staccato !accidental("#") F#5/8 !end(s103)} |
+!beam{!start(slur,s104) G5/8. E5/16 !end(s104)} D5/8 R/8 |
+!f !beam{!start(slur,s105) G5/16 C6/16 E6/16 D6/16} !beam{C6/16 B5/16 A5/16 G5/16} |
+!beam{F5/16 E5/16 D5/16 C5/16} !beam{B4/16 A4/16 G4/16 F4/16} |
+!beam{E4/8 !end(s105) !start(slur,s106) !staccato E5/8} !beam{!staccato F5/8 !staccato !accidental("#") F#5/8 !end(s106)} |
+!beam{G5/8. E5/16} D5/8 R/8 |
+!f !beam{!start(slur,s107) C4/8 D4/16 E4/16} !beam{F4/16 G4/16 A4/16 B4/16} |
+!beam{C5/16 D5/16 E5/16 F5/16} !beam{G5/16 A5/16 B5/16 C6/16} |
+!beam{B5/16 A5/16 !accidental("#") G#5/16 A5/16} !beam{D6/16 C6/16 B5/16 A5/16 !end(s107)} |
+!beam{!start(slur,s110) A5/16 G5/16 !accidental("#") F#5/16 G5/16 !end(s110)} R/16 !beam{!start(slur,s111) G5/16 E6/16 G5/16 !end(s111)} |
+R/16 !beam{!start(slur,s112) F5/16 E6/16 F5/16 !end(s112)} R/16 !beam{!start(slur,s113) F5/16 D6/16 F5/16 !end(s113)} |
+R/16 !beam{!start(slur,s114) E5/16 D6/16 E5/16 !end(s114)} R/16 !beam{!start(slur,s115) E5/16 C6/16 E5/16 !end(s115)} |
+R/16 !beam{!start(slur,s116) D5/16 C6/16 D5/16 !end(s116)} R/16 !beam{!start(slur,s117) D5/16 B5/16 D5/16 !end(s117)} |
+<E5 G5 C6> !fermata R :|:
+
+!pageBreak !barNumber("1") !toKey(Cm) !text("VAR. VIII") !text("Minore") !p !beam{!staccato C5/8 !staccato D5/8} !beam{!staccato Eb5/8 !staccato F5/8} |
+G5 G5 ~ |
+G5 F5 ~ |
+F5 Eb5 ~ |
+!f Eb5 D5 ~ |
+<G4 D5> C5 ~ |
+C5 !accidental("n") B4 |
+C5 R :|:
+!p G4/2 |
+!start(slur,s119) !accidental("#") F#5 !accidental("n") F5 !end(s119) |
+!accidental("n") E5 !start(slur,s121) !accidental("b") Eb5 ~ |
+Eb5 D5 ~ !end(s121) |
+D5 C5 ~ |
+!accidental("n") <A4 C5> !accidental("n") B4 |
+!beam{!staccato C5/8 !staccato C5/8} !beam{!staccato D5/8 !staccato Eb5/8} |
+!beam{!start(slur,s125) G5/8 F5/8 !end(s125)} !beam{!staccato Eb5/8 !staccato D5/8} |
+!beam{!staccato C5/8 !staccato D5/8} !beam{!staccato Eb5/8 !staccato F5/8} |
+!beam{!start(slur,s126) !accidental("#") F#5/8 G5/16 !end(s126)} R/16 !beam{!start(slur,s127) F#5/8 G5/16 !end(s127)} R/16 |
+Ab5/2 |
+G5/2 |
+!f <G4~ F5>/2 |
+<G4 Eb5>/2 |
+D5/2 |
+C5 !fermata R :|:
+
+!pageBreak !barNumber("1") !toKey(C) !text("VAR. IX") !text("Maggiore") !p !staccato C5 !staccato C5 |
+G5 G5 ~ |
+G5 F5 ~ |
+F5 E5 ~ |
+E5 D5 ~ |
+D5 C5/8 R/8 |
+!f !beam{!start(slur,s130) C5/8 B4/8} !beam{A4/8 B4/8 !end(s130)} |
+C5 R :|:
+!p !staccato G5 !staccato G5 |
+!staccato F5 !staccato F5 |
+!staccato E5 !beam{!start(slur,s131) E5/8. F5/16 !end(s131)} |
+!start(slur,s132) E5 D5 !end(s132) |
+C5 C5 ~ |
+!beam{C5/8 B4/8} !beam{A4/8 B4/8} |
+!beam{!staccato C5/8 !staccato C5/8} !beam{!staccato D5/8 !staccato E5/8} |
+!beam{!staccato F5/8 !staccato G5/8} !beam{!staccato A5/8 !staccato B5/8} |
+!p !staccato C6 !staccato C6 |
+!staccato G5 !staccato G5 |
+!staccato A5 !staccato A5 |
+!staccato G5 !beam{!start(slur,s133) E5/8. G5/16 !end(s133)} |
+!staccato F5 !beam{!start(slur,s134) D5/8. F5/16 !end(s134)} |
+!staccato E5 !staccato C5 |
+!f !beam{!start(slur,s135) C5/8 B4/8} !beam{A4/8 B4/8 !end(s135)} |
+<E4 C5> !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. X") !p R/16 !beam{!start(slur,s136) E4/16 C5/16 E4/16 !end(s136)} R/16 !beam{!start(slur,s137) E4/16 G4/16 E4/16 !end(s137)} |
+R/16 !beam{!start(slur,s138) E4/16 C5/16 E4/16 !end(s138)} R/16 !beam{!start(slur,s139) E4/16 C5/16 E4/16 !end(s139)} |
+R/16 !beam{!start(slur,s140) F4/16 C5/16 F4/16 !end(s140)} R/16 !beam{!start(slur,s141) F4/16 C5/16 F4/16 !end(s141)} |
+R/16 !beam{!start(slur,s142) E4/16 C5/16 E4/16 !end(s142)} !f R/16 !beam{!start(slur,s143) !accidental("b") Bb4/16 <E5 G5>/16 Bb4/16 !end(s143)} |
+R/16 !beam{!start(slur,s144) A4/16 !accidental("#",note=2) <D5 F#5>/16 A4/16 !end(s144)} R/16 !beam{!start(slur,s145) !accidental("b") Ab4/16 !accidental("n",note=2) <D5 F5>/16 Ab4/16 !end(s145)} |
+R/16 !beam{!start(slur,s146) G4/16 <C5 E5>/16 G4/16 !end(s146)} R/16 !beam{!start(slur,s147) A4/16 !accidental("b",note=2) <C5 Eb5>/16 A4/16 !end(s147)} |
+R/16 !beam{!start(slur,s148) G4/16 <C5 D5>/16 G4/16 !end(s148)} R/16 !beam{!start(slur,s149) F4/16 <B4 D5>/16 F4/16 !end(s149)} |
+<E4 C5> R :|:
+!p R/16 !beam{!start(slur,s150) E4/16 C5/16 E4/16 !end(s150)} R/16 !beam{!start(slur,s151) E4/16 C5/16 E4/16 !end(s151)} |
+R/16 !beam{!start(slur,s152) D4/16 C5/16 D4/16 !end(s152)} R/16 !beam{!start(slur,s153) D4/16 B4/16 D4/16 !end(s153)} |
+R/16 !beam{!start(slur,s154) C4/16 C5/16 C4/16 !end(s154)} R/16 !beam{!start(slur,s155) G4/16 !accidental("b",note=2) <C5 Eb5>/16 G4/16 !end(s155)} |
+R/16 !beam{!start(slur,s156) A4/16 <C5 D5>/16 A4/16 !end(s156)} R/16 !beam{!start(slur,s157) !accidental("b") Ab4/16 <B4 D5>/16 Ab4/16 !end(s157)} |
+!f R/16 !beam{!start(slur,s158) G4/16 <C5 E5>/16 G4/16 !end(s158)} R/16 !beam{!start(slur,s159) G4/16 !accidental("#") <C#5 G5>/16 G4/16 !end(s159)} |
+R/16 !beam{!start(slur,s160) A4/16 !accidental("#",note=2) <D5 F#5>/16 A4/16 !end(s160)} R/16 !beam{!start(slur,s161) !accidental("b") Ab4/16 !accidental("n",note=2) <D5 F5>/16 Ab4/16 !end(s161)} |
+R/16 !beam{!start(slur,s162) G4/16 <C5 E5>/16 G4/16 !end(s162)} R/16 !beam{!start(slur,s163) A4/16 !accidental("b",note=2) <C5 Eb5>/16 A4/16 !end(s163)} |
+!beam{!start(slur,s164) D5/16 C5/16 B4/16 A4/16} !beam{G4/16 F4/16 E4/16 D4/16 !end(s164)} |
+!p R/16 !beam{!start(slur,s165) E4/16 C5/16 E4/16 !end(s165)} R/16 !beam{!start(slur,s166) E4/16 G4/16 E4/16 !end(s166)} |
+R/16 !beam{!start(slur,s167) E4/16 C5/16 E4/16 !end(s167)} R/16 !beam{!start(slur,s168) E4/16 C5/16 E4/16 !end(s168)} |
+R/16 !beam{!start(slur,s169) F4/16 C5/16 F4/16 !end(s169)} R/16 !beam{!start(slur,s170) F4/16 C5/16 F4/16 !end(s170)} |
+R/16 !beam{!start(slur,s171) E4/16 C5/16 E4/16 !end(s171)} !f R/16 !beam{!start(slur,s172) !accidental("b") Bb4/16 <E5 G5>/16 Bb4/16 !end(s172)} |
+R/16 !beam{!start(slur,s173) A4/16 !accidental("#",note=2) <D5 F#5>/16 A4/16 !end(s173)} R/16 !beam{!start(slur,s174) !accidental("b") Ab4/16 <D5 F#5>/16 Ab4/16 !end(s174)} |
+R/16 !beam{!start(slur,s175) G4/16 <C5 E5>/16 G4/16 !end(s175)} R/16 !beam{!start(slur,s176) A4/16 !accidental("b",note=2) <C5 Eb5>/16 A4/16 !end(s176)} |
+R/16 !beam{!start(slur,s177) G4/16 <C5 D5>/16 G4/16 !end(s177)} R/16 !beam{!start(slur,s178) F4/16 <B4 D5>/16 F4/16 !end(s178)} |
+<E4 C5> !fermata R :|:
+
+!pageBreak !barNumber("1") !text("VAR. XI") !tempo(44) !text("Adagio") !p !beam{!start(slur,s179) C5/8. G4/16 !end(s179)} !beam{!start(slur,s180) E5/8. C5/16 !end(s180)} |
+G5/8 G5 G5/8 |
+!fp <C5 G5 A5>/8 <C5 F5 A5> <C5 F5 A5>/8 |
+!fp <C5 F5 G5>/8 <C5 E5 G5> <C5 E5 G5>/8 |
+!beam{G5/16 F5/16 !trill F5/8} R/16 !beam{!slur{!grace{E6/16} D6/16} !slur{!grace{C6/16} B5/16} !slur{!grace{A5/16} G5/16}} |
+!beam{!slur{F5/16. D#5/32} E5/8} R/16 !beam{!slur{!grace{A5/16} G5/16} !slur{!grace{F5/16} E5/16} !slur{!grace{Dn5/16} C5/16}} |
+!beam{!slur{B4/16. A4/32} !slur{!grace{G5/32} F5/16 E5/32 D5/32}} !beam{!slur{C5/8 B4/8}} |
+!start(slur,s197) <F4 G4~ B4 D5> <E4 G4 C5>/8 !end(s197) R/8 :|:
+!p !beam{!start(slur,s198) G5/8. A5/32 B5/32} !beam{C6/16 !end(s198) !staccato B5/16 !staccato A5/16 !staccato G5/16} |
+!beam{!start(slur,s199) G5/16 F5/32 !end(s199)} R/32 !beam{!start(slur,s200) E5/16 D5/32 !end(s200)} R/32 !beam{!start(slur,s201) C5/8 B4/16 !end(s201)} R/16 |
+!beam{C5/8. !slur{!grace{D5/32 C5/32 B4/32 C5/32} D5/16}} !beam{E5/8. !slur{!grace{F5/32 E5/32 D5/32 E5/32 G5/32} F5/16}} |
+!beam{!start(slur,s204) E5/8. F5/32 E5/32} !beam{D5/16 !end(s204) !start(slur,s205) !staccato E5/16 !staccato F5/16 !staccato !accidental("#") F#5/16 !end(s205)} |
+!beam{!start(slur,s206) G5/8. A5/32 B5/32} !beam{C6/32 D6/32 E6/32 D6/32 C6/32 B5/32 A5/32 G5/32 !end(s206)} |
+!text("cresc.",below) !beam{!start(slur,s207) G5/32 F5/32 !end(s207) !start(slur,s208) F6/32 E6/32 !end(s208) !start(slur,s209) E6/32 D6/32 !end(s209) !start(slur,s210) D6/32 C6/32 !end(s210)} !beam{!start(slur,s211) C6/32 B5/32 !end(s211) !start(slur,s212) B5/32 A5/32 !end(s212) !start(slur,s213) A5/32 G5/32 !end(s213) !start(slur,s214) G5/32 F5/32 !end(s214)} |
+!beam{!start(slur,s215) E5/16. C6/32 !end(s215) !fermata C6/8 ~} !beam{C6/32 !start(slur,s216) D6/32 E6/32 D6/32 C6/16. !end(s216) !accidental("#") F#5/32} |
+!start(slur,s217) A5 G5/8 !end(s217) !tuplet(3,2,bracket=true){ !fermata R/32 !start(beam,b281v1n3) !start(slur,s218) A5/32 G5/32 } !tuplet(3,2,bracket=false){ F5/32 E5/32 D5/32 !end(s218) !end(b281v1n3) } |
+!beam{!start(slur,s221) C5/8. G4/16 !end(s221)} !beam{!start(slur,s222) E5/8. C5/16 !end(s222)} |
+G5/8 G5 G5/8 |
+!fp <C5 G5 A5>/8 <C5 F5 A5> <C5 F5 A5>/8 |
+!fp <C5 F5 G5>/8 <C5 E5 G5> <C5 E5 G5>/8 |
+!beam{G5/16 F5/16 !trill F5/8} R/16 !beam{!slur{!grace{E6/16} D6/16} !slur{!grace{C6/16} B5/16} !slur{!grace{A5/16} G5/16}} |
+!beam{!slur{F5/16. D#5/32} E5/8} R/16 !beam{!slur{!grace{A5/16} G5/16} !slur{!grace{F5/16} E5/16} !slur{!grace{Dn5/16} C5/16}} |
+!beam{!slur{B4/16. A4/32} !slur{!grace{G5/32} F5/16 E5/32 D5/32}} !beam{!slur{C5/8 B4/8}} |
+!start(slur,s239) <F4 G4~ B4 D5> <E4 G4 C5>/8 !end(s239) !fermata R/8 :|:
+
+!pageBreak !barNumber("1") !toTime(3/4) !text("VAR. XII") !tempo(132) !text("Allegro") !f <E4 G4 C5> R !beam{!start(slur,s240) !trill C5/8. B4/32 C5/32} |
+G5 !end(s240) R !beam{!start(slur,s242) !trill C5/8. B4/32 C5/32 !end(s242)} |
+<C5 G5 A5> <C5 F5 A5> <C5 F5 A5> |
+<C5 E5 G5> R !beam{!start(slur,s245) !trill G5/8. !accidental("#") F#5/32 G5/32} |
+!accidental("#") F#5 !end(s245) R !beam{!start(slur,s248) !trill !accidental("n") F5/8. E5/32 F5/32} |
+E5 !end(s248) R !beam{!start(slur,s251) !trill C5/8. B4/32 C5/32} |
+B4 F5 !end(s251) <D4 F4 B4> |
+<E4 C5> R R :|:
+!beam{!start(slur,s257) A5/16 G5/16 !accidental("#") F#5/16 G5/16} !beam{F#5/16 G5/16 F#5/16 G5/16} !beam{F#5/16 G5/16 F#5/16 G5/16 !end(s257)} |
+!beam{!start(slur,s259) G5/16 !accidental("n") F5/16 E5/16 F5/16} !beam{E5/16 F5/16 E5/16 F5/16} !beam{E5/16 F5/16 E5/16 F5/16 !end(s259)} |
+!beam{!start(slur,s261) F5/16 E5/16 !accidental("#") D#5/16 E5/16} !beam{D#5/16 E5/16 D#5/16 E5/16} !beam{D#5/16 E5/16 D#5/16 E5/16 !end(s261)} |
+!beam{!start(slur,s263) E5/16 !accidental("n") D5/16 !accidental("#") C#5/16 D5/16} !beam{C#5/16 D5/16 C#5/16 D5/16} !beam{C#5/16 D5/16 C#5/16 D5/16 !end(s263)} |
+!beam{!start(slur,s265) A5/16 G5/16 !accidental("#") F#5/16 G5/16} !beam{F#5/16 G5/16 F#5/16 G5/16} !beam{E6/16 G5/16 E6/16 G5/16 !end(s265)} |
+!beam{!start(slur,s267) G5/16 !accidental("n") F5/16 E5/16 F5/16} !beam{E5/16 F5/16 E5/16 F5/16} !beam{D6/16 F5/16 D6/16 F5/16 !end(s267)} |
+!beam{!start(slur,s269) F5/16 E5/16 !accidental("#") D#5/16 E5/16} !beam{D#5/16 E5/16 D#5/16 E5/16} !beam{C6/16 E5/16 C6/16 E5/16 !end(s269)} |
+!beam{!start(slur,s271) E5/16 !accidental("n") D5/16 !accidental("#") C#5/16 D5/16} !beam{C#5/16 D5/16 C#5/16 D5/16} !beam{G5/16 B4/16 G5/16 B4/16 !end(s271)} |
+!accidental("n",note=3) <E4 G4 C5> R !beam{!start(slur,s273) !trill C5/8. B4/32 C5/32} |
+G5 !end(s273) R !beam{!start(slur,s275) !trill C5/8. B4/32 C5/32 !end(s275)} |
+<C5 G5 A5> <C5 F5 A5> <C5 F5 A5> |
+<C5 E5 G5> R !beam{!start(slur,s278) !trill G5/8. !accidental("#") F#5/32 G5/32} |
+!accidental("#") F#5 !end(s278) R !beam{!start(slur,s280) !trill !accidental("n") F5/8. E5/32 F5/32} |
+E5 !end(s280) R !beam{!start(slur,s283) !trill C5/8. B4/32 C5/32} |
+D5 F5 !end(s283) <D4 F4 B4> |
+[1 <E4 C5> R R ] :|
+[2 <E4 G4 C5> R !beam{!start(slur,s289) !trill G5/8. !accidental("#") F#5/32 G5/32} ] |
+!accidental("#") F#5 !end(s289) R !beam{!start(slur,s292) !trill !accidental("n") F5/8. E5/32 F5/32} |
+E5 !end(s292) R !beam{!start(slur,s295) !trill C5/8. B4/32 C5/32} |
+D5 !end(s295) R <D4 F4 B4> |
+!beam{!start(slur,s300) C5/16 G4/16 A4/16 B4/16} !beam{C5/16 D5/16 E5/16 F5/16} !beam{G5/16 A5/16 B5/16 C6/16} |
+!beam{G5/16 A5/16 F5/16 G5/16} !beam{E5/16 F5/16 D5/16 E5/16} !beam{C5/16 D5/16 B4/16 D5/16} |
+!beam{C5/16 G4/16 A4/16 B4/16} !beam{C5/16 D5/16 E5/16 F5/16} !beam{G5/16 A5/16 B5/16 C6/16} |
+!beam{G5/16 A5/16 F5/16 G5/16} !beam{E5/16 F5/16 D5/16 E5/16} !beam{C5/16 D5/16 B4/16 D5/16 !end(s300)} |
+C5 R/16 !beam{!start(slur,s301) C4/16 B3/16 C4/16 !end(s301)} R/16 !beam{!start(slur,s302) E4/16 !accidental("#") D#4/16 E4/16 !end(s302)} |
+R/16 !beam{!start(slur,s303) G4/16 !accidental("#") F#4/16 G4/16 !end(s303)} R/16 !beam{!start(slur,s304) E4/16 !accidental("#") D#4/16 E4/16 !end(s304)} R/16 !beam{!start(slur,s305) G4/16 F#4/16 G4/16 !end(s305)} |
+R/16 !beam{!start(slur,s306) C5/16 B4/16 C5/16 !end(s306)} R/16 !beam{!start(slur,s307) E5/16 !accidental("#") D#5/16 E5/16 !end(s307)} R/16 !beam{!start(slur,s308) G5/16 !accidental("#") F#5/16 G5/16 !end(s308)} |
+<C5 E5 G5 C6> R/2 |]
+}
+!voice(上谱表内声部){
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent |
+<C5 A5>/2 |
+<C5 G5>/2 |
+!absent | !absent | !absent | !absent | !absent |
+!start(slur,s45) E5 D5 !end(s45) |
+!start(slur,s46) D5 C5 !end(s46) |
+!start(slur,s48) C5 B4 !end(s48) |
+E5 E5 |
+!start(slur,s49) E5 D5 !end(s49) |
+!start(slur,s50) D5 C5 !end(s50) |
+!start(slur,s52) C5 B4 !end(s52) |
+<E4 G4> R |
+<C5 E5> R |
+<C5 A5>/2 |
+<C5 G5>/2 |
+C5 G4 |
+G4 A4 |
+A4 F4 |
+E4 R |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent |
+Ab5/2 |
+G5/2 |
+<G4~ F5~>/2 |
+<G4 F5> R |
+D5/2 |
+!absent |
+R/8 !start(slur,s118) G5/8 !beam{Ab5/8 G5/8 !end(s118)} |
+!start(slur,s120) Ab4 !accidental("n") B4 !end(s120) |
+!beam{C5/8 !start(slur,s122) G4/8} !beam{!accidental("b") Ab4/8 G4/8 !end(s122)} |
+!start(slur,s123) !accidental("#") F#4 !accidental("n") F4 !end(s123) |
+!accidental("n") E4 !accidental("b") Eb4 ~ |
+Eb4 !accidental("b") Ab4 |
+G4/2 |
+G4/2 |
+!absent | !absent |
+G5 !accidental("n") F5 ~ |
+F5 Eb5 ~ |
+Eb5 D5 ~ |
+D5 C5 ~ |
+C5 !accidental("n") B4 |
+C5 R |
+!absent | !absent |
+A5/2 |
+G5/2 |
+F5/2 |
+E5/4. C5/8 |
+<D4 F4>/2 |
+E4 R |
+!absent | !absent | !absent | !absent |
+G4/2 |
+G4/2 |
+G4/2 |
+G4 R |
+!absent | !absent |
+F5 F5 |
+C5 C5 |
+B4 B4 |
+C5 <E4 G4> |
+<D4 F4>/2 |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+B4/8 R/8 R |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent |
+!absent
+}
+}
+!staff(lower,bass){
+!voice(左手){
+C3 C4 | E4 C4 | F4 C4 | E4 C4 | D4 B3 | C4 A3 | F3 G3 | C3/2 |
+E4 G3 | D4 G3 | C4 G3 | B3 G3 |
+E4 G3 | D4 G3 | C4 C4/8. D4/16 | !slur{C4 B3} |
+C3 C4 | E4 C4 | F4 C4 | E4 C4 | D4 B3 | C4 A3 | F3 G3 | C3/2 |
+C3 !slur{C4 |
+E4 C4 |
+F4 C4} |
+<C4 E4> R/8. !accidental("#") C#4/16 |
+D4 R/8. B3/16 |
+C4 R/8. A3/16 |
+F3 G3 |
+!beam{C4/8 G3/8} !beam{E3/8 G3/8} |
+C4 C3 |
+E4 G3 |
+D4 G3 |
+C4 G3 |
+F4 G3 |
+<G3 E4>/2 |
+<G3 D4>/2 |
+<G3 C4> R/8. C4/16 |
+!slur{E4/8. C4/16 B3} |
+C3 !slur{C4 |
+E4 C4 |
+F4 C4} |
+<C4 E4> R/8. !accidental("#") C#4/16 |
+D4 R/8. B3/16 |
+C4 R/8. A3/16 |
+F3 G3 |
+C4 C3 |
+!beam{C3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{E3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{F3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{A2/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{A2/16 A3/16 !accidental("#") G#3/16 A3/16} !beam{B2/16 B3/16 !accidental("#") A#3/16 B3/16} |
+!beam{C3/16 C4/16 B3/16 C4/16} !beam{A2/16 A3/16 !accidental("#") G#3/16 A3/16} |
+!beam{F2/16 F3/16 E3/16 F3/16} !beam{G2/16 G3/16 !accidental("#") F#3/16 G3/16} |
+C2 C3 |
+!beam{G3/16 E4/16 !accidental("#") D#4/16 E4/16} !beam{F4/16 E4/16 D#4/16 E4/16} |
+!beam{G3/16 D4/16 !accidental("#") C#4/16 D4/16} !beam{E4/16 D4/16 C#4/16 D4/16} |
+!beam{G3/16 G4/16 !accidental("#") F#4/16 G4/16} !beam{A4/16 G4/16 F#4/16 G4/16} |
+!beam{G3/16 F4/16 E4/16 F4/16} !beam{G4/16 F4/16 E4/16 F4/16} |
+!beam{G3/16 E4/16 !accidental("#") D#4/16 E4/16} !beam{F4/16 E4/16 D#4/16 E4/16} |
+!beam{G3/16 D4/16 !accidental("#") C#4/16 D4/16} !beam{E4/16 D4/16 C#4/16 D4/16} |
+!beam{G3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{G3/16 B3/16 !accidental("#") A#3/16 B3/16} !beam{C4/16 B3/16 A#3/16 B3/16} |
+!beam{C3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{E3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{F3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} |
+!beam{C3/16 C4/16 B3/16 C4/16} !beam{!accidental("#") C#3/16 !accidental("#") C#4/16 !accidental("#") B#3/16 C#4/16} |
+!beam{D3/16 D4/16 !accidental("#") C#4/16 D4/16} !beam{B2/16 B3/16 !accidental("#") A#3/16 B3/16} |
+!beam{C3/16 C4/16 B3/16 C4/16} !beam{A2/16 A3/16 !accidental("#") G#3/16 A3/16} |
+!beam{F2/16 F3/16 E3/16 F3/16} !beam{G2/16 G3/16 !accidental("#") F#3/16 G3/16} |
+C2 C3 |
+C2 C3 |
+<E3 C4~> <C3 C4> |
+<F3 C4~> <C3 C4> |
+<E3 C4~> <C3 C4> |
+<A3 C4> <B3 D4> |
+<C4 E4> <A3 C4> |
+<F3 A3> !beam{<G3~ B3 F4~>/8. <G3 D4 F4>/16} |
+!tuplet(3,2,bracket=false){ !beam{<C4 E4>/8 G3/8 E3/8} } C3 |
+<G3~ E4> <G3 C4> |
+<G3~ D4> <G3 B3> |
+<G3~ C4> <G3 E4> |
+<G3 F4>/2 |
+<G3~ E4> !accidental("#",note=2) <G3 C#4> |
+<G3~ D4> <G3 B3> |
+<G3 C4> !accidental("#") <F#3 A3 C4> |
+!beam{!start(slur,s29) <G3~ E4>/8. <G3~ C4>/16 !end(s29)} <G3 B3> |
+C2 C3 |
+<E3 C4~> <C3 C4> |
+<F3 C4~> <C3 C4> |
+<E3 C4~> <C3 C4> |
+<A3 C4> <B3 D4> |
+<C4 E4> <A3 C4> |
+<F3 A3> !beam{<G3~ B3 F4~>/8. <G3 D4 F4>/16} |
+!tuplet(3,2,bracket=false){ !beam{<C4 E4>/8 G3/8 E3/8} } C3 |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 F2/8 A2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 A3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{!staccato A1/8 !start(slur,s39) !accidental("#") G#2/8 A2/8 !end(s39)} } !tuplet(3,2,bracket=false){ !beam{!staccato B1/8 !start(slur,s40) !accidental("#") A#2/8 B2/8 !end(s40)} } |
+!tuplet(3,2,bracket=false){ !beam{!staccato C2/8 !start(slur,s41) B2/8 C3/8 !end(s41)} } !tuplet(3,2,bracket=false){ !beam{!staccato A1/8 !start(slur,s42) !accidental("#") G#2/8 A2/8 !end(s42)} } |
+!tuplet(3,2,bracket=false){ !beam{!staccato F1/8 !start(slur,s43) E2/8 F2/8 !end(s43)} } !tuplet(3,2,bracket=false){ !beam{!staccato E1/8 !start(slur,s44) !accidental("#") F#2/8 G2/8 !end(s44)} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } C3 |
+!tuplet(3,2,bracket=false){ !beam{G2/8 C3/8 E3/8} } !tuplet(3,2,bracket=false){ !beam{G3/8 C4/8 E4/8} } |
+!tuplet(3,2,bracket=false){ !beam{G4/8 !accidental("#") F#4/8 G4/8} } !tuplet(3,2,bracket=false){ !beam{G3/8 A3/8 B3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C4/8 B3/8 C4/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 F3/8} } |
+!tuplet(3,2,bracket=false){ !beam{G3/8 !accidental("#") F#3/8 G3/8} } G2 |
+!tuplet(3,2,bracket=false){ !beam{G2/8 C3/8 E3/8} } !tuplet(3,2,bracket=false){ !beam{G3/8 C4/8 E4/8} } |
+!tuplet(3,2,bracket=false){ !beam{G4/8 !accidental("#") F#4/8 G4/8} } !tuplet(3,2,bracket=false){ !beam{G3/8 A3/8 B3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C4/8 B3/8 C4/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 F3/8} } |
+!tuplet(3,2,bracket=false){ !beam{G3/8 !accidental("#") F#3/8 G3/8} } G2 |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 F2/8 A2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 F3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } !tuplet(3,2,bracket=false){ !beam{C3/8 E3/8 C3/8} } |
+!tuplet(3,2,bracket=false){ !beam{!staccato A1/8 !start(slur,s55) !accidental("#") G#2/8 A2/8 !end(s55)} } !tuplet(3,2,bracket=false){ !beam{!staccato B1/8 !start(slur,s56) !accidental("#") A#2/8 B2/8 !end(s56)} } |
+!tuplet(3,2,bracket=false){ !beam{!staccato C2/8 !start(slur,s57) B2/8 C3/8 !end(s57)} } !tuplet(3,2,bracket=false){ !beam{A1/8 !start(slur,s58) B2/8 C3/8 !end(s58)} } |
+!tuplet(3,2,bracket=false){ !beam{!staccato F1/8 !start(slur,s59) E2/8 F2/8 !end(s59)} } !tuplet(3,2,bracket=false){ !beam{!staccato G1/8 !start(slur,s60) !accidental("#") F#2/8 G2/8 !end(s60)} } |
+!tuplet(3,2,bracket=false){ !beam{C2/8 E2/8 G2/8} } C3 |
+R/8 C4/8 E4 |
+R/8 E4/8 C4 |
+R/8 F4/8 C4 |
+R/8 E4/8 C4 |
+D4/8 R/8 B3/8 R/8 |
+C4/8 R/8 A3/8 R/8 |
+F3/8 R/8 G3/8 R/8 |
+R/8 C4/8 C3 |
+R/8 !start(slur,s62) E4/8 G3 !end(s62) |
+R/8 !start(slur,s64) D4/8 G3 !end(s64) |
+R/8 !start(slur,s66) C4/8 G3 !end(s66) |
+R/8 !start(slur,s67) B3/8 G3 !end(s67) |
+R/8 !start(slur,s69) E4/8 G3 !end(s69) |
+R/8 !start(slur,s71) D4/8 G3 !end(s71) |
+R/8 !start(slur,s73) C4/8 G3 !end(s73) |
+R/8 !start(slur,s75) B3/8 G3 !end(s75) |
+R/8 !beam{!start(slur,s77) C3/16 E3/16} G3 !end(s77) |
+R/8 !beam{!start(slur,s79) C4/16 E4/16} G4 !end(s79) |
+R/8 !beam{!start(slur,s81) E4/16 A4/16} C4 !end(s81) |
+R/8 !beam{!start(slur,s83) E4/16 G4/16} C4 !end(s83) |
+D4/8 R/8 B3/8 R/8 |
+C4/8 R/8 E3/8 R/8 |
+F3/8 R/8 G3/8 R/8 |
+C4/8 R/8 C3/8 R/8 |
+!beam{C3/16 B2/16 C3/16 B2/16} !beam{C3/16 B2/16 C3/16 B2/16} |
+!beam{C3/16 B2/16 C3/16 B2/16} !beam{C3/16 D3/16 E3/16 C3/16} |
+!beam{F3/16 E3/16 F3/16 E3/16} !beam{F3/16 G3/16 A3/16 B3/16} |
+!beam{C4/16 B3/16 C4/16 B3/16} !beam{C4/16 D4/16 E4/16 C4/16} |
+!beam{D4/16 !accidental("#") C#4/16 D4/16 !accidental("n") C4/16} !beam{B3/16 A3/16 B3/16 G3/16} |
+!beam{C4/16 B3/16 C4/16 B3/16} !beam{A3/16 !accidental("#") G#3/16 A3/16 !accidental("n") G3/16} |
+!beam{F3/16 E3/16 F3/16 D3/16} !beam{G3/16 !accidental("#") F#3/16 G3/16 G2/16} |
+!beam{C3/16 G2/16 E2/16 G2/16} C2 |
+<G2 E3> <G2 E3> |
+<G2 D3 F3> <G2 D3 F3> |
+<G2 C3 E3> <G2 C3 E3> |
+<G2 B2 D3> <G2 B2 D3> |
+<G2 E3 G3> <G2 E3 G3> |
+<G2 D3 F3> <G2 D3 F3> |
+<G2 C3 E3> <G2 C3 E3> |
+<G2 B2 D3> R |
+!beam{C3/16 B2/16 C3/16 B2/16} !beam{C3/16 B2/16 C3/16 B2/16} |
+!beam{C3/16 B2/16 C3/16 B2/16} !beam{C3/16 D3/16 E3/16 C3/16} |
+!beam{F3/16 E3/16 F3/16 E3/16} !beam{F3/16 G3/16 A3/16 B3/16} |
+!beam{C4/16 B3/16 C4/16 B3/16} !beam{C4/16 D4/16 E4/16 C4/16} |
+!beam{D4/16 !accidental("#") C#4/16 D4/16 !accidental("n") C4/16} !beam{B3/16 A3/16 B3/16 G3/16} |
+!beam{C4/16 B3/16 C4/16 B3/16} !beam{A3/16 !accidental("#") G#3/16 A3/16 !accidental("n") G3/16} |
+!beam{F3/16 E3/16 F3/16 D3/16} !beam{G3/16 !accidental("#") F#3/16 G3/16 G2/16} |
+!beam{C3/16 G2/16 E2/16 G2/16} C2 |
+<C2 C3>/2 |
+!start(slur,s92) E3 C3 !end(s92) |
+!start(slur,s93) F3 C3 !end(s93) |
+E3 <C3 C4> |
+<A2 A3> <B2 B3> |
+!accidental("#") !accidental("#",note=2) <G#2 G#3> <A2 A3> |
+<F2 F3> <G2 G3> |
+<C2 C3> R |
+<G3 E4>/2 |
+<G3 D4>/2 |
+<G3 C4>/2 |
+<G3 B3>/2 |
+<G3 E4>/2 |
+<G3 D4>/2 |
+<G3 C4>/2 |
+<G3 B3>/2 |
+<C2 C3>/2 |
+!start(slur,s108) E3 C3 !end(s108) |
+!start(slur,s109) F3 C3 !end(s109) |
+E3 <C3 C4> |
+<A2 A3> <B2 B3> |
+!accidental("#") !accidental("#",note=2) <G#2 G#3> <A2 A3> |
+<F2 F3> <G2 G3> |
+<C2 C3> R |
+R/2 |
+R/2 |
+!toClef(treble) !beam{!staccato F4/8 !staccato G4/8} !beam{!staccato Ab4/8 !staccato Bb4/8} |
+C5 C5 |
+!toClef(bass) !beam{!staccato G3/8 !staccato !accidental("n") A3/8} !beam{!staccato !accidental("n") B3/8 !staccato G3/8} |
+!beam{!staccato C4/8 !staccato G3/8} !beam{!staccato !accidental("b") Ab3/8 !staccato Eb3/8} |
+!beam{!staccato F3/8 !staccato D3/8} !beam{!staccato G3/8 !staccato G2/8} |
+C3 C2 |
+<G2~ G3~>/2 |
+<G2 G3>/2 |
+G3/2 |
+!start(slur,s124) !accidental("n") A3 !accidental("n") B3 !end(s124) |
+!beam{C4/8 <G2 G3>/8} !beam{!accidental("b") !accidental("b",note=2) <Ab2 Ab3>/8 <G2 G3>/8} |
+!accidental("#") !accidental("#",note=2) <F#2 F#3> !accidental("n") !accidental("n",note=2) <F2 F3> |
+!accidental("n") !accidental("n",note=2) <E2 E3> !accidental("b") !accidental("b",note=2) <Eb2 Eb3> |
+<D2 D3> <G1 G2> |
+<C2 C3> R |
+R/2 |
+!toClef(treble) !beam{!staccato F4/8 !staccato G4/8} !beam{!staccato Ab4/8 !staccato Bb4/8} |
+!beam{!start(slur,s128) Bb4/8 C5/16 !end(s128)} R/16 !beam{!start(slur,s129) Bb4/8 C5/16 !end(s129)} R/16 |
+!toClef(bass) !beam{!staccato G3/8 !staccato !accidental("n") A3/8} !beam{!staccato !accidental("n") B3/8 !staccato G3/8} |
+!beam{!staccato C4/8 !staccato G3/8} !beam{!staccato !accidental("b") Ab3/8 !staccato Eb3/8} |
+!beam{!staccato F3/8 !staccato D3/8} !beam{!staccato G3/8 !staccato G2/8} |
+C3 C2 |
+R/2 |
+R/2 |
+!toClef(treble) !staccato F4 !staccato F4 |
+!staccato C5 !staccato C5 |
+!toClef(bass) !staccato G3 !staccato G3 |
+!staccato C4 !staccato C4 |
+<G1 G2> <G1 G2> |
+C2 R |
+R/2 |
+R/2 |
+!toClef(treble) !staccato <G4 C5> !staccato <G4 C5> |
+!staccato <F4 B4> !staccato <F4 B4> |
+!toClef(bass) !staccato <G3 E4> !staccato <G3 E4> |
+!staccato <F3 D4> !staccato <F3 D4> |
+!staccato <G2 E3> !staccato <G2 E3> |
+!staccato <F2 D3> !staccato <F2 D3> |
+!staccato <E2 C3> R |
+R/2 |
+R/2 |
+R/2 |
+!staccato G4 !staccato G4 |
+!staccato C4 !staccato C4 |
+<G1 G2> <G1 G2> |
+<C2 C3> R |
+<C2 C3> !text("m. s.") !onStaff(upper){C5 |
+G5 G5 |
+A5 A5 |
+G5} !accidental("#") !accidental("#",note=2) <C#3 C#4> |
+<D3 D4> <B2 B3> |
+<C3 C4> !accidental("#") !accidental("#",note=2) <F#2 F#3> |
+<G2 G3> G2 |
+C3 C2 |
+<G1 G2> !text("m. s.") !onStaff(upper){G5 |
+!accidental("#") F#5 !accidental("n") F5 |
+E5} <G2 G3> |
+!accidental("#") !accidental("#",note=2) <F#2 F#3> !accidental("n") !accidental("n",note=2) <F2 F3> |
+<E2 E3> !accidental("b") !accidental("b",note=2) <Eb2 Eb3> |
+<D2 D3> <B1 B2> |
+<C2 C3> !accidental("#") !accidental("#",note=2) <F#1 F#2> |
+<G1 G2> R |
+<C2 C3> !text("m. s.") !onStaff(upper){C5 |
+G5 G5 |
+A5 A5 |
+G5} !accidental("#") !accidental("#",note=2) <C#3 C#4> |
+<D3 D4> <B2 B3> |
+<C3 C4> !accidental("#") !accidental("#",note=2) <F#2 F#3> |
+<G2 G3> G2 |
+C3 C2 |
+R/2 |
+!beam{!start(slur,s181) C4/8. G3/16 !end(s181)} !beam{!start(slur,s182) E4/8. C4/16 !end(s182)} |
+!beam{!start(slur,s183) <F2 F3>/8. C3/16 !end(s183)} !beam{!start(slur,s184) A3/8. F3/16 !end(s184)} |
+!beam{!start(slur,s185) C3/8. G2/16 !end(s185)} !beam{!start(slur,s186) E3/8. C3/16 !end(s186)} |
+<A3 C4 F4>/8 R/8 <B3 D4 G4>/8 R/8 |
+<C4 E4 G4>/8 R/8 <E3 G3 C4>/8 R/8 |
+F3 G3 |
+!beam{C4/8 G3/8} C3/8 R/8 |
+!beam{G3/16 <C4 E4>/16 <C4 E4>/16 <C4 E4>/16} !beam{G3/16 <C4 E4>/16 <C4 E4>/16 <C4 E4>/16} |
+!beam{G3/16 <D4 F4>/16 <D4 F4>/16 <D4 F4>/16} !beam{G3/16 <D4 F4>/16 <D4 F4>/16 <D4 F4>/16} |
+!beam{<E4 G4>/8. <B3 G4>/16} !beam{<B3 G4>/8. <F3 D4>/16} |
+<G3~ C4> <G3 B3>/8 R/8 |
+!beam{G3/16 <C4 E4>/16 <C4 E4>/16 <C4 E4>/16} !beam{G3/16 <C4 E4>/16 <C4 E4>/16 <C4 E4>/16} |
+!beam{G3/16 <D4 F4>/16 <D4 F4>/16 <D4 F4>/16} !beam{G3/16 <D4 F4>/16 <D4 F4>/16 <D4 F4>/16} |
+<C4 E4>/8 !fermata !accidental("#",note=3) <A3 C4 F#4> R/8 |
+!start(slur,s219) !start(slur,s220) <G3 C4> <G3 B3>/8 !end(s220) !end(s219) !fermata R/8 |
+R/2 |
+!beam{!start(slur,s223) C4/8. G3/16 !end(s223)} !beam{!start(slur,s224) E4/8. C4/16 !end(s224)} |
+!beam{!start(slur,s225) <F2 F3>/8. C3/16 !end(s225)} !beam{!start(slur,s226) A3/8. F3/16 !end(s226)} |
+!beam{!start(slur,s227) C3/8. G2/16 !end(s227)} !beam{!start(slur,s228) E3/8. C3/16 !end(s228)} |
+<A3 C4 F4>/8 R/8 <B3 D4 G4>/8 R/8 |
+<C4 E4 G4>/8 R/8 <E3 G3 C4>/8 R/8 |
+F3 G3 |
+!beam{C4/8 G3/8} C3/8 R/8 |
+!beam{!start(slur,s241) C2/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16 !end(s241)} |
+!beam{!start(slur,s243) E2/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16 !end(s243)} |
+!beam{!start(slur,s244) F2/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16 !end(s244)} |
+!beam{!start(slur,s246) C2/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16 !end(s246)} !beam{!start(slur,s247) !accidental("#") C#2/16 !accidental("#") C#3/16 B2/16 C#3/16 !end(s247)} |
+!beam{!start(slur,s249) D2/16 D3/16 !accidental("#") C#3/16 D3/16} !beam{E3/16 D3/16 C#3/16 D3/16 !end(s249)} !beam{!start(slur,s250) B1/16 B2/16 A2/16 B2/16 !end(s250)} |
+!beam{!start(slur,s252) !accidental("n") C2/16 !accidental("n") C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16 !end(s252)} !beam{!start(slur,s253) A1/16 A2/16 !accidental("#") G#2/16 A2/16 !end(s253)} |
+!beam{!start(slur,s254) F1/16 F2/16 E2/16 F2/16} !beam{G2/16 F2/16 E2/16 F2/16 !end(s254)} !beam{!start(slur,s255) G1/16 G2/16 !accidental("#") F#2/16 G2/16 !end(s255)} |
+!beam{!start(slur,s256) C2/16 D2/16 E2/16 F2/16} !beam{G2/16 A2/16 B2/16 C3/16} C2 !end(s256) |
+!beam{!start(slur,s258) G3/16 E4/16 !accidental("#") D#4/16 E4/16} !beam{D#4/16 E4/16 D#4/16 E4/16} !beam{D#4/16 E4/16 D#4/16 E4/16 !end(s258)} |
+!beam{!start(slur,s260) G3/16 D4/16 !accidental("#") C#4/16 D4/16} !beam{C#4/16 D4/16 C#4/16 D4/16} !beam{C#4/16 D4/16 C#4/16 D4/16 !end(s260)} |
+!beam{!start(slur,s262) G3/16 !accidental("n") C4/16 B3/16 C4/16} !beam{B3/16 C4/16 B3/16 C4/16} !beam{B3/16 C4/16 B3/16 C4/16 !end(s262)} |
+!beam{!start(slur,s264) G3/16 F4/16 E4/16 F4/16} !beam{E4/16 F4/16 E4/16 F4/16} !beam{E4/16 F4/16 E4/16 F4/16 !end(s264)} |
+!beam{!start(slur,s266) G3/16 E4/16 !accidental("#") D#4/16 E4/16} !beam{D#4/16 E4/16 D#4/16 E4/16} !beam{G3/16 E4/16 G3/16 E4/16 !end(s266)} |
+!beam{!start(slur,s268) G3/16 D4/16 !accidental("#") C#4/16 D4/16} !beam{C#4/16 D4/16 C#4/16 D4/16} !beam{G3/16 D4/16 G3/16 D4/16 !end(s268)} |
+!beam{!start(slur,s270) G3/16 C4/16 B3/16 C4/16} !beam{B3/16 C4/16 B3/16 C4/16} !beam{G3/16 C4/16 G3/16 C4/16 !end(s270)} |
+!beam{!start(slur,s272) G3/16 F4/16 E4/16 F4/16} !beam{E4/16 F4/16 E4/16 F4/16} !beam{G3/16 F4/16 G3/16 F4/16 !end(s272)} |
+!beam{!start(slur,s274) C3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16 !end(s274)} |
+!beam{!start(slur,s276) E3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16 !end(s276)} |
+!beam{!start(slur,s277) F3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16 !end(s277)} |
+!beam{!start(slur,s279) A2/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16 !end(s279)} !beam{!accidental("#") C#3/16 !accidental("#") C#4/16 B3/16 C#4/16} |
+!beam{!start(slur,s281) D3/16 D4/16 !accidental("#") C#4/16 D4/16} !beam{E4/16 D4/16 C#4/16 D4/16 !end(s281)} !beam{!start(slur,s282) B2/16 B3/16 A3/16 B3/16 !end(s282)} |
+!beam{!start(slur,s284) C3/16 C4/16 B3/16 C4/16} !beam{D4/16 C4/16 B3/16 C4/16 !end(s284)} !beam{!start(slur,s285) A2/16 A3/16 !accidental("#") G#3/16 A3/16 !end(s285)} |
+!beam{!start(slur,s286) F2/16 F3/16 E3/16 F3/16} !beam{!accidental("n") G3/16 F3/16 E3/16 F3/16 !end(s286)} !beam{!start(slur,s287) F2/16 G3/16 !accidental("#") F#3/16 G3/16 !end(s287)} |
+!beam{!start(slur,s288) C3/16 D3/16 E3/16 F3/16} !beam{G3/16 A3/16 B3/16 C4/16} C3 !end(s288) |
+!beam{!start(slur,s290) E2/16 E3/16 D3/16 E3/16} !beam{F3/16 E3/16 D3/16 E3/16 !end(s290)} !beam{!start(slur,s291) !accidental("b") Eb2/16 !accidental("b") Eb3/16 D3/16 Eb3/16 !end(s291)} |
+!beam{!start(slur,s293) D2/16 D3/16 !accidental("#") C#3/16 D3/16} !beam{E3/16 D3/16 C#3/16 D3/16 !end(s293)} !beam{!start(slur,s294) B1/16 B2/16 A2/16 B2/16 !end(s294)} |
+!beam{!start(slur,s296) C2/16 C3/16 B2/16 C3/16} !beam{D3/16 C3/16 B2/16 C3/16 !end(s296)} !beam{!start(slur,s297) A1/16 A2/16 !accidental("#") G#2/16 A2/16 !end(s297)} |
+!beam{!start(slur,s298) F1/16 F2/16 E2/16 F2/16} !beam{G2/16 F2/16 E2/16 F2/16 !end(s298)} !beam{!start(slur,s299) G1/16 G2/16 !accidental("#") F#2/16 G2/16 !end(s299)} |
+<C2 E2 C3> R R |
+G3/2. |
+<C4 E4> R R |
+G3/2. |
+<C4 E4> <C2 C3> <E2 E3> |
+<G2 G3> <E2 E3> <G2 G3> |
+<C2 C3> <E2 E3> <G2 G3> |
+<C3 E3 G3 C4> R/2
+}
+!voice(下谱表内声部){
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent |
+G3/2 | !absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+G3/2 |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent |
+G3/2 |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent |
+D4 !slur{E4/8 D4/8} |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent |
+D4 !slur{E4/8 D4/8} |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent | !absent | !absent |
+!absent | !absent | !absent | !absent | !absent | !absent |
+!beam{E4/8 D4/8} !beam{C4/8 F4/8} !beam{D4/8 C4/8} |
+!absent |
+!beam{E4/8 D4/8} !beam{C4/8 F4/8} !beam{D4/8 C4/8} |
+!absent | !absent | !absent |
+!absent
+}
+}
+}

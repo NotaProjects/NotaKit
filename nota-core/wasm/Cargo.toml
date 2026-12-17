@@ -1,0 +1,23 @@
+[package]
+name = "nota-wasm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[features]
+default = ["browser"]
+browser = ["dep:nota-edit", "dep:nota-projection", "dep:nota-scene", "dep:serde"]
+
+[dependencies]
+nota-score = { path = "../score" }
+nota-script = { path = "../script" }
+nota-edit = { path = "../edit", optional = true }
+nota-projection = { workspace = true, optional = true }
+nota-scene = { workspace = true, optional = true }
+nota-core = { path = "../render" }
+serde = { workspace = true, optional = true }
+serde_json.workspace = true
+wasm-bindgen = "=0.2.120"
+
+[lib]
+crate-type = ["cdylib"]

@@ -1,0 +1,102 @@
+.nk-canvas { display: flex; align-items: center; overflow: auto; min-height: 320px; background: var(--nk-canvas-background, var(--nk-surface));
+  outline: none; --nk-side-padding: 30px; padding: var(--nk-canvas-padding, var(--nk-side-padding)); justify-content: safe center; position: relative; }
+.nk-canvas:focus-visible { box-shadow: inset 0 0 0 1px var(--nk-accent) }
+.nk-canvas .screen { flex: none; user-select: none; touch-action: pan-y }
+.nk-canvas .screen.zoomed { touch-action: pan-x pan-y }
+.nk-canvas .screen svg { display:block; overflow: visible; cursor: default; }
+.nk-canvas .screen.entering svg { cursor:crosshair }
+.nk-canvas .screen svg :is(text,path,line) { pointer-events:none }
+.nk-canvas .screen .inactive-voice { opacity:.34;pointer-events:none }
+.nk-canvas .screen [data-note] { cursor:pointer; touch-action:none }
+.nk-canvas .screen rect.blank-position {
+  stroke:var(--nk-accent); stroke-opacity:.55; stroke-width:1; stroke-dasharray:3 2;
+  vector-effect:non-scaling-stroke; fill:var(--nk-accent); fill-opacity:.04;
+}
+.nk-canvas .screen rect[data-note]:hover { fill: var(--nk-accent); fill-opacity: .08 }
+.nk-canvas .screen rect:is([data-note],[data-measure]).selected { fill: var(--nk-accent); fill-opacity: .14 }
+.nk-canvas .screen .selection-area {
+  fill:var(--nk-accent); fill-opacity:.1; stroke:var(--nk-accent); stroke-width:1;
+  vector-effect:non-scaling-stroke;
+}
+.nk-canvas .screen .nk-barline { cursor:pointer; outline:none }
+.nk-canvas .screen .nk-break { cursor: pointer; outline: none; color: #929aa6 }
+.nk-canvas .screen .nk-break rect { fill: transparent }
+.nk-canvas .screen .nk-break:is(:hover, :focus-visible, [aria-pressed=true]) { color: var(--nk-accent) }
+.nk-canvas .screen .nk-break:is(:hover, :focus-visible, [aria-pressed=true]) rect { fill: currentColor; fill-opacity: .12 }
+.nk-canvas .screen .nk-break[aria-pressed=true] rect { stroke: currentColor; stroke-width: 1; vector-effect: non-scaling-stroke }
+.nk-canvas .screen .nk-barline:is(:hover,:focus-visible,.line-active) {
+  fill:var(--nk-accent); fill-opacity:.1; stroke:var(--nk-accent); stroke-width:1.5; vector-effect:non-scaling-stroke;
+}
+.nk-canvas .screen line.line-active, .nk-canvas .screen .line-active line {stroke:var(--nk-accent)}
+.nk-canvas .screen .signature { cursor:pointer; outline:none }
+.nk-canvas .screen .signature:is(:hover, :focus-visible) {
+  fill:var(--nk-accent); fill-opacity:.1; stroke:var(--nk-accent); stroke-opacity:.36; vector-effect:non-scaling-stroke;
+}
+.nk-canvas .screen .beat-delta {
+  fill: var(--nk-danger); stroke: var(--nk-surface); stroke-width: .18em; stroke-linejoin: round; paint-order: stroke fill;
+}
+.nk-canvas .screen .beat-issue {
+  fill: var(--nk-danger); fill-opacity: .09; stroke: var(--nk-danger); stroke-opacity: .55;
+  stroke-dasharray: 3 2; vector-effect: non-scaling-stroke;
+}
+.nk-canvas .screen .note-preview, .nk-canvas .screen .selected text { fill: var(--nk-accent) }
+.nk-canvas .screen .caret, .nk-canvas .screen .selected line { stroke: var(--nk-accent) }
+.nk-canvas [role="alert"] { color: var(--nk-danger); overflow-wrap: anywhere }
+.nk-canvas .print { display: none; }
+@media (max-width: 650px) {
+  .nk-canvas { --nk-side-padding: 14px; min-height: 220px; }
+}
+@media screen {
+  .nk-canvas { padding-block: var(--nk-canvas-padding, 40px); }
+}
+@media print {
+  .nk-canvas { background:white; padding: 0; min-height: 0; overflow: visible; display: block; box-shadow: none !important }
+  .nk-canvas .screen { display: none; }
+  .nk-canvas .print { display: block; }
+  .nk-canvas .print svg { display: block; }
+  .nk-canvas .print svg + svg { break-before: page; }
+}
+.symbol-strip { display:flex; align-items:center; padding:26px; overflow:auto; min-height:220px; background:var(--nk-surface);
+  outline:none; user-select:none; cursor:text }
+.symbol-strip .screen { flex:none }
+.symbol-strip .screen:empty { border-left:2px solid var(--nk-accent); height:44px }
+.symbol-strip .screen svg { display:block; overflow:visible }
+.symbol-strip .screen .caret { stroke:var(--nk-accent) }
+.symbol-strip .print { display:none }
+@media print {
+  .symbol-strip .screen { display:none }
+  .symbol-strip, .symbol-strip .print { background:white; display:block; min-height:0; padding:0; overflow:visible }
+}
+
+.nk-canvas :is(.nk-voice-lock, .nk-voice-menu) {
+  font: 500 13px/1.4 system-ui, sans-serif;
+  border: 1px solid var(--nk-line);
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 0;
+}
+.nk-canvas .nk-voice-lock {
+  position: absolute; top: 4px; right: 8px;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 9px 0 27px; max-width: 48%;
+  color: var(--nk-accent); background: var(--nk-accent-soft);
+}
+.nk-voice-lock span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.nk-voice-lock span::before {
+  content: ''; position: absolute; left: 11px; top: 8px; width: 5px; height: 5px;
+  border: 1.5px solid currentColor; border-bottom: 0; border-radius: 5px 5px 0 0;
+}
+.nk-voice-lock::before {
+  content: ''; position: absolute; left: 9px; top: 13px; width: 9px; height: 7px;
+  border: 1.5px solid currentColor; border-radius: 2px;
+}
+.nk-voice-lock::after { content: '×'; font-size: 16px }
+.nk-canvas .nk-voice-menu {
+  position: fixed; inset: auto; height: 44px; padding: 0 16px;
+  background: var(--nk-surface); color: var(--nk-text); box-shadow: 0 4px 20px #19294526;
+}
+.nk-canvas .nk-voice-menu:popover-open { display: block }
+.nk-canvas .nk-voice-menu:not(:popover-open) { display: none }
+@media print {
+  .nk-canvas :is(.nk-voice-lock, .nk-voice-menu) { display: none }
+}

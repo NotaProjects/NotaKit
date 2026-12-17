@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Nota Studio</title>
+  <defs>
+    <path id="o" fill-rule="evenodd" d="M40 24C64 24 80 40 80 65S64 106 40 106 0 90 0 65 16 24 40 24ZM40 42C29 42 23 51 23 65S29 88 40 88 57 79 57 65 51 42 40 42Z"/>
+    <path id="t" d="M12 7H35V26H51V44H35V78Q35 87 44 87L51 86V104Q46 106 36 106Q12 106 12 83V44H0V26H12Z"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#232932"/>
+  <g fill="#e8ecf2" transform="translate(43 133)">
+    <path d="M0 104V0H22L66 64V0H90V104H68L24 40V104Z"/>
+    <use href="#o" x="98"/>
+    <use href="#t" x="181"/>
+    <path fill-rule="evenodd" transform="translate(238)" d="M3 50C4 33 18 24 39 24Q74 24 74 52V104H52V94C47 102 39 106 27 106Q0 106 0 82Q0 61 29 58L51 55V51Q51 41 38 41Q27 41 25 50ZM51 69L35 71Q23 72 23 81Q23 89 34 89C44 89 51 83 51 75Z"/>
+  </g>
+  <g fill="#91bdff" transform="translate(43 274)">
+    <path d="M60 31C59 23 53 18 42 18Q26 18 26 28Q26 36 42 40L53 43C76 48 86 57 86 74C86 94 69 106 43 106C16 106 0 94 0 72H24C25 82 32 86 44 86Q61 86 61 76C61 70 56 67 44 64L32 61C11 56 2 47 2 31C2 11 19-2 43-2C67-2 83 11 84 31Z"/>
+    <use href="#t" x="89"/>
+    <path transform="translate(148)" d="M0 26H23V71Q23 86 36 86Q51 86 51 69V26H74V104H52V92Q45 106 28 106Q0 106 0 76Z"/>
+    <path fill-rule="evenodd" transform="translate(230)" d="M57 0H80V104H57V92Q50 106 33 106C13 106 0 90 0 65S13 24 33 24Q49 24 57 37ZM41 43C30 43 24 51 24 65S30 87 41 87 58 78 58 65 52 43 41 43Z"/>
+    <path d="M321 26H344V104H321Z"/>
+    <circle cx="332.5" cy="4" r="12.5"/>
+    <use href="#o" x="352"/>
+  </g>
+</svg>

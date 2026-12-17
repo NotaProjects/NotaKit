@@ -1,0 +1,37 @@
+.nk-panel { height:100%; display:flex; flex-direction:column }
+.nk-mark-scroll, .nk-mark-controls { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin }
+.nk-mark-scroll { flex:1; min-height:0; scroll-padding:3px }
+.nk-mark-scroll > div:not(.nk-mark-grid, .nk-dynamics), .nk-panel .form, .nk-panel label {
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap
+}
+.nk-mark-controls { flex:none; max-height:65%; padding-top:6px }
+.nk-panel .applied { margin-bottom:6px }
+.nk-panel label { min-width:0; max-width:100% }
+.nk-panel label select { min-width:0; flex:1 }
+.nk-panel :is(input:not([type='checkbox']), select) {
+  max-width:100%; height:34px; border:1px solid var(--nk-line); background:var(--nk-surface);
+  color:var(--nk-text); border-radius:6px; font:inherit; padding:0 8px;
+}
+.nk-panel input:not([type='checkbox']) { width:108px }
+.nk-panel input[type='checkbox'] { accent-color:var(--nk-accent) }
+.nk-panel button.apply { background:var(--nk-accent); color:var(--nk-on-accent); padding:0 14px }
+.nk-panel button.apply:hover { background:var(--nk-accent-hover); color:var(--nk-on-accent) }
+.nk-panel [role=alert] { margin:10px 0 0; color:var(--nk-danger) }
+.nk-panel .applied { color:var(--nk-muted); font-size:13px }
+.nk-panel .applied button { height:30px; background:var(--nk-accent-soft); color:var(--nk-accent) }
+.nk-panel .applied button svg { width:14px; height:14px }
+.nk-panel .range-info { display:flex; align-items:center; gap:4px; font-size:13px; color:var(--nk-muted) }
+.nk-panel .range-info button { width:32px; padding:0 }
+.nk-panel .form .apply { margin-left:auto; white-space:nowrap }
+@container (max-width:440px) {
+  .nk-panel .name-field { font-size:13px; gap:5px }
+  .nk-panel .name-field input:not([type='checkbox']) { width:76px }
+  .nk-panel .range-info { font-size:12px }
+}
+.nk-panel .order { margin-bottom:6px; color:var(--nk-muted); font-size:13px }
+.nk-panel .order summary { cursor:pointer; width:fit-content; padding:4px 0 }
+.nk-panel .applied button { max-width:100%; white-space:normal; overflow-wrap:anywhere; min-height:34px; height:auto; padding:6px 10px }
+.nk-panel .applied button svg { flex:none }
+@media (max-width:550px) {
+  .nk-switch.with-tabs:has(.nk-panel) { height:min(282px,54dvh) }
+}

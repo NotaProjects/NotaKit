@@ -1,0 +1,98 @@
+name: Playground
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: bindgen
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('nota-core/Cargo.lock') }}
+      - name: Install wasm-bindgen from Cargo.lock
+        if: steps.bindgen.outputs.cache-hit != 'true'
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/{getline; print $3; exit}' nota-core/Cargo.lock | tr -d '"')
+          cargo install wasm-bindgen-cli --version "=$version" --locked --bin wasm-bindgen
+      - run: cargo test --workspace --locked --manifest-path nota-core/Cargo.toml
+      - run: pnpm engine
+      - run: pnpm build
+      - run: pnpm pack:core
+      - run: node --test tests/core.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        with:
+          name: notakit-core
+          path: .generated/notakit-core-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+      - run: pnpm exec playwright install --with-deps chrome
+      - run: pnpm pack:vue
+      - run: node --test tests/vue.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        with:
+          name: notakit-vue
+          path: .generated/notakit-vue-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+      - run: pnpm pack:audio
+      - run: pnpm test
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        with:
+          name: notakit-audio
+          path: .generated/notakit-audio-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+      - run: pnpm pack:formats
+      - run: node --test tests/formats.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        with:
+          name: notakit-formats
+          path: .generated/notakit-formats-*.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+      - run: pnpm exec playwright test --workers=2
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

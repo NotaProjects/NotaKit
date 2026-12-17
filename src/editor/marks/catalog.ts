@@ -1,0 +1,148 @@
+import { expressions, allDurations, navigation } from '../api'
+
+export const clefNames = {
+  treble: '高音谱号',
+  bass: '低音谱号',
+  alto: '中音谱号',
+  tenor: '次中音谱号',
+  percussion: '打击乐谱号',
+}
+export const categories: Record<string, Record<string, string>> = {
+  速度与表情: {
+    tempo: '节拍器速度',
+    ...expressions,
+    'cresc*': '渐强线',
+    'dim*': '渐弱线',
+    text: '上方文字',
+    below: '下方文字',
+  },
+  奏法与装饰: {
+    staccato: '顿音',
+    staccatissimo: '短顿音',
+    tenuto: '保持音',
+    accent: '重音',
+    marcato: '强重音',
+    fermata: '延长号',
+    fermataBelow: '倒延长号',
+    breath: '换气',
+    caesura: '休止间隔',
+    trill: '颤音',
+    mordent: '波音',
+    invertedMordent: '逆波音',
+    turn: '回音',
+    invertedTurn: '逆回音',
+    arpeggio: '琶音',
+    'glissando*': '滑音',
+    tremolo: '单音震音',
+    'tremolo*': '双音震音',
+    'grace*': '转为前倚音',
+    'afterGrace*': '转为后倚音',
+    upBow: '上弓',
+    downBow: '下弓',
+    pedal: '踏板',
+    pedalUp: '释放踏板',
+    'pedal*': '踏板线',
+    finger: '指法',
+    leftHand: '左手',
+    rightHand: '右手',
+  },
+  节奏与连线: {
+    tie: '延音线',
+    'slur*': '圆滑线',
+    'phrase*': '乐句线',
+    'beam*': '手动连杠',
+    breakBeam: '断杠',
+    '8va*': '高八度',
+    '8vb*': '低八度',
+    '15ma*': '高两个八度',
+    '15mb*': '低两个八度',
+    doubleDot: '复附点',
+    rhythm: '节奏音符',
+    barRest: '全小节休止',
+    multiRest: '多小节休止',
+    pickup: '弱起',
+  },
+  反复与跳转: {
+    '|:': '起始反复线',
+    ':|': '结束反复线',
+    ':|:': '结束并开始反复',
+    times: '指定反复次数',
+    'ending*': '房号',
+    'copy*': '复制选段',
+    repeatBeat: '重复前一拍',
+    repeatBar: '重复前一小节',
+    repeatBars: '重复多小节',
+    ...navigation,
+    segno: 'Segno',
+    coda: 'Coda',
+  },
+  谱号与小节: {
+    toKey: '转调',
+    toTime: '变拍',
+    toClef: '换谱号',
+    '|': '普通小节线',
+    '||': '双细线',
+    '|]': '终止线',
+    '!dashedBar': '虚线小节线',
+    '!hiddenBar': '隐藏小节线',
+    lineBreak: '在此后换行',
+    pageBreak: '在此后换页',
+  },
+  和声与歌词: { lyrics: '歌词', chord: '和弦名称', roman: '罗马数字', function: '和声功能', figures: '数字低音', 'lyric*': '一字多音' },
+  留空与标注: {
+    skip: '等时空隙',
+    blank: '按时值留空',
+    blankBar: '整小节留空',
+    space: '增加书写空间',
+    label: '编号',
+    'circle*': '圈选',
+    'bracket*': '括号',
+    courtesy: '提示性变音',
+    accidental: '强制变音记号',
+  },
+  谱表与声部: {},
+}
+
+export const labels = Object.assign({ dynamic: '力度', tuplet: '连音组', 'triplet*': '三连音', 'tuplet*': '连音组' }, ...Object.values(categories)) as Record<
+  string,
+  string
+>
+export const fields: Record<string, [string, string]> = {
+  text: ['文字', ''],
+  below: ['文字', ''],
+  tremolo: ['斜线数', '3'],
+  multiRest: ['休止小节数', '4'],
+  times: ['总遍数', '3'],
+  ending: ['适用遍次', '1'],
+  repeatBars: ['小节数', '2'],
+  chord: ['和弦名称', 'Cmaj7'],
+  roman: ['级数', 'V7'],
+  function: ['功能', 'D7'],
+  figures: ['从上至下', '6,4'],
+  lyric: ['歌词', ''],
+  space: ['宽度（毫米）', '20'],
+  label: ['编号', '①'],
+}
+export const choices: Record<string, string[]> = {
+  tremolo: ['1', '2', '3', '4'],
+}
+export const descriptions: Record<string, string> = {
+  ...labels,
+  ...clefNames,
+  brace: '大括号',
+  bracket: '直括号',
+  segno: 'Segno',
+  coda: 'Coda',
+  repeatStart: '起始反复线',
+  repeatEnd: '结束反复线',
+  sharp: '升号',
+  flat: '降号',
+  natural: '还原号',
+  free: '自由拍',
+}
+
+const lengths = ['一百二十八分', '六十四分', '三十二分', '十六分', '八分', '四分', '二分', '全']
+for (const [i, d] of allDurations.entries()) {
+  descriptions[d + 'Note'] = lengths[i] + '音符'
+  descriptions[d + 'Rest'] = lengths[i] + '休止符'
+}

@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["notation", "projection", "scene", "jianpu", "staff", "score", "edit", "script", "layout", "engrave", "render", "cli", "wasm"]
+
+[workspace.dependencies]
+nota-staff = { path = "staff" }
+nota-jianpu = { path = "jianpu" }
+nota-scene = { path = "scene" }
+nota-projection = { path = "projection" }
+serde = { version = "1", features = ["derive","rc"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1

@@ -1,0 +1,11 @@
+[package]
+name = "nota-notation"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+nota-score = { path = "../score" }
+
+[dev-dependencies]
+nota-script = { path = "../script" }

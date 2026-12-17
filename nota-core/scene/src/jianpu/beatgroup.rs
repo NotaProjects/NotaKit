@@ -1,0 +1,2 @@
+//! 减时线按拍成组的拍位判据：写出端在模型层已有一份，这里直接用它，不另抄。
+pub use nota_projection::beatgroup::{beat_group_index, beat_group_size, pickup_offset};

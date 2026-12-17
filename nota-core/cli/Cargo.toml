@@ -1,0 +1,10 @@
+[package]
+name = "nota-svg"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+nota-core = { path = "../render" }
+nota-script = { path = "../script" }
+serde_json.workspace = true

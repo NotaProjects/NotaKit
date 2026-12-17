@@ -1,0 +1,20 @@
+/* 每个实例有独立的默认值。接入方可在组件根元素上覆盖 --nk-*。 */
+:where(.nk-theme:not(.nk-paper > *)) {
+  --nk-bg: light-dark(#f3f5f8, #12161c);
+  --nk-surface: light-dark(#fff, #1a2029);
+  --nk-raised: light-dark(#f5f7fa, #212935);
+  --nk-text: light-dark(#1c2430, #e6eaf0);
+  --nk-muted: light-dark(#566172, #9fabba);
+  --nk-line: light-dark(#e2e8f0, #323b48);
+  --nk-accent: var(--nk-brand, light-dark(#2463dc, #92b6ee));
+  --nk-on-accent: light-dark(#fff, #1a2029);
+  --nk-accent-soft: color-mix(in srgb, var(--nk-accent) 12%, var(--nk-surface));
+  --nk-accent-hover: color-mix(in srgb, var(--nk-accent), black 14%);
+  --nk-danger: light-dark(#b3261e, #f19088);
+}
+
+@supports (color: contrast-color(red)) {
+  :where(.nk-theme:not(.nk-paper > *)) {
+    --nk-on-accent: contrast-color(var(--nk-accent));
+  }
+}

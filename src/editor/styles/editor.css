@@ -1,0 +1,42 @@
+@import './theme.css';
+
+.nk-editor {
+  color: var(--nk-text);
+  font: 14px/1.5 system-ui, "PingFang SC", sans-serif;
+}
+.nk-editor *, .nk-editor { box-sizing: border-box; }
+.nk-editor :where(button, select) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  cursor: pointer; height: 36px; padding: 0 9px; border: none; border-radius: 6px;
+  background: transparent; font: inherit; font-weight: 500; color: inherit;
+}
+@media (hover: hover) {
+  .nk-editor :is(button, select):hover:where(:enabled:not([aria-disabled=true])) {
+    background-color: var(--nk-accent-soft); color: var(--nk-accent);
+  }
+}
+.nk-editor :disabled { opacity: 0.38; cursor: default; }
+.nk-editor :where(button, input, select):focus-visible { outline: 2px solid var(--nk-accent); outline-offset: 1px; }
+.nk-editor button[aria-pressed=true] { background-color: var(--nk-accent-soft); color: var(--nk-accent); }
+.nk-editor button > svg { width: 17px; height: 17px; stroke-width: 1.8; pointer-events: none }
+.nk-modes {
+  display: grid; grid-template-columns: 1fr .8fr 1.25fr 1fr 1fr;
+  gap: 2px; background: var(--nk-surface); border-radius: 8px; padding: 3px;
+}
+.nk-modes button { padding: 0; min-width: 0; height: 34px; white-space: nowrap; font-size: clamp(11px, 3.7cqi, 14px) }
+.nk-modes button[aria-pressed=true] { font-weight: 600; }
+.nk-paper { display: flex; flex-direction: column; background: var(--nk-surface); border-radius: 12px; border: 1px solid var(--nk-line); overflow: clip;
+  box-shadow: 0 2px 6px #1c243008; }
+.nk-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nk-editor > small { display: inline-block; margin: 8px 12px 0 0; color: var(--nk-muted); font-size: 13px; }
+@media print {
+  .nk-editor :focus-visible { outline: none; }
+  .nk-editor :is(.nk-tools, .nk-sr-only, [role=status], [role=alert], .nk-help, .nk-keyboard), .nk-editor > small { display:none }
+  .nk-paper { display: block; border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+}
+
+.nk-paper > .nk-controls, .nk-controls-body { display: contents }
+.nk-keyboard .nk-register { grid-column: 2; grid-row: 1 }
+@media print {
+  .nk-controls { display: none !important }
+}

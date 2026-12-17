@@ -1,0 +1,43 @@
+{
+  "name": "notakit",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "engine": "node scripts/engine.mjs",
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build && node scripts/licenses.mjs",
+    "build:core": "node scripts/build-package.mjs core",
+    "pack:core": "pnpm build:core && pnpm --dir .generated/core pack --pack-destination ..",
+    "build:vue": "node scripts/build-package.mjs vue",
+    "build:audio": "tsc -p tsconfig.audio.json && node scripts/build-audio.mjs",
+    "pack:audio": "pnpm build:audio && pnpm --dir .generated/audio pack --pack-destination ..",
+    "pack:vue": "pnpm build:vue && pnpm --dir .generated/vue pack --pack-destination ..",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:core": "pnpm build:core && node --test tests/core.mjs",
+    "test:vue": "pnpm build:vue && node --test tests/vue.mjs",
+    "test:browser": "pnpm build && playwright test",
+    "build:formats": "tsc -p formats/tsconfig.json && node scripts/build-formats.mjs",
+    "pack:formats": "pnpm build:formats && pnpm --dir .generated/formats pack --pack-destination ..",
+    "test:formats": "pnpm build:formats && node --test tests/formats.mjs"
+  },
+  "dependencies": {
+    "@lucide/vue": "^1.92.0",
+    "@oddbird/popover-polyfill": "^0.7.3",
+    "interestfor": "^1.0.14",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-vue": "^6.0.0",
+    "fflate": "^0.8.4",
+    "saxes": "^6.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0",
+    "vitest": "^4.0.0",
+    "vue-tsc": "^3.2.0"
+  }
+}

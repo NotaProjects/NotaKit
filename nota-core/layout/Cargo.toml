@@ -1,0 +1,19 @@
+[package]
+name = "nota-layout"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+nota-projection.workspace = true
+nota-scene.workspace = true
+nota-staff.workspace = true
+nota-jianpu.workspace = true
+nota-notation = { path = "../notation" }
+nota-score = { path = "../score" }
+
+[dev-dependencies]
+nota-script = { path = "../script" }
+nota-engrave = { path = "../engrave" }
+serde_json.workspace = true
