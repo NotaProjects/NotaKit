@@ -1,45 +1,40 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { NotaPanel, type ToolRequest } from '@notakit/vue'
-import { previews, useStudio } from '../../composables/workspace'
+import { NotaPanel } from '@notakit/vue'
+import { useStudio } from '../../composables/workspace'
 import ModePicker from './ModePicker.vue'
+import ScorePreview from './ScorePreview.vue'
 
-const { editor, settings } = useStudio()
-const props = defineProps<{ initial: NonNullable<ToolRequest['settingsSection']> }>()
-const emit = defineEmits<{ close: [] }>()
-const section = ref(props.initial)
-const sections = {
-  display: '页面与谱式', header: '谱头', fonts: '字体', key: '调号', time: '拍号', clef: '谱号',
-}
+const { editor, section, tool, openSettings, run } = useStudio()
+const sections = { display: '页面与谱式', header: '谱头', fonts: '字体' }
 </script>
 
 <template>
-  <div class="score-settings">
-    <nav aria-label="设置分类">
-      <button v-for="(label, key) in sections" :key="key" :aria-pressed="section === key" @click="section = key">
-        {{ label }}
-      </button>
-    </nav>
-    <div class="content">
-      <ModePicker v-if="section === 'display'" :mode="editor.mode" @select="editor.setMode" />
-      <NotaPanel :editor="editor" :request="{ kind: 'display', settingsSection: section }" hide-modes @close="emit('close')" />
-      <label v-if="section === 'display'" class="preview">
-        默认预览
-        <select v-model="settings.defaultPreview" aria-label="默认预览">
-          <option v-for="(name, key) in previews" :key="key" :value="key">{{ name }}</option>
-        </select>
-        <small>仅保存在本机，打开乐谱时生效</small>
-      </label>
+  <div class="scroll score-settings" aria-label="全谱设置">
+    <h2>全谱<small>{{ editor.state.barCount }} 小节</small></h2>
+    <template v-for="(label, id) in sections" :key="id">
+      <button class="section-title" :aria-expanded="section === id" @click="openSettings(section === id ? 'overview' : id)">{{ label }}<span>{{ section === id ? '⌄' : '›' }}</span></button>
+      <template v-if="id === section">
+        <ModePicker v-if="id === 'display'" :mode="editor.mode" @select="run(() => editor.setScoreMode($event))" />
+        <ScorePreview v-if="id === 'fonts'" />
+        <NotaPanel v-else :editor="editor" :request="{ kind: 'display', settingsSection: id }" hide-modes />
+      </template>
+    </template>
+    <h3>谱首</h3>
+    <div class="pair">
+      <button @click="tool('key')">调号 {{ editor.getSignature().header.key }}</button>
+      <button @click="tool('time')">拍号 {{ editor.getSignature().header.time || '自由' }}</button>
+      <button @click="tool('clef')">谱号</button>
     </div>
+    <div class="pair"><button @click="tool('voices')">谱表与声部</button></div>
   </div>
 </template>
 
 <style scoped>
-.score-settings { display: grid; grid-template-columns: 132px 1fr; min-height: min(356px, 68dvh) }
-.score-settings nav { display: flex; align-items: stretch; flex-direction: column; background: var(--desk); padding: 10px 8px; gap: 3px; border-right: 1px solid var(--border) }
-nav button { justify-content: start; padding-inline: 14px; height: 35px }
-.content { min-width: 0; padding: 8px; max-height: 70dvh; overflow: auto; scrollbar-width: thin }
-.modes { margin: 8px 12px 4px }
-.preview { display: flex; align-items: center; gap: 12px; margin: 0 18px 8px; padding-top: 10px; border-top: 1px solid var(--border); color: var(--muted) }
-.preview select { color: var(--text); min-width: 146px }
+.section-title { width:100%; height:36px; padding:0 13px; border-radius:0; background:#2b3340; justify-content:space-between; font-weight:600; margin-top:2px }
+.modes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:10px 8px 0 }
+.modes :deep(button) { padding:0 3px; gap:4px; font-size:13px }
+.modes :deep(svg) { max-width:30px }
+.score-settings :deep(.view-options > div:last-child) { display:none }
+.score-settings :deep(.view-options > div) { flex-wrap:wrap }
+.score-settings :deep(.header-settings) { grid-template-columns:minmax(0,1fr) }
 </style>

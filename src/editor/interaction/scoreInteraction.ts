@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, watchEffect } from 'vue'
 import type { Editor } from '../../core/edit'
+import { value } from '../../core/snapshot'
 import { layout, type View } from '../../engine/layout'
 import { pageGap } from '../view/pageArrangement'
 import { element } from '../../engine/svg'
@@ -9,6 +10,8 @@ import { emptyCaret, mapNotes, type Target } from './geometry'
 import type { ToolPage } from '../controls/toolbar/toolPage'
 import { activeVoice } from '../voices/voices'
 import { voiceActions } from '../voices/voiceActions'
+import { inlineLyrics } from './inlineLyrics'
+import { bindText } from '../commands/text'
 import { bindAnnotations } from '../commands/annotations'
 import { bindBarlines } from '../commands/barlines'
 import { bindSignatures } from '../commands/signatures'
@@ -38,6 +41,7 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
   const voiceMenu = voiceActions(host, editor, ctx.api)
   const { notice, update, jump } = useBeatIssues(editor)
   const scene = shallowRef<{ svg: SVGSVGElement; targets: Target[]; scale: number; across: number; start?: { x: number; y: number } }>()
+  const lyrics = inlineLyrics(host, editor, ctx, () => scene.value?.targets ?? [], signal)
   const available = ref(Infinity)
   const resize = new ResizeObserver(([entry]) => { available.value = entry.contentRect.width })
   resize.observe(area)
@@ -51,14 +55,46 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
     screen.classList.toggle('entering', !!editor.state.entering && !!editor.state.pencil && !picking() && view.value !== 'original')
   })
 
+  const continuation = computed(() => {
+    if (!editor.state.entering || picking() || (view.value !== 'staff' && view.value !== 'mixed')) return
+    const { timeline, snapshot } = editor.score
+    const last = timeline.bars.at(-1)
+    const anchor = timeline.items[editor.cursor - 1]
+    if (!last || !anchor || editor.state.group || (editor.state.measure && !editor.note)) return
+    if (last.items.filter(t => t.voice === anchor.voice).at(-1)?.index !== anchor.index) return
+    const capacity = value(snapshot.timing.capacities[last.id])
+    if (capacity && value(snapshot.timing.totals[last.id]?.[anchor.voice]) === capacity) return anchor
+  })
+
   function draw() {
     try {
       const preview = drag.preview.value
-      const fragment = layout(editor.session, editor.score, view.value, {
-        width: width.value, layoutOptions: host.layoutOptions,
-      }, preview)
-      const svg = host.present(fragment, !!preview)
+      const options = { width: width.value, layoutOptions: host.layoutOptions }
+      const scoreLayout = layout(editor.session, editor.score, view.value, options, preview)
+      const tail = !preview && continuation.value
+      // 临时小节只参与屏幕排版。一次替换谱面，避免中间布局改变视口。
+      const placeholder = lyrics.preview()
+      const fragment = placeholder ? layout(editor.session, editor.score, view.value, options, placeholder) : tail ? layout(editor.session, editor.score, view.value, options, {
+        type: 'insertMeasure', voice: tail.voice, keepRelative: true,
+      }) : scoreLayout
+      const svg = host.present(fragment, !!preview, scoreLayout)
       const { targets, issues } = activeVoice(fragment, mapNotes(svg, fragment.hits, view.value), editor.state.lane)
+      if (tail) {
+        const measures = new Set(fragment.timeline.bars.map(bar => bar.id))
+        for (let i = targets.length - 1; i >= 0; i--) {
+          const target = targets[i]
+          if (!target.measure || measures.has(target.measure)) continue
+          if (target.voice !== tail.voice) {
+            target.box.remove()
+            targets.splice(i, 1)
+            continue
+          }
+          delete target.box.dataset.measure
+          // 临时小节 ID 不属于编辑会话。以真实末音为锚点，让首音和新小节一起撤销。
+          target.continuation = tail.index
+          target.box.setAttribute('aria-label', '下一小节')
+        }
+      }
       bindBarlines(svg, fragment, tool => {
         editor.select(-1)
         open(tool)
@@ -69,13 +105,17 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
       drag.align(svg, targets, fragment.hits)
       bindPointer(svg, editor, view.value, fragment.hits, targets, value => { numeric.value = value }, drag, picking, signal, voiceMenu)
       bindSignatures(svg, fragment, open)
-      bindAnnotations(svg, fragment, editor, open)
-      update(svg, targets, issues)
+      bindAnnotations(svg, fragment, editor, open, !!ctx.api.onEditText)
+      bindText(svg, fragment, editor, view.value, lyrics.go, ctx.api.onEditText)
+      lyrics.locate(svg)
+      const emptyStart = editor.emptyStart
+      svg.classList.toggle('empty-start', emptyStart)
+      update(svg, targets, emptyStart ? [] : issues)
       // 横排时适合单页宽度，双页时适合整组宽度。
       const columns = svg.dataset.paper && host.pageArrangement === 'horizontal' ? fragment.pages?.length || 1 : 1
       const total = svg.viewBox.baseVal.width
       const across = columns > 1 ? columns * total / (total - (columns - 1) * pageGap(fragment.ptPerUnit)) : 1
-      const start = targets.length ? undefined : emptyCaret(fragment.hits, fragment.ptPerUnit, view.value)
+      const start = targets.length && !emptyStart ? undefined : emptyCaret(fragment.hits, fragment.ptPerUnit, view.value)
       scene.value = { svg, targets, scale: fragment.ptPerUnit, across, start }
     } catch (e) {
       drag.cancel()
@@ -85,7 +125,8 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
     }
   }
   // 单独监听乐谱引用。仅选区变化时保持现有 SVG 和指针捕获。
-  watch([() => drag.preview.value, () => editor.score, () => editor.state.lane, view, width,
+  // 通过 getter 读取 shallowRef，避免普通选音也强制重绘并中断拖音。
+  watch([() => lyrics.current.value, continuation, () => drag.preview.value, () => editor.score, () => editor.state.lane, view, width,
     () => host.layoutOptions, () => host.showBreaks, () => host.pageArrangement], draw, { immediate: true })
 
   watchEffect(() => {
@@ -112,9 +153,10 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
     svg.querySelector('.caret')?.remove()
     svg.querySelector('.note-preview')?.remove()
     if (!editor.state.entering) return
-    const caret = targets.find(n => (n.id === active || (active && n.shared?.includes(active))) && n.numeric === isNumeric.value)
+    const caret = targets.find(n => n.continuation !== undefined && !n.numeric)
+      ?? targets.find(n => (n.id === active || (active && n.shared?.includes(active))) && n.numeric === isNumeric.value)
       ?? targets.filter(n => n.numeric === isNumeric.value).at(-1)
-    const position = caret ? { x: caret.x + 7 / scale, y: caret.y } : start
+    const position = start ?? (caret && { x: caret.x + 7 / scale, y: caret.y })
     if (!position || position.y > box.y + box.height) return
     const { x, y } = position
     svg.append(element('line', {
@@ -133,7 +175,10 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
   }
   function handleKey(event: KeyboardEvent) {
     if (event.target !== area || event.defaultPrevented) return
-    if (!event.isComposing && event.key === 'F8' && notice.value) {
+    if (!event.isComposing && (event.key === 'F2' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l'))) {
+      event.preventDefault()
+      lyrics.start()
+    } else if (!event.isComposing && event.key === 'F8' && notice.value) {
       event.preventDefault()
       jump(event.shiftKey)
     } else keydown(event, ctx.api, isNumeric.value)

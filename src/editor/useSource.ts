@@ -8,7 +8,7 @@ import type { SourceModel } from './view/viewHost'
 export type EditorMode = Display | 'symbols'
 
 export function useSource(
-  props: { source?: string; mode?: EditorMode },
+  props: { source?: string; mode?: EditorMode; continuousEntry?: boolean },
   publish: (value: string) => void,
   invalid: (e: SourceError) => void,
   modeChanged: (mode: EditorMode) => void
@@ -16,7 +16,7 @@ export function useSource(
   const scope = getCurrentScope()!
   const models = new Map<SourceModel, EncodedInput>()
   const textOnly = () => props.source !== undefined || [...models.values()].some(input => !input.json)
-  const create = (source: string) => shallowReactive(new Editor(source, textOnly()))
+  const create = (source: string) => shallowReactive(new Editor(source, textOnly(), props.continuousEntry))
   const editor = shallowRef(create('[nota]'))
   // 音乐与独立符号是两种互斥的文档，标签切换时各自保留选区和撤销栈。
   let inactive: Editor | undefined

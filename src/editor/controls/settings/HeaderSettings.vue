@@ -12,6 +12,13 @@ const visible = computed({
     props.editor.setPrint({ hide: value ? hide.filter(k => k !== 'header') : [...hide, 'header'] })
   },
 })
+function revert(event: KeyboardEvent, value?: string | null) {
+  event.stopPropagation()
+  const field = event.target as HTMLInputElement
+  field.value = value ?? ''
+  field.blur()
+  props.editor.focus()
+}
 function save(key: keyof typeof fields, event: Event) {
   const input = event.target as HTMLInputElement
   const value = input.value.trim()
@@ -29,6 +36,7 @@ function save(key: keyof typeof fields, event: Event) {
     <label v-for="(name, key) in fields" :key="key">
       {{ name }}
       <input type="text" :value="header[key] ?? ''" @change="save(key, $event)"
+        @keydown.esc="!$event.isComposing && revert($event, header[key])"
         @keydown.enter="!$event.isComposing && ($event.target as HTMLInputElement).blur()" />
     </label>
   </section>

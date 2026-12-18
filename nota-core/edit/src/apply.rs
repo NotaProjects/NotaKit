@@ -8,15 +8,17 @@ impl Transaction {
     pub(crate) fn run(&mut self, command: Command, previous: &NotaScore) -> Result<()> {
         if let Command::Batch { commands } = command {
             // 同一次移调中的两端都改完后再判断延音线是否仍然成立。
-            if commands.iter().all(|c| {
-                matches!(
-                    c,
-                    Command::SetPitch { .. }
-                        | Command::SetAccidental { .. }
-                        | Command::SetNotehead { .. }
-                        | Command::SetDuration { .. }
-                )
-            }) {
+            // 批改时值时，后一步可能覆盖前一步新建的延音线，须逐步修复引用。
+            if matches!(commands.as_slice(), [Command::SetDuration { .. }])
+                || commands.iter().all(|c| {
+                    matches!(
+                        c,
+                        Command::SetPitch { .. }
+                            | Command::SetAccidental { .. }
+                            | Command::SetNotehead { .. }
+                    )
+                })
+            {
                 for c in commands {
                     self.execute(c)?;
                 }
@@ -78,6 +80,16 @@ impl Transaction {
                 music.measures[i].cancel = false;
             }
             ClearMeter { measure } => self.change_meter(Some(measure), None)?,
+            PasteMeasures {
+                measures,
+                marks,
+                after,
+            } => self.paste_measures(measures, marks, after)?,
+            PasteEvents {
+                nodes,
+                marks,
+                after,
+            } => self.paste_events(nodes, marks, after)?,
             CopyRange { start, end, at } => self.copy_range(start, end, at)?,
             SplitVoice {
                 start,

@@ -1,7 +1,7 @@
 import type { Editor } from '../../core/edit'
 import type { Hit, View } from '../../engine/layout'
 import { element } from '../../engine/svg'
-import { closestPitch, locate, noteAt, point, type Target } from './geometry'
+import { closestPitch, entryRadius, locate, noteAt, point, type Target } from './geometry'
 import type { usePitchDrag } from './pitchDrag'
 import { selectionDrag } from './selectionDrag'
 import { voicePicker } from '../voices/voicePicker'
@@ -18,7 +18,15 @@ export function bindPointer(
   signal: AbortSignal,
   voiceMenu: (index: number, x: number, y: number) => void,
 ) {
-  const ghost = element('ellipse', { class: 'note-preview', opacity: 0.65, 'pointer-events': 'none' })
+  // 紧凑谱面的 SVG 可能在加线之前就结束。只在上下留白接收录入事件。
+  if (!svg.dataset.paper && (view === 'staff' || view === 'mixed')) {
+    const box = svg.viewBox.baseVal
+    const extra = Math.max(0, ...hits.filter(h => h.id?.kind === 'system').map(h => (h.m?.[4] ?? 0) * 5 * (entryRadius - 4)))
+    for (const y of [box.y - extra, box.y + box.height]) {
+      svg.append(element('rect', { class: 'entry-margin', x: box.x, y, width: box.width, height: extra, fill: 'transparent' }))
+    }
+  }
+  const ghost = element('g', { class: 'note-preview', opacity: 0.65, 'pointer-events': 'none' })
   const spot = (e: PointerEvent) => locate(editor.score, hits, targets, point(svg, e))
   // 键盘写入首音会继续接收按键，只有显式开启铅笔才允许点击空白落音。
   const pencil = () => editor.state.entering && editor.state.pencil
@@ -45,7 +53,7 @@ export function bindPointer(
     ghost.remove()
     if (target?.measure && (!pencil() || target.numeric || picking() || e.shiftKey)) {
       selectLayer(target.numeric)
-      editor.selectMeasure(target.measure,target.voice)
+      if (target.continuation === undefined) editor.selectMeasure(target.measure,target.voice)
       return
     }
     if (target && !picking() && (e.metaKey || e.ctrlKey)) {
@@ -95,10 +103,17 @@ export function bindPointer(
       return
     const pos = spot(e)
     if (!pos) return
-    ghost.setAttribute('cx', String(pos.x))
-    ghost.setAttribute('cy', String(pos.y))
-    ghost.setAttribute('rx', String(pos.step * 1.2))
-    ghost.setAttribute('ry', String(pos.step))
+    const { x, y, step, line } = pos
+    ghost.setAttribute('transform', `translate(${x} ${y}) scale(${step})`)
+    ghost.replaceChildren(element('ellipse', { rx: 1.2, ry: 1 }))
+    // 以符头为原点，每步为半个线距。上、下边线的谱位分别为 0、8。
+    const outside = Math.max(-line, line - 8)
+    for (let distance = 2; distance <= outside; distance += 2) {
+      const offset = (line < 0 ? 1 : -1) * (outside - distance)
+      ghost.append(element('line', {
+        x1: -1.8, x2: 1.8, y1: offset, y2: offset, stroke: 'var(--nk-accent)', 'stroke-width': 0.3,
+      }))
+    }
     svg.append(ghost)
   }
 

@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, reactive, ref, shallowRef } from 'vue'
+import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
 import { createPlayer, type VoiceMix } from '@notakit/audio'
 import type { NotaEditorInstance } from '@notakit/vue'
 
@@ -24,9 +24,15 @@ export function usePlayback(editor: NotaEditorInstance, notify: (message: string
   reset()
   onScopeDispose(() => { generation++; off(); player.dispose() })
 
-  function toggle(fromSelection = false) {
-    if (running.value && !fromSelection) player.pause()
-    else void (fromSelection ? player.playSelection() : player.play()).catch(fail)
+  // 暂停后另选音符或小节，下一次播放以新选区为准。拖动进度条仍从定位处继续。
+  watch([() => editor.state.selected, () => editor.state.measure], () => {
+    if (state.value.status === 'paused' && editor.state.position) player.stop()
+  })
+  function toggle(fromStart = false) {
+    if (fromStart) void player.play(0).catch(fail)
+    else if (running.value) player.pause()
+    else if (state.value.status === 'paused' || state.value.loop) void player.play().catch(fail)
+    else void player.playSelection().catch(fail)
     editor.focus()
   }
   function togglePreview() {

@@ -1,7 +1,11 @@
 use super::*;
 
-/// 折行后拉伸每个 system 的小节宽度以铺满页宽（末行最多拉到 `LAST_LINE_MAX_STRETCH` 倍）。
+/// 折行后按可用宽度分配小节间距。普通短谱的末行限制拉伸比例。
 pub(super) fn auto_justify_systems(score: &mut StaffLayout) {
+    // 连续排版时，谱内宽度和宿主指定的栏宽都要求五线谱铺满。纸张和视口只提供可用空间。
+    let print = &score.score.print;
+    let fixed_staff_width = !score.mixed && !score.options.single_line
+        && print.paper.is_none() && print.width.is_some();
     let n_sys = score.systems.len();
     for si in 0..n_sys {
         let sys = SysId(si);
@@ -34,16 +38,16 @@ pub(super) fn auto_justify_systems(score: &mut StaffLayout) {
                 auto_measure_slots(score, i).last().map_or(0., |s| s.fixed)
             })
             .collect();
-        // 答题谱保留末行书写空间，行首谱号宽度不参与拉伸。
-        let fill_answers = si + 1 == n_sys
-            && score.parts.iter().any(|part| {
-                ms.iter().any(|&m| {
-                    part.measures
-                        .get(score[m].index)
-                        .is_some_and(|&md| score[md].chords.iter().any(|&c| score[c].answer_area))
-                })
-            });
-        if fill_answers {
+        // 定宽五线谱和含答题区的末行都铺满，行首谱号宽度不参与拉伸。
+        let is_last = si + 1 == n_sys;
+        let fill_last = is_last && (fixed_staff_width || score.parts.iter().any(|part| {
+            ms.iter().any(|&m| {
+                part.measures
+                    .get(score[m].index)
+                    .is_some_and(|&md| score[md].chords.iter().any(|&c| score[c].answer_area))
+            })
+        }));
+        if fill_last {
             fixed[0] += lead;
         }
         let mut sum = 0.0;
@@ -59,8 +63,7 @@ pub(super) fn auto_justify_systems(score: &mut StaffLayout) {
             compress_system(score, sys, avail, &attr);
             continue;
         }
-        let is_last = si == n_sys - 1;
-        if is_last && !fill_answers && scale > LAST_LINE_MAX_STRETCH {
+        if is_last && !fill_last && scale > LAST_LINE_MAX_STRETCH {
             scale = LAST_LINE_MAX_STRETCH;
         }
         for (k, &m) in ms.iter().enumerate() {

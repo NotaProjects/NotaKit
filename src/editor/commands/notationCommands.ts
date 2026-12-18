@@ -1,3 +1,4 @@
+import { wholeBars, copyMusic, pasteMusic, type MusicClip } from './clipboard'
 import { affectedRepeats, structureCommands } from './structureCommands'
 import type { PageOptions, PrintFonts, ScoreHeader } from '../../engine/input'
 import type { Editor } from '../../core/edit'
@@ -46,6 +47,22 @@ export function createNotationCommands(active: () => Editor, read: () => Editor)
   }
   return {
     ...structureCommands(active, read),
+    selectedMeasures() { return wholeBars(read()) },
+    copyMusic(bar?: number) { return copyMusic(read(), bar) },
+    pasteMusic(clip: MusicClip, after?: number) { return pasteMusic(active(), clip, after) },
+    selectTarget(event?: number, measure?: number) {
+      const ed = active()
+      if (measure) {
+        const index = ed.score.timeline.bars.findIndex(b => b.id === measure)
+        if (index < 0) return false
+        ed.selectMeasure(measure)
+        return true
+      }
+      const index = ed.score.notes.findIndex(n => n.id === event)
+      if (index < 0) return false
+      if (!ed.selection.indices.includes(index)) ed.select(index)
+      return true
+    },
     getSignature(target: ScoreTarget = {}) {
       const data = localSettings(read().score, target)
       return { ...data, header: { ...data.header } }
@@ -209,6 +226,12 @@ export function createNotationCommands(active: () => Editor, read: () => Editor)
       const changed = ed.apply(commands, true)
       if (action !== 'remove' && (extend || tupletAt(ed.score, last)?.missing)) ed.select(last)
       return changed
+    },
+    setAccidentalDisplay(note: number, accidental: 'Force' | 'Courtesy' | 'Auto') {
+      const ed = active()
+      const pitch = ed.note?.pitches.find(p => p.id === note)
+      if (!pitch) return false
+      return ed.apply({ type: 'setAccidental', note, accidental })
     },
     getMarks() {
       const ed = read()

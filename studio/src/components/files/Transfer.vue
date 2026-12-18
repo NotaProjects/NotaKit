@@ -87,8 +87,10 @@ async function transfer(file?: File) {
         file, format: result.format, handle: result.warnings.length ? undefined : props.picked.handle,
       } : undefined
       warnings.value = result.warnings
-      action = () => {
-        if (scoreFile.switchTo(result.finish, { source, unsaved: props.picked?.unsaved }) && props.picked?.handle) scoreFile.recent.remember(props.picked.handle)
+      action = async () => {
+        const switched = await scoreFile.switchTo(result.finish, { source, unsaved: props.picked?.unsaved })
+        if (switched && props.picked?.handle) scoreFile.recent.remember(props.picked.handle)
+        return switched || !!props.picked
       }
     } else {
       const format = kind.value
@@ -117,7 +119,7 @@ async function transfer(file?: File) {
 </script>
 
 <template>
-  <section class="files">
+  <section class="modal-body files">
     <template v-if="direct">
       <strong>{{ scoreFile.current.value?.file.name }}</strong>
       <small v-if="busy">正在保存…</small>
@@ -170,7 +172,7 @@ async function transfer(file?: File) {
       <ul><li v-for="(w,i) in warnings" :key="i">{{ w }}</li></ul>
     </div>
     <div v-if="error" role="alert">{{ error }}</div>
-    <div class="foot">
+    <footer>
       <small v-if="operation === '导入乐谱'">导入后需另存为新文件</small>
       <button @click="emit('close')">取消</button>
       <button v-if="confirm" class="primary" :disabled="busy" @click="finish(confirm)">{{ importing ? '继续导入' : saving ? '继续保存' : '继续导出' }}</button>
@@ -180,16 +182,14 @@ async function transfer(file?: File) {
         <button v-if="kind === 'nota'" class="copy" :disabled="busy" @click="copyScript"><Copy />复制 NotaScript</button>
         <button class="primary" :disabled="busy" @click="transfer()"><Download />下载</button>
       </template>
-    </div>
+    </footer>
   </section>
 </template>
 
 <style scoped>
-.files { display: grid; gap: 14px; padding: 16px 16px 0 }
-.files label, .foot { display: flex; gap: 10px; align-items: center }
+.files label { display: flex; gap: 10px; align-items: center }
 .files select { flex: 1 }
-.foot { justify-content: flex-end }
-.foot small { margin-right: auto }
+footer small { margin-right: auto }
 .files .drop { height: 64px; border: 1px dashed #7085a2 }
 .script { display: grid; gap: 7px }
 .script-heading { display: flex; align-items: baseline; justify-content: space-between }
@@ -200,7 +200,6 @@ async function transfer(file?: File) {
 }
 .files textarea:focus { outline: 1px solid var(--accent) }
 .files .copy { border-color: var(--border); background: var(--control) }
-.files .primary { background: var(--active); border-color: #557ebb }
 .warnings { color: #ffce8d }
 ul, [role=alert] { max-height: 30vh; overflow: auto; overflow-wrap: anywhere }
 ul { padding-left: 20px; margin-bottom: 0 }

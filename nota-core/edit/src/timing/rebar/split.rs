@@ -64,7 +64,7 @@ impl Splits {
                         if value == Fraction::ZERO {
                             break;
                         }
-                        let next = self.continuation(&event, ids);
+                        let next = crate::timing::continuation(&event, ids, &mut self.ties);
                         bar.push(Node::Event(event));
                         event = next;
                     }
@@ -89,24 +89,6 @@ impl Splits {
             out.push(bar);
         }
         Ok(out)
-    }
-
-    fn continuation(&mut self, e: &Event, ids: &mut Ids) -> Event {
-        let mut next = Event::new(ids.alloc(), e.kind.clone(), None);
-        next.staff = e.staff;
-        next.hidden = e.hidden;
-        if let EventKind::Chord(notes) = &mut next.kind {
-            for note in notes {
-                let from = note.id;
-                note.id = ids.alloc();
-                note.accidental = Accidental::Auto;
-                self.ties.push(Mark {
-                    id: ids.alloc(),
-                    kind: MarkKind::Tie { from, to: note.id },
-                });
-            }
-        }
-        next
     }
 
     pub(super) fn measures(&mut self, old: &[Measure], new: &[Measure]) {

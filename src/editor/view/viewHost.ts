@@ -16,8 +16,9 @@ export interface ViewHost {
   readonly showBreaks?: boolean
   readonly pageArrangement?: PageArrangement
   readonly requestTool?: (request: ToolRequest) => void
+  editLyrics?: (verse?: number) => void
   focus(): void
-  present(fragment: LayoutResult, preview?: boolean): SVGSVGElement
+  present(fragment: LayoutResult, preview?: boolean, output?: LayoutResult): SVGSVGElement
   clear(error?: string, retry?: () => void): void
 }
 

@@ -19,11 +19,8 @@ test('从工作台访问首页和 Playground 时原稿留在原标签页', async
   await page.keyboard.press('c')
   for (const home of [true, false]) {
     const popup = page.waitForEvent('popup')
-    if (home) await page.getByRole('link', { name: 'Nota Studio' }).click()
-    else {
-      await page.getByRole('button', { name: '帮助' }).click()
-      await page.getByRole('menuitem', { name: 'Playground' }).click()
-    }
+    await page.getByRole('button', { name: '帮助' }).click()
+    await page.getByRole('menuitem', { name: home ? 'NotaKit 首页' : 'Playground' }).click()
     const next = await popup
     await expect(next).toHaveURL(home ? /:\d+\/$/ : /\/playground\//)
     await next.close()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Baseline, Timer, SquareDashed, UsersRound, Piano } from '@lucide/vue'
+import { Baseline, Metronome, SquareDashed, UsersRound, Piano } from '@lucide/vue'
 import { markGroups, type KeyboardTool, type NotaEditorInstance } from '../../api'
 import ToolControl from '../ToolControl.vue'
 import TupletIcon from '../glyphs/TupletIcon.vue'
@@ -10,7 +10,7 @@ defineProps<{ editor: NotaEditorInstance; tools: readonly KeyboardTool[] }>()
 defineEmits<{ page: [KeyboardTool] }>()
 const labels = { ...markGroups, lyrics: '歌词', tuplet: '连音组', finger: '指法' }
 const glyphs = { playing: '\uE4C0', repeats: '\uE040', bars: '\uE030', rhythm: '\uE1D7' }
-const icons = { lyrics: Baseline, tempo: Timer, blanks: SquareDashed, voices: UsersRound, harmony: Piano }
+const icons = { lyrics: Baseline, tempo: Metronome, blanks: SquareDashed, voices: UsersRound, harmony: Piano }
 </script>
 
 <template>

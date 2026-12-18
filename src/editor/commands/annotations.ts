@@ -27,7 +27,8 @@ export function bindAnnotations(
   svg: SVGSVGElement,
   fragment: Fragment,
   editor: Editor,
-  show: (p: ToolPage) => void
+  show: (p: ToolPage) => void,
+  editableText = false,
 ) {
   const music = editor.score.snapshot.score.body.Music
   if (!music) return
@@ -43,7 +44,8 @@ export function bindAnnotations(
     const finger = k?.Finger
     const tone = finger && tones.get(finger.note)
     const tempo = k?.Point?.name === 'tempo'
-    if (!tone && !tempo && (!point || point.anchor.Before || point.anchor.After)) continue
+    const text = editableText && point && ['text', 'below', 'chord', 'function', 'roman'].includes(point.name)
+    if (!tone && !tempo && !text && (!point || point.anchor.Before || point.anchor.After)) continue
     const open = () => {
       if (tone && finger) {
         editor.select(tone.index, false, finger.note)
@@ -52,7 +54,12 @@ export function bindAnnotations(
         const index = fragment.timeline.items.findIndex(item => item.note.id === point?.anchor.Before)
         if (index >= 0) editor.select(index)
         show({ kind: 'metronome', mark: index < 0 ? mark : undefined })
-      } else show({ kind: 'annotation', mark })
+      } else {
+        const anchor = point?.anchor.Before ?? point?.anchor.After
+        const index = anchor && fragment.timeline.items.findIndex(item => item.note.id === anchor)
+        if (index !== undefined && index >= 0) editor.select(index)
+        show({ kind: 'annotation', mark })
+      }
     }
     const [x, y, right, bottom] = ink
     const pad = (tone ? 0.5 : 1.5) / fragment.ptPerUnit

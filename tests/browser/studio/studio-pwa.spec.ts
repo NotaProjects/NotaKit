@@ -41,10 +41,10 @@ test('只有 Studio 注册应用，断网重启后仍可编辑、播放和转换
   const xml = await readFile(await (await download).path(), 'utf8')
   expect(xml).toContain('<score-partwise')
   await page.keyboard.press('Control+i')
-  page.once('dialog', dialog => dialog.accept())
   await page.getByRole('dialog').locator('input[type=file]').setInputFiles({
     name: '小曲.abc', mimeType: 'text/plain', buffer: Buffer.from('X:1\nT:离线练习\nM:4/4\nL:1/4\nK:C\nCDEF|]'),
   })
+  await page.getByRole('alertdialog').getByRole('button', { name: '放弃修改' }).click()
   await expect(page).toHaveTitle('离线练习 · Nota Studio')
 })
 

@@ -1,5 +1,5 @@
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { version } from './version.ts'
+import { packageVersion } from './version.ts'
 
 const {
   devDependencies: { fflate, saxes },
@@ -13,7 +13,7 @@ const exports = Object.fromEntries(
 )
 const pkg = {
   name: '@notakit/formats',
-  version,
+  ...packageVersion,
   license,
   type: 'module',
   sideEffects: false,

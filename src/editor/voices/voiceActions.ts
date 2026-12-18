@@ -44,6 +44,7 @@ export function voiceActions(host: ViewHost, editor: Editor, api: NotaEditorInst
   return (index: number, x: number, y: number) => {
     const lane = editor.score.timeline.items[index]?.lane
     if (!lane || editor.score.timeline.voices.size < 2) return
+    if (api.onNoteContextMenu) return api.onNoteContextMenu(index, x, y)
     const locked = !!editor.state.lane
     menu.textContent = locked ? '解除锁定' : '锁定此声部'
     menu.onclick = () => {

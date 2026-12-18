@@ -258,9 +258,6 @@ pub fn finish_mixed_score(score: &mut StaffLayout, input: &[Flow], part_groups: 
     build_systems_and_pages(score, input, &breaks);
     default_distances(score);
     auto_justify_systems(score);
-    if score.score.music()?.measures.is_empty() {
-        score.measures[0].width = score.defaults.page_width;
-    }
     score.prepare_skylines()?;
     layout_attr(score);
     auto_place_notes(score);

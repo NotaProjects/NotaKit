@@ -36,6 +36,7 @@ function showTab(id: keyof typeof tabs) {
 }
 function apply(value: string) {
   if (tab.value === 'display' || tab.value === 'header' || tab.value === 'fonts') return
+  if (props.page.chooseSignature) return props.page.chooseSignature(value, cancel.value)
   const changed = props.editor.setSignature(tab.value, value, props.page, cancel.value)
   if (changed && local.value) remember('bars')
   emit('close')
@@ -59,7 +60,7 @@ function apply(value: string) {
     v-model:cancel="cancel"
     @choose="apply"
   />
-  <MeterChoices v-else-if="tab === 'time'" :current="data.header.time" :local="local" @choose="apply" />
+  <MeterChoices v-else-if="tab === 'time'" :current="data.header.time" :preview="!!page.chooseSignature" :local="local" @choose="apply" />
   <div v-else-if="tab === 'clef'" class="clefs">
     <button v-for="(label, c) in clefNames" :key="c" :aria-pressed="(data.header.clef ?? 'treble') === c" @click="apply(c)">
       <svg viewBox="0 0 50 48" aria-hidden="true">

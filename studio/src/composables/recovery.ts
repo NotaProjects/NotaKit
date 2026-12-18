@@ -1,4 +1,5 @@
 import { onScopeDispose, shallowRef } from 'vue'
+import type { Ask } from './confirmation'
 
 interface State { enabled: boolean; latest?: { id: string; title: string }; modified: number }
 type Change = (state: State, store: IDBObjectStore) => State | void
@@ -7,7 +8,7 @@ const initial: State = { enabled: true, modified: 0 }
 export const editTime = () => performance.timeOrigin + performance.now()
 
 // 所有窗口共享一个恢复位置。欢迎页只读摘要，点击恢复才取整份 NotaScore。
-export function useRecovery(notify: (text: string) => void) {
+export function useRecovery(notify: (text: string) => void, ask: Ask) {
   const name = 'notakit.studio.recovery'
   const state = shallowRef(initial)
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(name) : undefined
@@ -57,7 +58,7 @@ export function useRecovery(notify: (text: string) => void) {
     return id
   }
   function remove(id: string) {
-    void access((current, store) => {
+    return access((current, store) => {
       if (current.latest?.id !== id) return
       store.delete('score')
       return { enabled: true, modified: current.modified }
@@ -72,8 +73,12 @@ export function useRecovery(notify: (text: string) => void) {
     if (!request?.result) notify('恢复记录已变化，请重新选择')
     return request?.result
   }
-  function setEnabled(enabled: boolean) {
-    if (!enabled && !window.confirm('关闭自动恢复并清除本机的恢复记录？所有 Studio 窗口都会生效，磁盘文件不受影响。')) return
+  async function setEnabled(enabled: boolean) {
+    if (!enabled && !await ask({
+      title: '关闭自动恢复？',
+      message: '这会清除本机的恢复记录，并关闭所有 Studio 窗口的自动恢复。磁盘上的乐谱不受影响。',
+      action: '关闭并清除',
+    })) return
     void access((current, store) => {
       if (current.enabled === enabled) return
       store.delete('score')

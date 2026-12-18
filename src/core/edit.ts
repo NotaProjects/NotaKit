@@ -7,6 +7,7 @@ import { chordTone, nearby } from './pitch'
 import { unitOf, type Beat, type Duration, type Pitch, type Score, type Step } from './score'
 import { tupletAt } from '../notation/tuplets'
 import { addMark } from '../notation/modify'
+import type { Item } from '../notation/timeline'
 import type { View } from '../engine/layout'
 import type { EditorPlaybackEvent, PlaybackTone } from '../engine/performance'
 
@@ -56,6 +57,44 @@ export class Editor {
       console.warn('无法试听这个音符', e)
     }
   }
+  private replaced?: number
+  pending?: { pitch: NoteInput; target: Beat; bar: number; voice: number; reason: string; boundary: boolean; input: ReturnType<typeof inputEvent> }
+
+  private holdEntry(next: Item, input: ReturnType<typeof inputEvent>, boundary: boolean) {
+    const pitch = typeof input.kind === 'object' ? input.kind.chord[0] : input.kind === 'rhythm' ? 'rhythm' : null
+    const { note: target, voice, bar } = next
+    const music = this.score.snapshot.score.body.Music!
+    const node = music.measures[bar].voices[voice]?.find(n => 'Event' in n && n.Event.id === target.id)
+    const related = target.pitches.some(p => p.tie || music.marks.some(m => m.kind.Tie?.to === p.id))
+    const reason = !node || !('Event' in node) || !node.Event.duration || node.Event.before.length || node.Event.after.length ||
+      target.pitches.length > 1 || (target.kind && target.kind !== 'rhythm') || related ||
+      (target.lyrics.length && (!pitch || pitch === 'rhythm')) ? '和弦、音组或关联事件不能直接替换' : ''
+    this.pending = { target, pitch, voice, bar, reason, boundary, input }
+    this.notice = ''
+  }
+
+  resolveEntry(action: 'insert' | 'replace' | 'cancel') {
+    const entry = this.pending
+    if (!entry) return false
+    this.pending = undefined
+    if (action === 'cancel') return true
+    const { voice, target, bar, pitch, input } = entry
+    if (action === 'insert') {
+      if (!entry.boundary) return this.apply({ type: 'insert', at: { after: this.note?.id, stay: true }, input })
+      const before = this.score.timeline.bars[bar]?.id
+      if (!before || !this.note) return false
+      // 在同一事务内插入并续录。原小节已满，原锚点会自然进入新建的空小节。
+      return this.apply([{ type: 'insertMeasure', before, voice },
+        { type: 'insert', at: { after: this.note.id }, input }])
+    }
+    if (entry.reason) return false
+    this.replaced = target.id
+    if (pitch && pitch !== 'rhythm' && target.pitches.length === 1) {
+      return this.apply(setPitch(target.pitches[0].id!, pitch))
+    }
+    const duration = { unit: unitOf(target.duration), dots: target.doubleDot ? 2 : Number(target.dotted) }
+    return this.apply({ type: 'replace', event: target.id, input: { ...input, duration } })
+  }
   private handle?: Session
   get session() {
     if (!this.handle) throw Error('编辑器已释放')
@@ -63,7 +102,7 @@ export class Editor {
   }
   state: State
   notice = ''
-  constructor(source: string, textOnly = true) {
+  constructor(source: string, textOnly = true, private continuousEntry = false) {
     this.handle = native(() => new Session(source, textOnly), source)
     this.state = initial(readSession(this.session))
   }
@@ -74,6 +113,11 @@ export class Editor {
   }
   get score() {
     return this.state.score
+  }
+  // 连续录入的空白起始小节只提供落音位置，保留底层计时诊断。
+  get emptyStart() {
+    const { bars, items, voices } = this.score.timeline
+    return this.continuousEntry && bars.length === 1 && !items.length && voices.size === 1
   }
   get note(): Beat | undefined {
     return this.score.notes[this.state.selected]
@@ -97,6 +141,8 @@ export class Editor {
     return this.score.snapshot.redo
   }
   pick(indices: number[], focus?: number) {
+    this.replaced = undefined
+    this.pending = undefined
     this.state = {
       ...pickNotes(this.state, indices, focus),
       chording: false,
@@ -126,6 +172,8 @@ export class Editor {
   }
   receive(source: string, json = false) {
     if (native(() => this.session.receive(source, json), json ? undefined : source)) {
+      this.replaced = undefined
+      this.pending = undefined
       this.state = initial(readSession(this.session))
       this.notice = ''
       return true
@@ -133,12 +181,16 @@ export class Editor {
     return false
   }
   replaceScore(score: string) {
+    this.replaced = undefined
     native(() => this.session.replace_score(score))
+    this.pending = undefined
     this.state = initial(readSession(this.session))
     this.notice = ''
   }
   restore(data: string) {
+    this.replaced = undefined
     native(() => this.session.restore(data))
+    this.pending = undefined
     this.state = initial(readSession(this.session))
     this.notice = ''
   }
@@ -167,6 +219,7 @@ export class Editor {
     }
   }
   apply(commands: Command | Command[], strict = false, audition = true) {
+    if (this.pending) return false
     const command = Array.isArray(commands) ? { type: 'batch', commands } : commands
     try {
       const ids = this.selection.indices.map((i) => this.score.notes[i].id)
@@ -176,6 +229,14 @@ export class Editor {
       this.session.select(JSON.stringify({ events: ids, note: tone, measure, group, voice, mark }))
       const before = this.note
       const result = JSON.parse(this.session.apply(JSON.stringify(command)))
+      // 核心没有写入时会返回下一小节的首事件。工作台保留原光标和本次输入直至用户决定。
+      if (this.continuousEntry && command.type === 'insert' && !result.changed && result.warnings.length && before) {
+        const next = this.score.timeline.items.find(item => item.note.id === result.selection.events[0])
+        if (next && next.bar === this.score.timeline.items[this.state.selected].bar + 1) {
+          this.holdEntry(next, command.input as ReturnType<typeof inputEvent>, true)
+          return false
+        }
+      }
       this.notice = result.warnings.join('。')
       this.refresh(!result.changed && result.warnings.length > 0)
       if (this.onPreview && audition && result.changed && this.note &&
@@ -193,15 +254,17 @@ export class Editor {
     }
   }
   undo() {
+    if (this.pending) { this.pending = undefined; return }
     if (this.session.undo()) {
       this.notice = ''
-      this.refresh(true)
+      this.refresh(!this.continuousEntry)
     }
   }
   redo() {
+    if (this.pending) { this.pending = undefined; return }
     if (this.session.redo()) {
       this.notice = ''
-      this.refresh(true)
+      this.refresh(!this.continuousEntry)
     }
   }
   selectMeasure(measure: number, voice?: number) {
@@ -209,6 +272,8 @@ export class Editor {
     this.state = { ...this.state, measure, voice }
   }
   select(index: number, extend = false, tone?: number) {
+    this.replaced = undefined
+    this.pending = undefined
     const note = this.score.notes[index]
     if (extend && this.note && note) {
       const picks = this.state.lane ? between(this.state.selected, index, this.allowed) : undefined
@@ -281,7 +346,7 @@ export class Editor {
     return this.apply(commands)
   }
   insert(pitch: NoteInput, index = this.cursor, before = false, empty?: { measure: number; voice?: number }) {
-    if (this.score.notation.tail.length) return
+    if (this.pending || this.score.notation.tail.length) return
     const { group, measure } = this.state
     const target = this.score.notes[before ? index : index - 1]
     const laneVoice = this.state.lane ? this.score.timeline.voices.get(this.state.lane) : undefined
@@ -293,7 +358,14 @@ export class Editor {
         : target && (!laneVoice || this.score.timeline.items[before ? index : index - 1]?.voice === laneVoice)
           ? { [before ? 'before' : 'after']: target.id }
           : { voice }
-    this.apply({ type: 'insert', at, input: inputEvent(pitch, this.state) })
+    const input = inputEvent(pitch, this.state)
+    // 只有刚刚明确选择了替换时才逐音确认。主动在节内插入仍直接执行。
+    if (this.replaced && target?.id === this.replaced && !before && !empty && !group) {
+      const current = this.score.timeline.items[index - 1]
+      const next = this.score.timeline.bars[current.bar].items.find(t => t.voice === current.voice && t.index > current.index)
+      if (next) return this.holdEntry(next, input, false)
+    }
+    this.apply({ type: 'insert', at, input })
   }
   letter(step: Step, chord = false) {
     const add = chord && !!this.note?.pitches.length

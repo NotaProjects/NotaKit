@@ -53,6 +53,7 @@ export function bindBarlines(
       width: right - x + 2 * pad,
       height: height + pad,
       rx: pad / 2,
+      'data-bar': bar,
       'data-line': (before ? 'before' : 'after') + at,
       class: 'nk-barline',
       role: 'button',

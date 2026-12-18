@@ -61,9 +61,9 @@ Rust 源码、字形资源或锁文件变化后重新执行 `pnpm engine`。
 | 命令 | 用途 |
 | --- | --- |
 | `cargo test --manifest-path nota-core/Cargo.toml --workspace --locked` | 验证模型、计时、读写、编辑与排版 |
-| `pnpm pack:core` | 生成包含浏览器和 Node.js 入口的 `.generated/notakit-core-0.0.0-g<提交哈希前7位>.tgz` |
+| `pnpm pack:core` | 生成包含浏览器和 Node.js 入口的 `.generated/notakit-core-<版本>.tgz` |
 | `pnpm test:core` | 构建并测试独立包的无浏览器渲染 |
-| `pnpm pack:vue` | 在 Git 仓库中打包，生成 `.generated/notakit-vue-0.0.0-g<提交哈希前7位>.tgz` |
+| `pnpm pack:vue` | 在 Git 仓库中打包，生成 `.generated/notakit-vue-<版本>.tgz` |
 | `pnpm pack:audio` | 生成包含本地钢琴采样和许可的可选音频包 |
 | `pnpm pack:formats` | 打包格式转换和独立 MIDI 导出入口 |
 | `pnpm test` | 检查录入、分小节、音高拼写、保存和撤销 |
@@ -75,6 +75,23 @@ Rust 源码、字形资源或锁文件变化后重新执行 `pnpm engine`。
 
 ## 自动构建
 
-[Playground 工作流](.github/workflows/pages.yml) 在 PR 和推送到 `dev`、`main` 时构建引擎与演示站，运行 Rust、Vitest、Core、Vue、Formats 和浏览器测试。推送到 `main` 时还会分别上传 Core、Vue、Audio 和 Formats 安装包，全部检查通过后将 `dist/` 发布到 GitHub Pages。首次部署前，在仓库的 Settings → Pages → Source 选择 GitHub Actions。也可以从 Actions 手动构建，只有 `main` 会部署。
+[Playground 工作流](.github/workflows/pages.yml) 构建引擎和网站，运行 Rust、Vitest、Core、Vue、Formats 和浏览器测试。全部通过后，可在对应的 Actions 运行记录中下载构件。
 
-在「操作帮助 → 关于」查看版本号。演示站和各包共用 `0.0.0-g<提交哈希前7位>`。
+| 触发方式 | 可下载内容 | 网站部署 |
+| --- | --- | --- |
+| PR 或推送到 `dev` | 仅检查 | 无 |
+| 推送版本标签或手动运行 | Core、Vue、Audio、Formats 四个安装包和静态网站 | 无 |
+| 推送到 `main` | 同上 | GitHub Pages 和 EdgeOne 中国大陆站 |
+
+首次部署前，在仓库的 Settings → Pages → Source 选择 GitHub Actions，并为 EdgeOne 配置 `EDGEONE_API_TOKEN`。工作流不向 npm 发布包。
+
+推送 `v0.1.0-beta.1`、`v0.1.0-rc.1` 或 `v0.1.0` 标签会打包对应版本。前缀 `v` 可省略。标签构建优先使用触发本次运行的标签。本地构建使用直接指向当前提交的最高版本标签。
+
+未打标签时，使用当前提交历史中版本号最高的正式标签作为基准，Beta 和 RC 不参与递增。首次正式发布前使用 `0.0.0-alpha.g<短哈希>`。从 `v0.1.0` 继续开发时，版本按以下规则递增。
+
+- 默认使用 `0.1.1-alpha.g<短哈希>`。
+- 如果之后的提交标题包含 `feat!:`、`fix(core)!:` 等不兼容标记，或正文有以 `BREAKING CHANGE:`、`BREAKING-CHANGE:` 开头的行，使用 `0.2.0-alpha.g<短哈希>`。同一轮开发只递增一次。
+
+本地推算版本需要包含正式标签及后续提交的 Git 历史。
+
+「关于」和下载的压缩文件名显示版本号与提交短哈希，例如 `0.1.0-g123abcd`。解压后的安装包名如 `notakit-vue-0.1.0.tgz`，包内 `package.json` 的 `version` 为 `0.1.0`，`gitHead` 记录完整提交哈希。

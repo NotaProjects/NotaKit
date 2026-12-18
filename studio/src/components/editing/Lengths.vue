@@ -5,14 +5,13 @@ import { useStudio } from '../../composables/workspace'
 
 const props = defineProps<{ compact?: boolean }>()
 const { editor, state, run } = useStudio()
-const values = allDurations.slice().reverse()
 const selected = computed(() => state.entering || !state.note ? [] : state.selectedNotes)
 const mixed = computed(() => selected.value.some(n => n.duration !== selected.value[0].duration))
 const dots = computed(() => selected.value.some(n => n.dotted !== state.dotted) ? undefined : state.dotted)
 </script>
 <template>
   <div class="lengths" :class="{ segments: compact }">
-    <button v-for="d in values" :key="d" :aria-label="markLabels[d+'Note']" :title="markLabels[d+'Note']"
+    <button v-for="d in allDurations" :key="d" :aria-label="markLabels[d+'Note']" :title="markLabels[d+'Note']"
       :aria-pressed="!mixed && state.duration === d" @click="run(() => editor.setDuration(d))">
       <NotaGlyph :size="compact ? 28 : 38" :name="d+'Note'" />
     </button>

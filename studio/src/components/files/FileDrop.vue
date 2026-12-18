@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
+import ConfirmDialog from '../ConfirmDialog.vue'
 import { useStudio } from '../../composables/workspace'
 import type { OpenFile } from '../../composables/scoreFile'
 import { openDropWindow, receiveDropFile } from '../../services/dropWindow'
@@ -7,7 +8,6 @@ import { openDropWindow, receiveDropFile } from '../../services/dropWindow'
 const { scoreFile: { busy, opened }, notify } = useStudio()
 const emit = defineEmits<{ open: [source: OpenFile] }>()
 const dragging = ref(false)
-const dialog = ref<HTMLDialogElement>()
 const pending = shallowRef<OpenFile[]>([])
 const events = new AbortController()
 const { signal } = events
@@ -53,13 +53,11 @@ async function openAnother(source: Promise<OpenFile>) {
   if (openDropWindow(source, notify, signal)) return
   const file = await source
   pending.value = [...pending.value, file]
-  if (!dialog.value?.open) dialog.value?.showModal()
 }
 function retry() {
   const [file, ...remaining] = pending.value
   if (!file || !openDropWindow(Promise.resolve(file), notify, signal)) return
   pending.value = remaining
-  if (!remaining.length) dialog.value?.close()
 }
 
 // 系统通常为每个文件启动一个窗口。若复用现有窗口，按拖入下一份的方式处理。
@@ -95,15 +93,9 @@ onScopeDispose(() => {
 
 <template>
   <div v-if="dragging" class="drop-overlay">{{ opened ? '松开以在新窗口打开乐谱' : '松开以打开乐谱' }}</div>
-  <dialog class="modal" ref="dialog" aria-label="在新窗口打开乐谱" @close="pending = []">
-    <h2>在新窗口打开乐谱</h2>
-    <p>浏览器拦截了新窗口。请点击重试，或允许本站打开弹窗。</p>
-    <strong>{{ pending[0]?.file.name }}</strong>
-    <footer>
-      <button @click="dialog?.close()">取消</button>
-      <button class="primary" @click="retry">在新窗口打开</button>
-    </footer>
-  </dialog>
+  <ConfirmDialog v-if="pending.length" title="在新窗口打开乐谱" action="在新窗口打开"
+    message="浏览器拦截了新窗口。请点击重试，或允许本站打开弹窗。" :detail="pending[0].file.name"
+    @cancel="pending = []" @confirm="retry" />
 </template>
 
 <style scoped>
@@ -111,8 +103,4 @@ onScopeDispose(() => {
   position: fixed; inset: 10px; pointer-events: none; z-index: 10000;
   display: grid; place-items: center; background: #182335ed; border: 2px dashed var(--accent); font-size: 22px;
 }
-.modal { width: min(440px, 94vw) }
-p, strong { margin: 12px 16px; display: block; overflow-wrap: anywhere }
-footer { display: flex; justify-content: end; gap: 8px; padding: 4px 16px 0 }
-.primary { background: var(--active); border-color: #557ebb }
 </style>

@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path'
 import { build } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { packageLicenses } from './licenses.mjs'
-import { gitHead, version, versionDefines } from './version.ts'
+import { packageVersion, versionDefines } from './version.ts'
 
 const target = process.argv[2]
 if (!['core', 'vue'].includes(target)) throw Error('请选择 core 或 vue')
@@ -99,8 +99,7 @@ copyFileSync('THIRD_PARTY.md', join(outDir, 'THIRD_PARTY.md'))
 const declaration = isVue ? './types/index.d.ts' : './types/node.d.ts'
 const pkg = {
   name: '@notakit/' + target,
-  version,
-  gitHead,
+  ...packageVersion,
   private: true,
   license: 'Apache-2.0',
   type: 'module',

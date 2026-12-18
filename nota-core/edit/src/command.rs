@@ -87,6 +87,16 @@ pub enum Command {
     ClearMeter {
         measure: MeasureId,
     },
+    PasteMeasures {
+        measures: Vec<Vec<(VoiceId, Vec<Node>)>>,
+        marks: Vec<Mark>,
+        after: MeasureId,
+    },
+    PasteEvents {
+        nodes: Vec<Node>,
+        marks: Vec<Mark>,
+        after: EventId,
+    },
     CopyRange {
         start: EventId,
         end: EventId,

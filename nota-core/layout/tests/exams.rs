@@ -1,16 +1,17 @@
 mod support;
-use nota_score::{millimeters, timing};
+use nota_score::{notation_width_pt, timing};
 use nota_script::parse;
 use serde_json::Value;
 
 fn exam(source: &str, view: &str) -> Value {
     let score = parse(source).unwrap();
 
-    let width = millimeters(score.print.width.as_ref().unwrap()).unwrap() * 72. / 25.4;
+    let fixed = score.print.width_pt().unwrap();
+    let width = notation_width_pt(fixed.unwrap_or(480.)).unwrap();
     support::with_env(|env| {
         let (pages, scale) =
-            nota_layout::layout(&score, &timing(&score).unwrap(), view, width - 10., env).unwrap();
-        let result = nota_engrave::render(pages, scale, env, Some(width)).unwrap();
+            nota_layout::layout(&score, &timing(&score).unwrap(), view, width, env).unwrap();
+        let result = nota_engrave::render(pages, scale, env, fixed).unwrap();
         serde_json::to_value(result).unwrap()
     })
 }
@@ -55,6 +56,35 @@ fn two_line_numbered_exam() {
             assert!((right_edge(0) - right_edge(1)).abs() < 1e-6);
         }
         assert!(!svg.contains('\u{e4e3}'));
+    }
+}
+
+fn system_width_mm(fragment: &Value) -> f64 {
+    let hits = fragment["hits"].as_array().unwrap();
+    let row = hits.iter().find(|hit| hit["id"]["kind"] == "system").unwrap();
+    let ink = &row["ink"];
+    (ink[2].as_f64().unwrap() - ink[0].as_f64().unwrap())
+        * fragment["ptPerUnit"].as_f64().unwrap() * 25.4 / 72.
+}
+
+#[test]
+fn ordinary_empty_scores_keep_their_natural_width() {
+    for header in ["[nota]", "[nota time=4/4]", "[nota time=4/4,paper=A4]"] {
+        let initial = system_width_mm(&exam(header, "staff"));
+        let cleared = system_width_mm(&exam(&format!("{header} !empty"), "staff"));
+        assert!(initial < 480. * 25.4 / 72. / 2., "{header}: {initial} mm");
+        assert!((initial - cleared).abs() < 1e-6, "{header}: {initial} / {cleared} mm");
+    }
+}
+
+#[test]
+fn fixed_staff_width_survives_entry_and_deletion() {
+    let source = "[nota width=150mm,lineGap=2mm]";
+    // 外框一直是 150 mm，验证谱线本身也铺满两侧留白之间的空间。
+    let expected = notation_width_pt(150. * 72. / 25.4).unwrap() * 25.4 / 72.;
+    for body in ["", "C4", "!empty", "C4 D4 | !empty |]"] {
+        let width = system_width_mm(&exam(&format!("{source} {body}"), "staff"));
+        assert!((width - expected).abs() < 1e-6, "{body}: {width} mm");
     }
 }
 

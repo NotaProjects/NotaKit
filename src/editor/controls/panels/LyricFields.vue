@@ -2,6 +2,7 @@
 import { pitchName, useNotaPanels, type NotaEditorInstance } from '../../api'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, Plus } from '@lucide/vue'
+import { shortcuts } from '../../keyboard/shortcuts'
 import ToolControl from '../ToolControl.vue'
 
 const props = defineProps<{ editor: NotaEditorInstance }>()
@@ -12,6 +13,15 @@ const line = computed(() => props.editor.state.lyrics)
 const position = computed(() => line.value.findIndex(t => t.index === props.editor.state.selected))
 const rows = ref(1)
 const verses = computed(() => line.value.reduce((n, t) => Math.max(n, t.note.lyrics.length), rows.value))
+const spanOptions = computed(() => {
+  const remaining = line.value.slice(position.value)
+  const next = remaining.findIndex((item, i) => i > 0 && item.note.lyrics[verse.value - 1])
+  return next < 0 ? remaining : remaining.slice(0, next)
+})
+function inline() {
+  useNotaPanels(props.editor).close()
+  nextTick(() => props.editor.editLyrics(verse.value))
+}
 function addVerse() {
   rows.value = verses.value + 1
   go(Math.max(0, position.value), rows.value)
@@ -80,9 +90,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="nk-switch-head">
-    <strong>歌词</strong>
+  <div class="nk-switch-head lyric-head">
+    <button type="button" class="inline" :disabled="position < 0" @click="inline">
+      谱内填词 <kbd aria-hidden="true">{{ shortcuts.command('L') }}</kbd>
+    </button>
     <div class="steps">
+      <select v-if="position >= 0 && editor.state.note?.lyrics[verse-1]" aria-label="一字多音"
+        :value="editor.getLyricEnd(editor.state.selected, verse)"
+        @change="editor.setLyricEnd(editor.state.selected, verse, Number(($event.target as HTMLSelectElement).value))">
+        <option v-for="(item, i) in spanOptions" :key="item.index" :value="item.index">
+          {{ i ? '唱 ' + (i + 1) + ' 个音' : '单音' }}
+        </option>
+      </select>
       <select v-if="editor.state.note?.lyrics[verse-1]" aria-label="歌词词内位置"
         :value="editor.getLyricPosition(editor.state.selected, verse)"
         @change="editor.setLyricPosition(editor.state.selected, verse, ($event.target as HTMLSelectElement).value)">
@@ -122,6 +141,9 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.lyric-head, .steps { flex-wrap: wrap }
+.inline { color: var(--nk-accent); white-space: nowrap; font-size: 13px }
+.inline kbd { font: inherit; color: var(--nk-muted); border: 1px solid var(--nk-line); border-radius: 4px; padding: 0 4px }
 .steps select { font:inherit; font-size:12px; max-width:7em; border:1px solid var(--nk-line); border-radius:6px; color:var(--nk-text); background:var(--nk-surface) }
 .steps { margin-left: auto; display: flex; gap: 3px }
 .verses { display: flex; gap: 8px; align-items: start; max-height: 190px; overflow-y: auto; color: var(--nk-muted) }

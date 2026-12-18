@@ -10,7 +10,7 @@ export interface Hit {
   hdr?: string
   el: number
   up: number
-  id?: { kind: string; id?: number; measure?: number; edge?: string }
+  id?: { kind: string; id?: number; verse?: number; measure?: number; edge?: string }
   ink?: [number, number, number, number]
   data?: { firstBar?: number; lastBar?: number; courtesyTime?: boolean; cx?: number; measureId?:number; voiceId?:number; markId?:number; noteId?:number; heads?:{id:number;x:number;y:number}[] }
   m?: [number, number, number, number, number, number]

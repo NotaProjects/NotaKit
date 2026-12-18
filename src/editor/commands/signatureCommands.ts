@@ -12,15 +12,20 @@ export function localSettings(score: Score, page: Omit<ToolPage, 'kind'>) {
   const index = page.bar ?? item?.bar
   const bar = index === undefined ? undefined : tl.bars[index]
   const part = staff !== undefined ? tl.parts.find(p => p.name === staff) : tl.parts[0]
+  const until = (field: 'key' | 'time') => {
+    const next = score.snapshot.score.body.Music?.measures.findIndex((m, i) =>
+      i > (index ?? -1) && !!(field === 'key' ? m.key : m.meter))
+    return next === undefined || next < 0 ? undefined : next
+  }
   if (index === undefined || !bar) {
-    return { header: { ...score.notation.header, clef: part?.clef ?? tl.header.clef } }
+    return { until, header: { ...score.notation.header, clef: part?.clef ?? tl.header.clef } }
   }
   const measure = score.snapshot.score.body.Music!.measures[index]
   const change = tl.clefs.find(c => c.id === mark)
   const clef: Clef | undefined = change?.clef ?? item?.clef ?? part?.clef
   const header: Header = { key: bar.key, time: bar.time, clef }
   return {
-    header, bar: index, cancel: measure.cancel,
+    header, until, bar: index, cancel: measure.cancel,
     changed: (field: Signature) => field === 'clef'
       ? !!change || !!item?.marks.some(m => m.name === 'toClef')
       : field === 'key' ? !!measure.key : !!measure.meter,

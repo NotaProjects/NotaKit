@@ -101,7 +101,7 @@ test.describe('触屏', () => {
     await tap('♯E4')
     await expect(selected(page)).toContainText('E♯4')
     await tap('降号')
-    await tap('升高八度')
+    await tap('升八度')
     await tap('♭C5')
     await expect(selected(page)).toContainText('C♭5')
     await reopenScore(page)

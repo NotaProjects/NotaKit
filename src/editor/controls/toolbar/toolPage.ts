@@ -21,6 +21,8 @@ export function openTool(page: ToolbarPage): ToolPage {
 }
 
 export type ToolPage = {
+  /** 宿主接管调号、拍号、谱号候选值时，面板不直接修改乐谱。 */
+  chooseSignature?: (value: string, cancel: boolean) => void
   /** 独立面板由宿主提供设置导航时，只显示指定设置的内容。 */
   settingsSection?: 'display' | 'header' | 'fonts' | Signature
   category?: string

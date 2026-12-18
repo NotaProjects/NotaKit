@@ -133,14 +133,20 @@ function updatePageNumbers() {
 }
 watch(() => props.showPageNumbers, updatePageNumbers)
 
-function present(fragment: LayoutResult, preview = false) {
+function present(fragment: LayoutResult, preview = false, output = fragment) {
   const svg = scoreSvg(fragment)
   // 交互层只修改屏幕副本。拖动不更新打印页、导出缓存或外部布局状态。
   const count = fragment.pages?.length || 1
   const columns = svg.dataset.paper ? pageColumns(props.pageArrangement, count) : 1
   const multiPaper = !!svg.dataset.paper && count > 1
-  const display = (editing.value || multiPaper) && !preview ? svg.cloneNode(true) as SVGSVGElement : svg
+  const display = (editing.value || multiPaper) && !preview && output === fragment ? svg.cloneNode(true) as SVGSVGElement : svg
   const sheet = screen.value!
+  // 页码测量会触发布局。沿用当前缩放宽度，避免浏览器按 SVG 原始宽度截断滚动位置。
+  const previous = sheet.querySelector('svg')
+  if (editing.value && previous?.style.width) {
+    display.style.width = previous.style.width
+    display.style.height = 'auto'
+  }
   resetCursor()
   sheet.replaceChildren(display)
   const arranged = multiPaper ? arrangePages(display, fragment, columns) : undefined
@@ -148,20 +154,21 @@ function present(fragment: LayoutResult, preview = false) {
   if (arranged) sheet.append(arranged.sheets)
   if (!preview) {
     retryLayout = undefined
-    committed = svg
+    committed = output === fragment ? svg : scoreSvg(output)
     const starts = arranged?.offsets ?? (fragment.pages?.length ? fragment.pages : [0])
     pageNav.update(starts, columns, arranged?.gap, props.pageArrangement === 'spread')
-    committedPages = printPages(svg, fragment.pages)
+    committedPages = printPages(committed, output.pages)
     setPrintPage(committedPages[0])
     paper.value!.replaceChildren(...(editing.value || committedPages.length > 1 ? committedPages : []))
     error.value = ''
-    overflow.value = fragment.size.overflowMessage ?? ''
-    emit('layout', fragment.size)
+    overflow.value = output.size.overflowMessage ?? ''
+    emit('layout', output.size)
     emit('ready', !props.editor?.error)
   }
   if (positions.value && fragment.hits) {
     cursor = playhead(sheet, display, fragment.hits, pageNav.followPlayhead)
-    moveCursor()
+    // 编辑会停止播放。等父组件同步光标后再跟随，避免重排时跳回旧的播放位置。
+    nextTick(moveCursor)
   }
   if (props.showPageNumbers) updatePageNumbers()
   return display

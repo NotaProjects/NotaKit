@@ -16,14 +16,14 @@ function controls(name: string, expanded: boolean, panelsOnly = false) {
       switchable: Boolean,
     },
     emits: ['switch'],
-    setup(props, { emit }) {
+    setup(props, { emit, slots }) {
       return () => {
         if (!props.editor.ready) return null
         return h(Controls, {
           key: hostGroup(props.editor).key, editor: props.editor, expanded, panelsOnly, hideModes: props.hideModes,
           panelMode: props.panelMode, onRequestTool: props.onRequestTool, persistentCategories: props.persistentCategories,
           theme: props.theme, switchable: props.switchable, onSwitch: () => emit('switch'),
-        })
+        }, slots)
       }
     },
   })

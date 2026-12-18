@@ -135,6 +135,18 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
       const measure = ed.score.timeline.bars[bar]?.id
       return measure !== undefined && ed.apply({ type: 'setBarNumber', measure, number: number.trim() || null })
     },
+    getLyricEnd(index: number, verse: number) {
+      const end = lyricAt(index, verse)?.kind.Lyric?.end
+      return end ? read().score.notes.findIndex(note => note.id === end) : index
+    },
+    setLyricEnd(index: number, verse: number, last: number) {
+      const old = lyricAt(index, verse)
+      const items = read().score.timeline.items
+      const end = items[last]
+      if (!old || !end || last < index || items[index].lane !== end.lane || end.grace ||
+          (!end.note.pitches.length && end.note.kind !== 'rhythm')) return false
+      return active().apply(update(old.id, { Lyric: { ...old.kind.Lyric, end: last === index ? null : end.note.id } }))
+    },
     getLyricPosition(index: number, verse: number) { return lyricAt(index, verse)?.kind.Lyric?.position ?? '' },
     setLyricPosition(index: number, verse: number, position: string) {
       const old = lyricAt(index, verse)

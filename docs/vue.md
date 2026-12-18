@@ -8,12 +8,12 @@
 
 ## 本地安装
 
-在 NotaKit 的 Git 仓库中按 [README](../README.md#运行) 构建引擎，再运行 `pnpm pack:vue`。包版本取当前提交哈希的前 7 位，完整哈希写入包内 `package.json` 的 `gitHead`。未提交的改动不会改变版本号，分发前请先提交要包含的代码。
+从 GitHub Actions 的 Playground 工作流下载并解压 `notakit-vue-*` 构件，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:vue`。包版本取自当前提交的[发布标签](../README.md#自动构建)。没有版本标签时使用 Alpha 开发版号，未提交的改动不会改变版本号。
 
-例如，提交 `59a603b` 生成 `.generated/notakit-vue-0.0.0-g59a603b.tgz`。将文件复制到使用 Vue 3.5 的 Vite 项目，按实际包名安装。
+将安装包复制到使用 Vue 3.5 的 Vite 项目，按实际文件名安装。
 
 ```sh
-pnpm add ./notakit-vue-0.0.0-g59a603b.tgz
+pnpm add ./notakit-vue-0.1.0.tgz
 ```
 
 组件包包含 WASM、字体、类型声明和许可。Vite 按项目的 `base` 处理资源地址，使用组件的项目无需安装 Rust。
@@ -112,7 +112,7 @@ const examLayout = { showHeader: false, pagination: 'continuous' } satisfies Lay
 | --- | --- | --- |
 | `showHeader` | 遵循谱内显示设置 | `false` 隐藏谱头及编辑器的谱头设置入口。曲名和署名仍随原谱保存 |
 | `pagination` | `'source'` 遵循谱内纸型与换页 | `'continuous'` 忽略纸型，强制换页按换行显示。编辑器隐藏纸型与换页操作 |
-| `columnWidthMm` | 使用谱内宽度或组件的 `width` | 大于 0 且不超过 2000 的毫米数，适用于空白谱。连续排版时优先于谱内宽度，分页时由纸张和页边距决定版心 |
+| `columnWidthMm` | 使用谱内宽度或组件的 `width` | 单位为毫米，须大于左右留白之和（10 pt，约 3.528 mm），最大 2000 mm。连续排版时覆盖谱内印刷宽度，五线谱末行也会铺满栏内可用空间。分页时由纸张和页边距决定版心 |
 
 拆分组件时，在 `useNotaEditor({ layoutOptions: examLayout })` 设置默认值。绑定同一实例的 `NotaView` 按字段继承，也可用 `:layout-options="{ pagination: 'source', showHeader: true }"` 同时预览原稿。单独指定视图配置不会改变共享工具栏。
 
@@ -248,6 +248,8 @@ const { state } = editor
 | 选音 | `selection.count`、`indices`、`first`、`last`、`contiguous`，另有 `selected`、`note`、`tone`、`position` | `select(index, extend?, tone?)`，`select(-1)` 清空，`selectNotes(indices, focus?)`，`moveSelection(delta, extend?)` |
 | 印刷小节号 | `getBarNumber(bar)` | `setBarNumber(bar, number)`，小节下标从 0 开始，空字符串清除编号 |
 | 连音括号 | `getTuplets().existing?.bracket` | `setTuplet(count, normal, 'apply', bracket)`，`true` 显示，`false` 只显示数字，`null` 自动 |
+| 谱内填词 | 选音按 `⌘L`（Windows 用 `Ctrl+L`）或 `F2`，也可点击已有歌词 | `editLyrics(verse = 1)` 从选中音符开始，中文组词确认后逐字分配，跳过休止符和已设置的延音。空格或 Tab 前进，Shift + Tab 返回，回车换段，上下键切段，Esc 退出 |
+| 一字多音 | `getLyricEnd(index, verse)` 返回末音索引 | `setLyricEnd(index, verse, last)`，末音与起音相同可取消延音。一音多字直接在歌词面板同一格输入 |
 | 歌词位置 | `getLyricPosition(index, verse)` | `setLyricPosition(index, verse, position)`，段号从 1 开始，位置选 `single`、`begin`、`middle`、`end`，空字符串清除设置 |
 | 声部与小节 | `lanes`、`lane`、`currentLane`、`sameLane`、`measure` | `setLane(lane)`，`getMeasure(bar?)`，`selectMeasure(bar, at?)`，`editMeasure(bar, action, at?, policy?)`，`insertBlankMeasures(count, after?)`，`clearMeasure(bar?)` |
 | 编制与选段 | `getStructure(bar)` 返回各声部及其所属谱表、分部和缺席状态 | `addStructure(level, target, name, clef)`、`renameStructure(level, target, name)`、`deleteStructure(level, target)`、`setAbsent(bar, voice, absent)`、`moveToVoice(voice)`、`copyToMeasure(bar, voice)` |
@@ -389,7 +391,7 @@ const score: NotaScore = {
 
 需要随正文字号缩放时，将 SVG 的 `viewBox.width / 12` 和 `viewBox.height / 12` 分别作为 CSS 宽、高的 em 数值，按行中线对齐。统一缩放比例可以保持每个独立片段的字号一致。
 
-整谱的 `width` 以 pt 为单位。谱首指定的印刷宽度优先。两个组件的 `layout` 事件均返回 `LayoutSize`，包括可用宽度 `availableWidthPt`、所需宽度 `requiredWidthPt` 和超出量 `overflowPt`。超宽时还会返回 `overflowMessage`，按 0.1 mm 向上取整显示超出量。有定位数据时会标明最宽页的谱行及小节范围，便于调整栏宽或分行。
+组件的 `width` 以 pt 为单位，提供排版可用空间，短谱可以按自然宽度显示。连续排版时，谱首的 `width=150mm` 或「指定宽度」设置会固定印刷宽度，优先于组件的 `width`。两个组件的 `layout` 事件均返回 `LayoutSize`，包括可用宽度 `availableWidthPt`、所需宽度 `requiredWidthPt` 和超出量 `overflowPt`。超宽时还会返回 `overflowMessage`，按 0.1 mm 向上取整显示超出量。有定位数据时会标明最宽页的谱行及小节范围，便于调整栏宽或分行。
 
 在「谱面设置 → 显示 → 分页」选择纸张、方向与四边页边距。在「字体」中按用途调整字体，支持单项和全部恢复。两类设置均随谱保存并支持撤销。
 

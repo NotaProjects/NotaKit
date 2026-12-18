@@ -124,10 +124,20 @@ export function useViewPages(area: Ref<HTMLElement | undefined>, screen: Ref<HTM
     if (Math.abs(delta) >= 1) g.host.scrollLeft += delta
   }
   function revealSelection() {
-    const target = screen.value?.querySelector('rect.selected, .caret')
-    if (target) revealPage(target)
-    target?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-    return !!target
+    const target = screen.value?.querySelector('.caret') ?? screen.value?.querySelector('rect.selected')
+    const host = area.value
+    if (!target || !host) return false
+    // 横排时相邻页可能已露出一部分。可见的选区只更新当前页，保留手动平移的位置。
+    const box = target.getBoundingClientRect()
+    const viewport = host.getBoundingClientRect()
+    if (box.left >= viewport.left && box.right <= viewport.left + host.clientWidth
+      && box.top >= viewport.top && box.bottom <= viewport.top + host.clientHeight) {
+      if (columns > 1) current.value = pageAt(box.left + box.width / 2, box.top + box.height / 2) ?? current.value
+      return true
+    }
+    revealPage(target)
+    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    return true
   }
   function pageAt(x: number, y: number) {
     const g = geometry()

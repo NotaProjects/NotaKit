@@ -18,7 +18,7 @@ test('和弦输入可加低音与变音，相同按键可移除，退出后恢�
   await open(page, 'G4/2 D5')
   const click = (name: string) => button(page, name).click()
   await click('和弦输入')
-  await click('降低八度')
+  await click('降八度')
   await click('C3')
   await click('升号')
   await page.keyboard.press('f')

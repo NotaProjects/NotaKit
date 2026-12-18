@@ -64,7 +64,13 @@
 .nk-editor .nk-picker span { width: 26px; font-size: 15px; font-weight: 600; }
 .nk-keyboard button { height: 42px; min-width: 0; padding: 0; }
 .nk-keyboard :is(.nk-actions, .nk-register, .nk-access) button { width:clamp(22px, 10cqi - 6.4px, 44px) }
+.nk-keyboard .nk-register:has(.nk-range) button {
+  width: auto; padding-inline: 7px; background: var(--nk-surface); color: var(--nk-accent);
+}
+.nk-register:has(.nk-range) { gap: 5px }
 @container (max-width:520px) {
+  .nk-keyboard .nk-access { max-width: 100% }
+  .nk-keyboard .nk-register:has(.nk-range) button { padding-inline: 4px; font-size: 12px }
   .nk-keyboard :is(.nk-actions, .nk-access) { gap:0 }
   .nk-range { min-width:0; font-size:12px }
 }

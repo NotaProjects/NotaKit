@@ -1,19 +1,40 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
 import { FileInput, FileMusic, FilePlus2, FolderOpen, History, MonitorDown, X } from '@lucide/vue'
 import { shortcuts } from '@notakit/vue'
 import { useStudio, type modes } from '../../composables/workspace'
 import ModePicker from '../settings/ModePicker.vue'
 import Examples from './Examples.vue'
 
-const { scoreFile, message } = useStudio()
+const { scoreFile, message, notify } = useStudio()
 const { recent, busy, restore } = scoreFile
 const { state: recovery, remove } = scoreFile.recovery
 const date = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-function discard() {
+async function discard() {
   const entry = recovery.value.latest
-  if (entry && window.confirm('丢弃「' + entry.title + '」的恢复记录？此操作无法撤销。')) remove(entry.id)
+  if (!entry || !await scoreFile.confirmation.ask({
+    title: '丢弃恢复记录？',
+    message: '将删除「' + entry.title + '」的本机恢复记录。此操作无法撤销。',
+    action: '丢弃记录',
+  })) return
+  // 等待确认期间，另一窗口可能已经写入新版本，只能丢弃用户看到的那一份。
+  if (await remove(entry.id) && recovery.value.latest && recovery.value.latest.id !== entry.id) {
+    notify('恢复记录已更新，已保留最新版本')
+  }
 }
 const { files } = recent
+const samples = ref<HTMLElement>()
+function updateFade() {
+  const list = samples.value!
+  const remaining = list.scrollHeight - list.clientHeight - list.scrollTop
+  list.style.setProperty('--fade', Math.min(48, Math.max(0, remaining)) + 'px')
+}
+onMounted(() => {
+  const observer = new ResizeObserver(updateFade)
+  observer.observe(samples.value!)
+  observer.observe(samples.value!.firstElementChild!)
+  onUnmounted(() => observer.disconnect())
+})
 defineProps<{ installable: boolean }>()
 const emit = defineEmits<{
   install: []
@@ -58,9 +79,11 @@ const emit = defineEmits<{
         </ul>
         <p v-else>{{ recent.supported ? '暂无最近打开的乐谱' : '当前浏览器不支持记住文件，请直接打开本地乐谱。' }}</p>
       </section>
-      <section>
+      <section class="examples">
         <h2>示例乐谱</h2>
-        <Examples />
+        <div ref="samples" class="samples scroll" @scroll="updateFade">
+          <div><Examples /></div>
+        </div>
       </section>
     </div>
     <div v-if="message" role="status" class="toast">{{ message }}</div>
@@ -70,8 +93,23 @@ const emit = defineEmits<{
 <style scoped>
 .welcome { overflow: auto; padding: 54px 6vw; background: #1c222b }
 .start {
-  margin: auto; width: min(1024px, 100%); min-width: 700px; min-height: min(570px, 74vh);
+  margin: auto; width: min(1024px, 100%); min-width: 0;
   display: grid; grid-template-columns: minmax(320px, 1fr) minmax(320px, 1.1fr); gap: clamp(40px, 7vw, 110px);
+}
+@media (min-width: 800px) {
+  .welcome { overflow: hidden; padding-block: clamp(20px, 6vh, 54px) }
+  .start { height: 100%; max-height: 760px; grid-template-rows: minmax(0, 1fr) }
+  .start > section:first-child { overflow: auto; scrollbar-width: thin; margin-inline: -12px; padding-inline: 12px }
+  .examples { display: flex; flex-direction: column; min-height: 0 }
+  .examples h2 { flex: none }
+  .samples {
+    margin: -4px; padding: 4px; overscroll-behavior: contain;
+    mask-image: linear-gradient(black calc(100% - var(--fade, 0px)), transparent);
+  }
+}
+@media (max-width: 799px) {
+  .start { grid-template-columns: minmax(0, 1fr); margin-block: 0 }
+  .samples { overflow: visible }
 }
 .welcome :is(h1,h2) { margin: 0 0 14px; padding: 0; font-size: 17px; line-height: 26px; font-weight: 600 }
 .welcome h1 { display: flex; align-items: center; justify-content: space-between }

@@ -151,7 +151,7 @@ test('曲中转为 E 小调后，数字 1、6、7 仍对应 G、E、F♯，切�
   await page.keyboard.type('16')
   await expect(code(page)).toHaveValue(/G4 E5 F#5 \| G4 E5$/)
   await switchMode(page, '五线谱')
-  await b(page, '升高八度').click()
+  await b(page, '升八度').click()
   await b(page, '降号').click()
   await b(page, '♭C5').hover()
   await expect(page.getByRole('tooltip').locator('kbd')).toHaveText('C')

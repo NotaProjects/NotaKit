@@ -61,7 +61,10 @@ export function createCommands(read: () => SessionInput | undefined) {
       const ed = doc()
       return ed ? selection.value.indices.map(i => ed.score.notes[i]) : []
     },
-    get beatIssues() { return doc()?.score.timeline.issues ?? [] },
+    get beatIssues() {
+      const ed = doc()
+      return ed && !ed.emptyStart ? ed.score.timeline.issues : []
+    },
     // 以当前拍号的分母为一拍，保留 Core 的分数，连音组不经过浮点累加。
     get beat() {
       const ed = doc()
@@ -122,6 +125,7 @@ export function createCommands(read: () => SessionInput | undefined) {
     get barCount() { return doc()?.score.timeline.bars.length ?? 0 },
     get playOrder() { return doc()?.score.order ?? [] },
     get orderError() { return doc()?.score.orderError },
+    get pendingEntry() { return doc()?.pending },
     get notice() { return doc()?.notice ?? '' },
     get sourceError() { return doc()?.score.sourceError },
     get lyrics() {
@@ -191,6 +195,10 @@ export function createCommands(read: () => SessionInput | undefined) {
     setLane(lane: string) { active().setLane(lane) },
     setEntering(value: boolean) { if (enabled() && !state.symbols) active().input(value) },
     setChordMode(value: boolean) { if (canToggleChord() && state.chording !== value) active().toggleChord() },
+    resolveEntry(action: 'insert' | 'replace' | 'cancel') { return active().resolveEntry(action) },
+    setScoreMode(mode: 'jianpu' | 'staff' | 'single' | 'mixed') {
+      return active().apply({ type: 'setView', view: { jianpu: 'Jianpu', staff: 'Staff', single: 'Single', mixed: 'Mixed' }[mode] })
+    },
     setDuration,
     setDotted(value: boolean) {
       if (!enabled() || (!state.symbols && state.duration === '128th')) return false

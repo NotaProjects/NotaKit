@@ -1,6 +1,7 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef } from 'vue'
 import type { NotaEditorInstance } from '@notakit/vue'
 import { download, extensions, saveTypes, suffix, type Payload, type SaveType } from '../services/files'
+import { useConfirmation } from './confirmation'
 import { useRecentFiles } from './recentFiles'
 import { editTime, useRecovery } from './recovery'
 
@@ -14,7 +15,8 @@ const picker = window as Window & {
 
 export function useScoreFile(editor: NotaEditorInstance, notify: (text: string) => void) {
   const recent = useRecentFiles(notify)
-  const recovery = useRecovery(notify)
+  const confirmation = useConfirmation()
+  const recovery = useRecovery(notify, confirmation.ask)
   const opened = ref(false)
   const generation = ref(0)
   const busy = ref(false)
@@ -57,10 +59,17 @@ export function useScoreFile(editor: NotaEditorInstance, notify: (text: string) 
   function canReplace() {
     if (busy.value) throw Error('请等待文件操作完成')
     if (dirty.value) check()
-    return !dirty.value || window.confirm('当前乐谱尚未保存，放弃修改并继续吗？')
+    return !dirty.value || confirmation.ask({
+      title: '乐谱尚未保存',
+      message: '放弃后将无法恢复对「' + filename.value + '」的修改。',
+      action: '放弃修改',
+    })
   }
-  function closeScore() {
-    if (!canReplace()) return
+  async function closeScore() {
+    if (!await canReplace()) {
+      editor.focus()
+      return
+    }
     editor.load('[nota view=mixed,time=4/4,key=C,paper=A4]')
     clearRecovery()
     opened.value = dirty.value = false
@@ -68,10 +77,10 @@ export function useScoreFile(editor: NotaEditorInstance, notify: (text: string) 
     baseline = ''
     generation.value++
   }
-  function switchTo(load: () => void, options: {
-    source?: OpenFile & { format: SaveType }; unsaved?: boolean; blank?: boolean; recovered?: string
+  async function switchTo(load: () => void, options: {
+    source?: OpenFile & { format: SaveType }; unsaved?: boolean; recovered?: string
   } = {}) {
-    if (!canReplace()) return false
+    if (!await canReplace()) return false
     load()
     clearRecovery()
     opened.value = true
@@ -79,7 +88,7 @@ export function useScoreFile(editor: NotaEditorInstance, notify: (text: string) 
     loading = true
     nextTick(() => { loading = false })
     current.value = options.source
-    dirty.value = !!(options.unsaved || options.blank || options.recovered)
+    dirty.value = !!(options.unsaved || options.recovered)
     baseline = dirty.value ? '' : editor.getScoreJSON()
     recoveryId = options.recovered
     if (options.unsaved) changed()
@@ -94,7 +103,7 @@ export function useScoreFile(editor: NotaEditorInstance, notify: (text: string) 
     busy.value = false
     if (!score || opened.value) return
     try {
-      switchTo(() => editor.replaceScore(score), { recovered: entry.id })
+      await switchTo(() => editor.replaceScore(score), { recovered: entry.id })
     } catch { notify('无法恢复这份乐谱，已保留本机记录') }
   }
   function flushHidden() {
@@ -198,5 +207,5 @@ export function useScoreFile(editor: NotaEditorInstance, notify: (text: string) 
       editor.focus()
     }
   }
-  return { opened, closeScore, recent, reopen, recovery, restore, generation, busy, title, filename, dirty, current, switchTo, pick, save, canWrite }
+  return { confirmation, opened, closeScore, recent, reopen, recovery, restore, generation, busy, title, filename, dirty, current, switchTo, pick, save, canWrite }
 }

@@ -11,6 +11,7 @@ export interface Target {
   x: number
   y: number
   staffTop?: number
+  continuation?: number
   measure?:number
   voice?:number
   shared?: number[]
@@ -80,7 +81,7 @@ export function mapNotes(svg: SVGSVGElement, hits: Hit[], view: View) {
 
 // 与 Dolce ScorePainter.noteAt 相同，沿命中元素向上找到所属的音符组。
 export function noteAt(targets: Target[], target: EventTarget | null) {
-  const el = target instanceof Element ? target.closest('[data-note],[data-measure]') : null
+  const el = target instanceof Element ? target.closest('[data-note],rect.blank-position') : null
   return targets.find(n => n.box === el || n.group === el)
 }
 
@@ -88,6 +89,9 @@ export function point(svg: SVGSVGElement, event: PointerEvent) {
   const inverse = svg.getScreenCTM()!.inverse()
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse)
 }
+
+// 从中线到最外侧谱线为 4 步，再向外允许 6 条加线。
+export const entryRadius = 4 + 6 * 2
 
 export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint, drag?: Target) {
   let best = Infinity
@@ -109,7 +113,7 @@ export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint
     if (!rows.size && !score.notes.length) rows.set(systemTop, [])
     for (const [top, row] of rows) {
       const dist = Math.abs(p.y - top - 4 * step)
-      if (dist >= best || (!drag && dist > 10 * step)) continue
+      if (dist >= best || (!drag && dist >= (entryRadius + 0.5) * step)) continue
       row.sort((a, b) => a.x - b.x)
       const empty = row.find(n => {
         if (!n.measure) return false
@@ -118,14 +122,16 @@ export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint
       }) ?? (row.length === 1 && row[0].measure ? row[0] : undefined)
       const next = row.find(n => !n.measure && n.x > p.x)
       const anchor = drag ?? empty ?? next ?? row.at(-1)
-      const ref = anchor ? score.notes.findIndex(n => n.id === anchor.id) : -1
-      const index = next ? ref : ref + 1
+      const ref = anchor?.continuation ?? (anchor ? score.notes.findIndex(n => n.id === anchor.id) : -1)
+      const before = !!next && !empty
+      const index = before ? ref : ref + 1
       const line = Math.round((p.y - top) / step)
-      const active = contextAt(score, ref, empty?.measure, empty?.voice)
+      const measure = empty?.continuation === undefined ? empty?.measure : undefined
+      const active = contextAt(score, ref, measure, empty?.voice)
       const pitch = inKey(active.top - line, active.fifths)
       if (pitch.octave < 0 || pitch.octave > 8) continue
       best = dist
-      result = { measure: empty?.measure, voice: empty?.voice, x: drag?.x ?? p.x, y: top + line * step, pitch, index, step, before: !!next }
+      result = { measure, voice: empty?.voice, x: drag?.x ?? p.x, y: top + line * step, pitch, index, step, line, before }
     }
   }
   return result

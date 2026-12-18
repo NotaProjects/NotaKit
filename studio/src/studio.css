@@ -43,6 +43,8 @@ body { margin: 0 }
 .workspace :is(.top,.status,.toolbar,.tabs) { background: var(--surface); flex: none; padding: 0 12px; gap: 3px; border-bottom: 1px solid var(--border) }
 .workspace .top { height: 42px; gap: 14px }
 .wordmark { font-weight: 680; font-size: 18px; letter-spacing: -.65px; text-decoration: none; color: inherit; white-space: nowrap }
+.top button.wordmark { padding:0; gap:4px; flex:none }
+.top button.wordmark:hover { background:none; color:var(--accent) }
 .wordmark span, .status b { color: var(--accent) }
 .top .title { margin: auto; min-width: 0; max-width: 34%; display: flex; align-items: center; gap: 7px; white-space: nowrap }
 .title svg { width: 17px; height: 17px; flex: none }
@@ -95,7 +97,7 @@ body { margin: 0 }
 .voice { display: flex; gap: 4px; padding-left: 10px }
 .voice button:first-child { flex: 1 }
 .voice button span { padding-left: 0; color: inherit }
-.desk { flex: 1; min-width: 0; position: relative; display: flex; background: var(--desk) }
+.desk { flex: 1; min-height: 0; min-width: 0; position: relative; display: flex; background: var(--desk) }
 @media screen {
   .desk::before {
     content: 'Nota Studio'; position: absolute; right: 8px; bottom: 8px; color: #aac1de13;
@@ -116,7 +118,7 @@ body { margin: 0 }
 .crumb { gap: 8px; color: var(--muted); font-size: 13px; padding: 0 11px }
 .crumb button { height: 24px; padding: 0 3px }
 .crumb svg.lucide { width: 13px }
-.tones,.pair,.modes { gap: 5px; margin: 10px 13px; flex-wrap: wrap }
+.inspector .scroll > .tones, .pair, .modes { gap: 5px; margin: 10px 13px; flex-wrap: wrap }
 .tones button, .pair button, .modes button { flex: 1; height: 33px }
 .inspector .field { display: grid; align-items: center; grid-template-columns: 62px minmax(0,1fr); gap: 6px; margin: 9px 14px; color: var(--muted) }
 .inspector .field > :is(input,select,button,.segments) { color: var(--text); width: 100% }
@@ -126,11 +128,12 @@ body { margin: 0 }
 .inspector .segments button:last-child { border-radius: 0 4px 4px 0 }
 .inspector .segments button[aria-pressed=true] { position: relative }
 .inspector .segments.standalone { margin: 12px }
+.inspector .entry-place { margin:8px 14px; color:var(--muted) }
 .inspector .duration-field { margin-top: 10px }
 .duration-field .lengths { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px }
 .duration-field .lengths button { margin: 0; height: 29px }
 .duration-field .field { display: contents }
-.applied { display: flex; padding-inline: 13px; gap: 5px; flex-wrap: wrap }
+.inspector .scroll > .applied { display: flex; padding-inline: 14px; gap: 5px; flex-wrap: wrap }
 .applied button { font-size: 12px; height: 26px }
 .applied .lucide { width: 13px }
 .workspace .status { height: 31px; border-top: 1px solid var(--border); border-bottom: 0; gap: 6px; font-size: 13px; overflow-x: auto; white-space: nowrap; scrollbar-width: none }
@@ -145,6 +148,8 @@ body { margin: 0 }
 .order { flex-wrap: wrap; gap: 6px; padding: 2px 0 }
 .menu-list { width: 222px; padding: 4px; position: fixed; inset: auto; margin: 0; z-index: 10; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 5px 18px #0006; max-height: 90vh }
 .menu-list button { display: flex; justify-content: space-between; width: 100%; padding: 0 11px; height: 32px }
+.menu-list .divided:not(:first-child) { border-top:1px solid var(--border); border-radius:0; margin-top:3px }
+.menu-list button { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .menu-list > small { display: block; margin-top: 4px; padding: 8px 12px 5px; border-top: 1px solid var(--border); line-height: 1.5; white-space: pre-line }
 .install-reminder {
   position: fixed; right: 16px; bottom: 46px; z-index: 6; max-width: calc(100vw - 32px);
@@ -155,19 +160,81 @@ body { margin: 0 }
 .install-reminder .primary { background: var(--active); color: var(--accent) }
 .toast { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); background: #202837f5; color: var(--text); border: 1px solid var(--border); border-radius: 5px; padding: 8px 14px; pointer-events: none; width: max-content; max-width: 95% }
 .modal { width: min(570px, 94vw); max-height: 88dvh; padding: 0 0 14px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 7px }
-.modal::backdrop { background: #080c1288 }
-.modal:has(.about, .preferences) { width: min(420px, 94vw) }
+.workspace > .modal { position:fixed; box-shadow:0 8px 30px #0006; overflow:auto }
+.workspace > .modal:modal { inset:0; margin:auto }
+.modal::backdrop { background:#080c1288 }
+/* 确认期间保留原表单和焦点，避免叠出两层窗口。 */
+.modal.obscured, .modal.obscured::backdrop { opacity: 0 }
+.workspace > .modal:not(:modal) { margin:0; inset:46px auto auto 12px; z-index:9; max-height:calc(100dvh - 60px) }
+.workspace > .modal.exporting { left:auto; right:10px; width:min(382px,95vw) }
+.inspector .object-settings .nk-mark-grid { display:none }
+.inspector .object-settings .nk-switch { width:100% }
+.inspector .object-settings .nk-switch-inner { padding-inline:14px }
+.inspector .object-settings > .pair { margin-inline:14px }
+.inspector .grace-keys .keys button { min-width:0 }
+@container (max-width:300px) {
+  .inspector .grace-keys .row > button { padding-inline:4px }
+  .inspector .grace-keys .row > .apply { padding-inline:7px }
+}
+.workspace .preferences { display:grid; gap:10px }
+.inspector .split { display:flex; flex:1 }
+.inspector .split button:first-child { border-radius:4px 0 0 4px; padding-inline:4px }
+.inspector .split button:last-child { flex:none; border-radius:0 4px 4px 0; padding-inline:4px }
+.inspector .nk-switch.standalone.with-tabs { height:auto; max-height:none; overflow:visible }
+.inspector .nk-switch .nk-panel { height:auto; max-height:none; overflow:visible }
+.inspector .nk-mark-scroll { height:auto; max-height:none }
+.inspector .nk-switch-inner { max-width:100% }
+.inspector .nk-switch .form { flex-wrap:wrap }
+@media (max-width:720px) {
+  .workspace main { flex-direction:column; overflow:hidden }
+  .workspace .desk > .score-canvas { --nk-canvas-padding:10px }
+  .workspace main > aside { order:2; width:100% !important; height:min(45dvh,50%); border-top:1px solid var(--border); max-width:none }
+  .workspace main > .divider { display:none }
+  .workspace .top .wordmark { font-size:15px }
+  .workspace :is(.top,.status) button { flex:none }
+  .workspace .top nav button { padding-inline:5px }
+  .workspace .top { padding-inline:6px }
+  .workspace .dock { max-height:42dvh }
+  .workspace .status { padding-inline:4px }
+}
+
+.modal.confirm, .modal:has(.about, .preferences) { width: min(420px, 94vw) }
+.modal-body { display: grid; gap: 14px; padding: 16px 16px 0; overflow-wrap: anywhere }
+.modal-body footer { display: flex; gap: 10px; align-items: center; justify-content: flex-end }
+.modal .primary { background: var(--active); border-color: #557ebb }
+.modal .primary.danger { color: #ffb9b0; border-color: #91554f; background: #482e32 }
+.modal .primary.danger:hover { background: #63383a }
 .preferences { padding: 16px 18px 4px }
 .preferences label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer }
 .preferences input { height: 16px; width: 16px; accent-color: var(--accent) }
 .preferences p { margin: 4px 0 0 24px; font-size: 13px; line-height: 1.6; color: var(--muted) }
-.modal:has(.guide) { width: min(710px, 94vw) }
+.workspace > .modal[open]:has(.guide) {
+  display: flex; flex-direction: column; width: min(740px, 94vw); height: min(760px, 88dvh); overflow: clip;
+}
+.modal:has(.guide) > h2 { flex: none }
 .modal .samples { padding: 16px 24px 0 }
-.modal:has(.score-settings) { width: min(812px, 94vw); padding-bottom: 0 }
 .modal h2 { padding-top: 9px; border-bottom: 1px solid var(--border); font-size: 16px }
-.modal form { display: flex; align-items: center; padding: 15px; gap: 14px }
-.modal form label { display: flex; align-items: center; gap: 10px }
-.modal form button { background: var(--active); border-color: #557ebb; margin-left: auto }
+.modal .modes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:relative; padding-bottom:26px; margin-bottom:0 }
+.modal .modes .choice { position:static }
+.modal .modes .choice [role=tooltip] {
+  inset:auto 0 0; transform:none; background:none; box-shadow:none; padding:0;
+  color:var(--muted); text-align:center; visibility:hidden; transition:none;
+}
+.modal .modes button:hover + [role=tooltip],
+.modal .modes:not(:has(button:hover)) button:focus-visible + [role=tooltip],
+.modal .modes:not(:has(button:hover,button:focus-visible)) button[aria-pressed=true] + [role=tooltip] { visibility:visible }
+@media (max-width:590px) {
+  .modal .modes { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+.new-score { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; align-items:center; padding:14px 13px 0; gap:12px 16px }
+.new-score label { display:flex; align-items:center; gap:10px; white-space:nowrap }
+.new-score input { flex:1 }
+.new-score .score-title { grid-column:1 / -1 }
+.new-score button { background:var(--active); border-color:#557ebb; padding-inline:18px; height:31px }
+@media (max-width:480px) {
+  .new-score { grid-template-columns:1fr }
+  .new-score button { justify-self:end }
+}
 @media (max-width: 1190px) {
   .workspace .toolbar { padding-inline: 6px; gap: 1px }
   .toolbar i { margin-inline: 3px }
@@ -177,7 +244,7 @@ body { margin: 0 }
   .toolbar .transport { padding-left: 4px; gap: 0 }
 }
 @media (max-width: 990px) {
-  .toolbar .lengths > button:nth-child(n+7):not([aria-pressed=true]) { display: none }
+  .toolbar .lengths > button:nth-child(-n+2):not([aria-pressed=true]) { display: none }
   .toolbar button[aria-label="在此小节后换行"] { display: none }
 }
 @media (max-width: 1000px) {
@@ -191,3 +258,13 @@ body { margin: 0 }
   .workspace, .workspace main, .workspace .desk { display: block; height: auto; overflow: visible }
   .workspace > :not(main), .workspace main > :not(.desk), .workspace .toast { display: none !important }
 }
+
+.workspace.detached { height:100%; max-height:60dvh; color:var(--text); background:var(--surface) }
+.nk-floating-panel:has(.detached):not(.nk-sized) { width:min(380px,94vw) }
+.nk-floating-panel.nk-sized .detached { max-height:none; flex:1; min-height:0 }
+.detached .palette { height:100%; max-width:100%; flex:1 }
+.detached .symbols { grid-template-columns:repeat(auto-fill,minmax(44px,1fr)) }
+.symbols.signatures { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 4px }
+.detached .symbols .symbol-name { overflow:hidden; text-overflow:ellipsis }
+.copy-results, .special-tools { display:grid; padding-inline:10px; margin-bottom:8px }
+.copy-results button,.special-tools button { justify-content:flex-start; color:var(--accent) }

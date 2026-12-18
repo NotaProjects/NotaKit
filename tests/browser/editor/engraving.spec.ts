@@ -94,3 +94,37 @@ test('点击和弦中音指法后修改与撤销都保留原音顺序', async ({
   await button(page, '撤销').click()
   await expect(source(page)).toHaveValue(original)
 })
+
+test('连续录入在谱外预览加线，填满后仅在下一小节落音时写入新小节', async ({ page }) => {
+  await apply(page, '[nota time=4/4] !empty')
+  await button(page, '连续录入').click()
+  const svg = page.locator('.screen svg').first()
+  const { x, top, step } = await svg.evaluate(s => {
+    const [first, second] = Array.from(s.querySelectorAll('line'), l => l.getBoundingClientRect())
+      .filter(box => box.width > s.getBoundingClientRect().width / 2)
+    return { x: first.x + first.width * 0.65, top: first.y, step: (second.y - first.y) / 2 }
+  })
+  for (const [line, count] of [[-8, 4], [-1, 0], [10, 1], [11, 1], [18, 5]]) {
+    await page.mouse.move(x, top + step * line)
+    await expect(svg.locator('.note-preview')).toBeVisible()
+    await expect(svg.locator('.note-preview line')).toHaveCount(count)
+  }
+  await page.mouse.click(x, top + step * 18)
+  await expect(source(page)).toHaveValue(/B2$/)
+  await page.keyboard.press('a')
+  await page.keyboard.press('a')
+  const next = svg.getByRole('button', { name: '下一小节' })
+  await expect(next).toHaveCount(0)
+  await page.keyboard.press('a')
+  await expect(next).toBeVisible()
+  const full = await source(page).inputValue()
+  expect(full).toMatch(/B2 A4 A4 A4$/)
+  await page.keyboard.press('Escape')
+  await expect(next).toHaveCount(0)
+  await expect(source(page)).toHaveValue(full)
+  await button(page, '连续录入').click()
+  await next.click()
+  await expect(source(page)).toHaveValue(/B2 A4 A4 A4 \| [A-G]4$/)
+  await button(page, '撤销').click()
+  await expect(source(page)).toHaveValue(full)
+})

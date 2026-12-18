@@ -13,13 +13,13 @@ NotaCore 是用 Rust 编写的乐谱引擎。它以 [NotaScore](score-model.md) 
 
 ## 安装与初始化
 
-从 GitHub Actions 的 Playground 工作流下载并解压 `notakit-core` 构件，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:core`。在接入项目中按实际文件名安装。
+从 GitHub Actions 的 Playground 工作流下载并解压 `notakit-core-*` 构件，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:core`。在接入项目中按实际文件名安装。
 
 ```sh
-pnpm add ./notakit-core-0.0.0-gxxxxxxx.tgz
+pnpm add ./notakit-core-0.1.0.tgz
 ```
 
-本地试用可直接打包。包版本取当前 Git 提交哈希的前七位，未提交的改动不会改变版本号。对外分发时，先提交要包含的改动再打包，方便接收方按版本找到对应源码。
+包版本取自当前提交的[发布标签](../README.md#自动构建)。没有版本标签时使用 Alpha 开发版号，未提交的改动不会改变版本号。
 
 浏览器使用 Vite，Node.js 使用 ESM。首次调用异步接口时自动加载 WebAssembly，也可提前调用 `await loadEngine()`。同一环境内的并发调用共用初始化结果。Node.js 从包内读取 WASM，无需网络、Rust 或浏览器驱动。
 
@@ -94,7 +94,7 @@ await writeFile('score.svg', await renderSvg(score))
 
 | 选项 | 默认值 | 作用 |
 | --- | --- | --- |
-| `width` | `480` | 排版可用宽度，单位 pt。乐谱指定的印刷宽度优先。左右共预留 10 pt，实际采用的栏宽须大于 10 pt（约 3.528 mm）。短谱会裁边，过宽的内容会撑开谱面 |
+| `width` | `480` | 排版可用宽度，单位 pt。乐谱指定的印刷宽度优先。左右共预留 10 pt，实际采用的栏宽须大于 10 pt（约 3.528 mm）。未指定印刷宽度时短谱会裁边。连续排版时，指定印刷宽度的五线谱会铺满可用空间。过宽的内容会撑开谱面 |
 | `mode` | 乐谱的谱式 | 单次覆盖为 `staff`、`jianpu`、`mixed` 或 `single`，保留原数据。独立符号由内容识别 |
 | `embedFonts` | `true` | 按需嵌入 Bravura、Bravura Text、Tinos 和许可。关闭后由显示页面提供相应字体 |
 

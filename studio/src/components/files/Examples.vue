@@ -5,28 +5,35 @@ import { importNotaScore } from '@notakit/formats/notascore'
 import { useStudio } from '../../composables/workspace'
 import mozart from '../../../../src/examples/mozart-k265.nota?raw'
 import { example } from '../../services/example'
+import lesson from '../../examples/first-steps.notascore?raw'
 import quartetPreview from '../../examples/cypresses-5.nota?raw'
 import quartetScore from '../../examples/cypresses-5.notascore?raw'
 
-const { editor, scoreFile, showExample, run } = useStudio()
+const { editor, scoreFile, showExample, notify } = useStudio()
 const emit = defineEmits<{ close: [] }>()
-function loadQuartet() {
-  const result = importNotaScore(quartetScore, { raw: true })
+function loadScore(score: string) {
+  const result = importNotaScore(score, { raw: true })
   if (!result.ok) throw Error(result.errors[0].message)
   editor.replaceScore(result.data)
 }
-function choose(load: () => void) {
+async function choose(load: () => void) {
   emit('close')
-  run(() => scoreFile.switchTo(load))
+  try { await scoreFile.switchTo(load) }
+  catch (error) { notify((error as Error).message) }
 }
 const samples = [
+  {
+    id: 'first-steps', name: '认识 Nota Studio', detail: '纸飞机 · 20 个练习 · 4 页', width: 176,
+    preview: '[nota time=4/4] !mp E4 G4 A4 G4 | !slur{E4/8 F4/8 G4} D4/2 | E4 G4 C5 B4 | A4/2 G4/2',
+    load: () => loadScore(lesson),
+  },
   { name: '溪边小曲', detail: '和弦与连线 · 4 页', width: 206, preview: example.split('!lineBreak')[0], load: showExample },
   {
     id: 'mozart-k265', name: '小星星变奏曲', detail: '莫扎特 · K.265 · 主题与十二变奏', width: 128,
     preview: '[nota time=2/4] !group(brace){!staff(upper,treble){C5 C5 | G5 G5 | A5 A5 | G5 G5} !staff(lower,bass){C3 C4 | E4 C4 | F4 C4 | E4 C4}}',
     load: () => editor.load(mozart),
   },
-  { id: 'cypresses-5', name: '柏树 · 第五首', detail: '德沃夏克 · 弦乐四重奏', width: 192, preview: quartetPreview, load: loadQuartet },
+  { id: 'cypresses-5', name: '柏树 · 第五首', detail: '德沃夏克 · 弦乐四重奏', width: 192, preview: quartetPreview, load: () => loadScore(quartetScore) },
 ]
 
 onMounted(() => {

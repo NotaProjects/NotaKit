@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { isTime } from '../../api'
 
-const props = defineProps<{ value: string }>()
+const props = defineProps<{ value: string; preview?: boolean }>()
 defineEmits<{ choose: [value: string] }>()
 const [top, bottom = '4'] = props.value.split('/')
 const beats = ref(top)
@@ -32,7 +32,7 @@ watch(beats, value => {
         <option v-for="n in [1,2,4,8,16,32,64,128]" :key="n" :value="String(n)">{{ n }}</option>
       </select>
     </div>
-    <button type="submit" :disabled="!isTime(meter)">确定</button>
+    <button type="submit" :disabled="!isTime(meter)">{{ preview ? '预览' : '确定' }}</button>
   </form>
 </template>
 

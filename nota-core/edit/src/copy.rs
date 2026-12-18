@@ -215,3 +215,82 @@ impl Transaction {
         Ok(())
     }
 }
+
+// 剪贴板只携带源片段。小节、事件、音、组和标记的目标 ID 均由当前事务发放。
+impl Transaction {
+    pub(crate) fn paste_measures(
+        &mut self,
+        measures: Vec<Vec<(VoiceId, Vec<Node>)>>,
+        marks: Vec<Mark>,
+        after: MeasureId,
+    ) -> Result<()> {
+        if measures.is_empty() {
+            return Err("没有要粘贴的小节".into());
+        }
+        let music = self.state.score.music()?;
+        let index = measure_index(music, after)? + 1;
+        let before = music.measures.get(index).map(|m| m.id);
+        let mut map = Remap::default();
+        let mut first = None;
+        for (offset, mut source) in measures.into_iter().enumerate() {
+            self.insert_measure(before, None, false, false)?;
+            for (_, seq) in &mut source {
+                map.assign(seq, &mut self.ids);
+            }
+            let target = &mut self.state.score.music_mut()?.measures[index + offset];
+            first.get_or_insert(target.id);
+            target.voices = source.into_iter().collect();
+        }
+        let music = self.state.score.music_mut()?;
+        let ids: std::collections::BTreeSet<_> = map.events.values().copied().collect();
+        let events = music
+            .index()?
+            .sequence
+            .into_iter()
+            .filter(|e| ids.contains(e))
+            .collect();
+        self.state.selection = crate::Selection {
+            events,
+            measure: first,
+            ..Default::default()
+        };
+        self.paste_marks(map, marks)
+    }
+
+    pub(crate) fn paste_events(
+        &mut self,
+        mut nodes: Vec<Node>,
+        marks: Vec<Mark>,
+        after: EventId,
+    ) -> Result<()> {
+        if nodes.is_empty() {
+            return Err("没有要粘贴的音符".into());
+        }
+        let mut map = Remap::default();
+        map.assign(&mut nodes, &mut self.ids);
+        let at = crate::Position {
+            after: Some(after),
+            stay: true,
+            ..Default::default()
+        };
+        self.insert_nodes(at, map.events.values().copied().collect(), nodes)?;
+        self.paste_marks(map, marks)
+    }
+
+    fn paste_marks(&mut self, map: Remap, marks: Vec<Mark>) -> Result<()> {
+        let music = self.state.score.music_mut()?;
+        for mark in marks {
+            let kind = map.mark(&mark.kind).ok_or("无法完整复制跨界记号")?;
+            if let MarkKind::Lyric { end: Some(end), .. } = mark.kind {
+                if !map.events.contains_key(&end) {
+                    return Err("无法截断一字多音".into());
+                }
+            }
+            music.marks.push(Mark {
+                id: self.ids.alloc(),
+                kind,
+            });
+        }
+        Ok(())
+    }
+}

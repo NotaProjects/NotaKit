@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from '@lucide/vue'
+import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import { chordTone, useNotaPanels, pitchName, type ToolbarPage, type NotaEditorInstance } from '../api'
 import ToolControl from '../controls/ToolControl.vue'
 import RhythmKeys from './RhythmKeys.vue'
@@ -40,9 +40,9 @@ const pitches = computed(() => keys.value.map(key => {
       @click="editor.moveSymbol((editor.state.symbolCursor ?? 0) + 1)"><ChevronRight /></ToolControl>
   </div>
   <div v-else class="nk-register">
-    <ToolControl label="降低八度" :disabled="unpitched || first < 7" @click="editor.shiftOctave(-1)"><ChevronDown /></ToolControl>
+    <ToolControl visible-label label="降八度" hint="将接下来输入的音降低一个八度" :disabled="unpitched || first < 7" @click="editor.shiftOctave(-1)">降八度</ToolControl>
     <span class="nk-range" :class="{ muted: unpitched }">{{ pitchName(keys[0].pitch) }}–{{ pitchName(keys[6].pitch) }}</span>
-    <ToolControl label="升高八度" :disabled="unpitched || first + 7 > 56" @click="editor.shiftOctave(1)"><ChevronUp /></ToolControl>
+    <ToolControl visible-label label="升八度" hint="将接下来输入的音升高一个八度" :disabled="unpitched || first + 7 > 56" @click="editor.shiftOctave(1)">升八度</ToolControl>
   </div>
   <div class="nk-rhythm">
     <RhythmKeys :editor="editor" short />

@@ -3,7 +3,7 @@ import MeterInput from './MeterInput.vue'
 import ToolControl from '../ToolControl.vue'
 import { sanban, timeDigits } from '../glyphs/glyphs'
 
-const props = defineProps<{ current?: string; local: boolean }>()
+const props = defineProps<{ current?: string; local: boolean; preview?: boolean }>()
 defineEmits<{ choose: [value: string] }>()
 const common = ['2/4', '3/4', '4/4', '3/8', '6/8']
 const custom = props.current && props.current !== 'free' && !common.includes(props.current) ? props.current : ''
@@ -27,7 +27,7 @@ const custom = props.current && props.current !== 'free' && !common.includes(pro
         <span class="empty">∅</span>
       </ToolControl>
     </div>
-    <MeterInput :value="custom" @choose="$emit('choose', $event)" />
+    <MeterInput :value="custom" :preview="preview" @choose="$emit('choose', $event)" />
   </div>
 </template>
 

@@ -1,5 +1,5 @@
 import { computed, effectScope, markRaw, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { encodeOptions, type NotaScore, type LayoutOptions } from '../engine/input'
+import { encodeOptions, type NotaScore, type ScoreHeader, type LayoutOptions } from '../engine/input'
 import { getEngine, loadEngine } from '../engine/host'
 import { decodeLayout } from '../engine/layout'
 import type { SourceError } from '../notation/reader'
@@ -23,7 +23,13 @@ export interface NotaEditorOptions {
   onPanelLayoutChange?: (layout: PanelLayout) => void
   /** 由宿主为符号按钮提供上下文菜单。 */
   onSymbolContextMenu?: (name: string, event: MouseEvent) => void
+  /** 多声部重叠时，由宿主接管已经完成声部命中的上下文菜单。 */
+  onNoteContextMenu?: (index: number, x: number, y: number) => void
+  /** 在可编辑谱面上为署名提供原位编辑入口。 */
+  onEditText?: (target: { field: keyof ScoreHeader; label: string; anchor: DOMRect }) => void
   source?: string
+  /** 撤销后保留录入状态。续录遇到已有小节时，由宿主展示待录音并调用 resolveEntry。 */
+  continuousEntry?: boolean
   pitchInput?: 'register' | 'nearby'
   mode?: EditorMode
   keyboardTools?: readonly KeyboardTool[]
@@ -33,6 +39,8 @@ export interface NotaEditorOptions {
 }
 
 export interface NotaEditorInstance extends ViewEditor, EditorCommands, PlaybackSession {
+  readonly onNoteContextMenu?: NotaEditorOptions['onNoteContextMenu']
+  readonly onEditText?: NotaEditorOptions['onEditText']
   readonly onSymbolContextMenu?: NotaEditorOptions['onSymbolContextMenu']
   panelLayout: PanelLayout
   readonly keyboardTools?: readonly KeyboardTool[]
@@ -51,6 +59,7 @@ export interface NotaEditorInstance extends ViewEditor, EditorCommands, Playback
   replaceScore(score: NotaScore | string): void
   draft(): string
   restore(data: string): void
+  editLyrics(verse?: number): void
   focus(): void
   dispose(): void
 }
@@ -105,6 +114,7 @@ function createContext(options: NotaEditorOptions, api: NotaEditorInstance) {
   }
   const context = {
     ...source, api, pitches, zoom, width, page, panels,
+    editLyrics: (verse?: number) => (active ?? hosts.keys().next().value)?.editLyrics?.(verse),
     focus, closeTools, escapeTools, replace,
     focused: () => [...hosts.keys()].some(host => host.area.contains(document.activeElement)),
   }
@@ -204,6 +214,8 @@ export function useNotaEditor(options: NotaEditorOptions = {}): NotaEditorInstan
     },
     get layoutOptions() { return options.layoutOptions },
     get keyboardTools() { return options.keyboardTools },
+    get onNoteContextMenu() { return options.onNoteContextMenu },
+    get onEditText() { return options.onEditText },
     get onSymbolContextMenu() { return options.onSymbolContextMenu },
     get focused() { return current.value?.focused() ?? false },
     get ready() { return !!current.value },
@@ -256,6 +268,7 @@ export function useNotaEditor(options: NotaEditorOptions = {}): NotaEditorInstan
       const ctx = active()
       ctx.replace(() => ctx.editor.value.restore(data))
     },
+    editLyrics: (verse?: number) => current.value?.editLyrics(verse),
     focus: () => current.value?.focus(),
     retry: start,
     dispose,

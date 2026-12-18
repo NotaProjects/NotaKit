@@ -188,7 +188,8 @@ function action(event: Event) {
         :pinnable="!copy.categoryKey && canPin(copy.page)" :activation="copy.activation"
         v-model:pinned="copy.pinned" @duplicate="duplicate(copy.page, $event)"
         @close="dismiss(copy)" @escape="dismiss(copy, $event)">
-        <ToolPanel :key="copy.page.kind + (copy.page.markName || '')" :page="copy.page" :numeric="state.numeric" :editor="editor"
+        <slot v-if="copy.categoryKey && $slots.palette" name="palette" :category="copy.page.category" />
+        <ToolPanel v-else :key="copy.page.kind + (copy.page.markName || '')" :page="copy.page" :numeric="state.numeric" :editor="editor"
           :expanded="false" :hide-modes="hideModes" floating @switch="switchCopy(copy, $event)"
           @close="finishCopy(copy)" @back="dismiss(copy)" />
       </PanelHost>

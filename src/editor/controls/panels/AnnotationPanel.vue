@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Trash2 } from '@lucide/vue'
+import NotaGlyph from '../../marks/NotaGlyph.vue'
 import type { NotaEditorInstance } from '../../api'
 import MarkValue from './MarkValue.vue'
 import { labels } from '../../marks/catalog'
@@ -21,8 +23,11 @@ function apply(deleting = false) {
 </script>
 <template>
   <div class="nk-switch-head">
-    <strong>{{ labels[name] ?? name }}</strong>
-    <button @click="apply(true)">删除记号</button>
+    <strong>
+      <NotaGlyph v-if="name === 'coda' || name === 'segno'" :name="name" :size="30" />
+      {{ labels[name] ?? name }}
+    </strong>
+    <button type="button" class="remove" @click="apply(true)"><Trash2 />删除记号</button>
   </div>
   <form
     v-if="point?.args.length && ['text', 'below', 'chord', 'function', 'roman'].includes(name)"
@@ -34,6 +39,15 @@ function apply(deleting = false) {
   <p v-if="error" role="alert">{{ error }}</p>
 </template>
 <style scoped>
+strong { display:flex; align-items:center; overflow-wrap:anywhere }
+strong :deep(svg) { fill:currentColor; margin-inline:-9px -3px }
+.nk-switch-head .remove {
+  flex:none; margin-left:auto; color:var(--nk-danger); border:1px solid var(--nk-line); background:var(--nk-surface)
+}
+.nk-switch-head .remove:hover {
+  color:var(--nk-danger); border-color:currentColor;
+  background:color-mix(in srgb, var(--nk-danger) 12%, var(--nk-surface))
+}
 form {
   display: flex;
   gap: 8px;

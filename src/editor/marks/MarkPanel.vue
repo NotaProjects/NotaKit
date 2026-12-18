@@ -158,7 +158,7 @@ function apply(entry?: (typeof entries.value)[number]) {
 
 <template>
   <section class="nk-panel" aria-label="编辑记号">
-    <MarkGrid :applied="entries.map(e => e.name)" :detail="detail" :continuous="continuous" :preserve-break="preserveBreak" :fixed="fixed || hideTabs"
+    <MarkGrid v-if="!fixed || !markName" :applied="entries.map(e => e.name)" :detail="detail" :continuous="continuous" :preserve-break="preserveBreak" :fixed="fixed || hideTabs"
       v-model="group" :symbols="editor.state.symbols" :choice="choice" @choose="choose" @symbol-menu="editor.onSymbolContextMenu">
       <template #dynamics><DynamicPanel :editor="editor" @close="emit('close')" /></template>
       <BlankMeasures v-if="!detail && !editor.state.symbols && (group === '留空与标注' || group === '谱号与小节')"
