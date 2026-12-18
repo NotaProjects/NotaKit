@@ -1,5 +1,10 @@
-import { fluidPiano, woodblock, type Instrument, type SoundRequest } from './piano.js'
+import { fluidPiano, type Instrument, type SoundRequest } from './piano.js'
 import type { PlaybackTone } from '../engine/performance.js'
+
+import { high, low } from './woodblocks.js'
+
+export type MetronomeMode = 'meter' | 'strong' | 'weak'
+export const COUNT_IN = -2
 
 export interface AudioOptions {
   context?: AudioContext
@@ -7,6 +12,7 @@ export interface AudioOptions {
   instrument?: Instrument
   volume?: number
   metronome?: boolean
+  metronomeVolume?: number
   onError?: (error: unknown) => void
 }
 
@@ -16,13 +22,31 @@ export interface VoiceMix {
   solo?: boolean
 }
 
+export function voiceLevel(track: VoiceMix | undefined, solo: boolean) {
+  return track?.mute || (solo && !track?.solo) ? 0 : track?.volume ?? 1
+}
+
 export function level(value: number) {
   if (!Number.isFinite(value) || value < 0 || value > 1) throw RangeError('音量应在 0 到 1 之间')
   return value
 }
 
+function woodblockSample(ctx: BaseAudioContext, pcm: string) {
+  const bytes = atob(pcm)
+  const buffer = ctx.createBuffer(1, bytes.length / 2, 44100)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < data.length; i++) {
+    const sample = bytes.charCodeAt(i * 2) | (bytes.charCodeAt(i * 2 + 1) << 8)
+    data[i] = (sample << 16 >> 16) / 32768
+  }
+  return buffer
+}
+
 export class Output {
-  private context?: AudioContext
+  private metronomeMode: MetronomeMode = 'meter'
+  private highBlock?: AudioBuffer
+  private lowBlock?: AudioBuffer
+  private context?: AudioContext | OfflineAudioContext
   private master?: GainNode
   private voices = new Map<number, GainNode>()
   private mix = new Map<number, VoiceMix>()
@@ -30,8 +54,10 @@ export class Output {
   private instrument: Instrument
   private volume: number
   private click: boolean
+  private clickLevel: number
 
-  constructor(private options: AudioOptions) {
+  constructor(private options: AudioOptions, private offline?: OfflineAudioContext) {
+    this.clickLevel = level(options.metronomeVolume ?? 0.8)
     this.volume = level(options.volume ?? 0.8)
     this.click = !!options.metronome
     this.instrument = options.instrument ?? fluidPiano()
@@ -42,7 +68,7 @@ export class Output {
   async prepare(tones: readonly PlaybackTone[]) {
     if (!this.context) {
       const Audio = globalThis.AudioContext ?? (globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-      const ctx = this.options.context ?? (Audio && new Audio())
+      const ctx = this.offline ?? this.options.context ?? (Audio && new Audio())
       if (!ctx) throw Error('当前浏览器不支持 Web Audio')
       const master = ctx.createGain()
       master.gain.value = this.volume
@@ -52,7 +78,7 @@ export class Output {
     }
     const ctx = this.context
     // 保留用户手势，不能等采样加载完再唤醒 Safari。
-    await Promise.all([ctx.state === 'running' ? undefined : ctx.resume(), this.instrument.prepare(ctx, tones)])
+    await Promise.all([this.offline || ctx.state === 'running' ? undefined : ctx.resume(), this.instrument.prepare(ctx, tones)])
   }
 
   setVolume(value: number) {
@@ -62,6 +88,18 @@ export class Output {
   metronome(enabled: boolean) {
     this.click = enabled
     this.remix()
+  }
+  setMetronomeVolume(value: number) {
+    this.clickLevel = level(value)
+    this.remix()
+  }
+  // 离线图只借用采样，不共享播放节点或时钟。
+  forRender(context: OfflineAudioContext, metronome = this.click, mode: MetronomeMode = 'meter') {
+    const output = new Output({ volume: this.volume, instrument: this.instrument,
+      metronome, metronomeVolume: this.clickLevel }, context)
+    output.metronomeMode = mode
+    output.mix = new Map(this.mix)
+    return output
   }
   setMix(id: number, change: VoiceMix) {
     if (change.volume !== undefined) level(change.volume)
@@ -80,13 +118,13 @@ export class Output {
   private remix() {
     const solo = [...this.mix.values()].some(v => v.solo)
     for (const [id, bus] of this.voices) {
-      const track = this.mix.get(id)
-      bus.gain.value = id === 0 ? Number(this.click) :
-        track?.mute || (solo && !track?.solo) ? 0 : track?.volume ?? 1
+      // 预备拍和全程节拍共用音量，但开关相互独立。
+      bus.gain.value = id === COUNT_IN ? this.clickLevel : id === 0 ? (this.click ? this.clickLevel : 0) :
+        voiceLevel(this.mix.get(id), solo)
     }
   }
   private bus(id: number) {
-    if (id < 0) return this.master!
+    if (id === -1) return this.master!
     let bus = this.voices.get(id)
     if (!bus) {
       bus = this.context!.createGain()
@@ -97,12 +135,26 @@ export class Output {
     return bus
   }
 
+  scheduleClick(voice: number, down: boolean, when: number, duration: number) {
+    const ctx = this.context!
+    if (duration <= 0 || when + duration <= ctx.currentTime) return
+    const strong = this.metronomeMode === 'meter' ? down : this.metronomeMode === 'strong'
+    const source = ctx.createBufferSource()
+    source.buffer = strong ? (this.highBlock ??= woodblockSample(ctx, high)) : (this.lowBlock ??= woodblockSample(ctx, low))
+    // 保留原采样的起音和自然衰减，仅在边界处淡出。
+    const length = Math.min(duration, source.buffer.duration)
+    const env = ctx.createGain()
+    env.gain.setValueAtTime(strong ? 0.86 : 0.62, when + Math.max(0, length - 0.005))
+    env.gain.linearRampToValueAtTime(0, when + length)
+    this.start(source, env, voice, when, when + length, 0)
+  }
+
   schedule(sound: SoundRequest, volume = 1) {
     const ctx = this.context!
     const { when, voice, percussion, duration, velocity } = sound
     const end = when + (percussion ? Math.min(0.085, duration) : duration)
     if (end <= ctx.currentTime || duration <= 0 || volume === 0) return
-    const source = voice === 0 ? woodblock(ctx, sound.pitch === 76 ? 1760 : 1320) : this.instrument.create(ctx, sound)
+    const source = this.instrument.create(ctx, sound)
     const env = ctx.createGain()
     const peak = volume * (velocity / 127) ** 1.5 * (percussion ? 0.2 : 0.95)
     const decay = (s: number) => peak * Math.exp(-0.26 * Math.max(0, sound.offset + s - 1.5))
@@ -117,6 +169,10 @@ export class Output {
       env.gain.linearRampToValueAtTime(decay(release - when), release)
       env.gain.linearRampToValueAtTime(0, end)
     }
+    this.start(source, env, voice, when, end, sound.offset)
+  }
+
+  private start(source: AudioScheduledSourceNode, env: GainNode, voice: number, when: number, end: number, elapsed: number) {
     source.connect(env).connect(this.bus(voice))
     this.active.set(source, env)
     source.onended = () => {
@@ -126,7 +182,7 @@ export class Output {
     }
     if ('buffer' in source) {
       const sample = source as AudioBufferSourceNode
-      let offset = sound.offset * sample.playbackRate.value
+      let offset = elapsed * sample.playbackRate.value
       if (sample.loop && sample.loopEnd > sample.loopStart && offset > sample.loopEnd)
         offset = sample.loopStart + (offset - sample.loopStart) % (sample.loopEnd - sample.loopStart)
       sample.start(when, offset)
@@ -148,8 +204,8 @@ export class Output {
     this.silence()
     this.resetMix()
     this.master?.disconnect()
-    this.instrument.dispose?.()
-    if (this.context && !this.options.context && this.context.state !== 'closed') void this.context.close()
+    if (!this.offline) this.instrument.dispose?.()
+    if (this.context && 'close' in this.context && !this.options.context && this.context.state !== 'closed') void this.context.close()
     this.context = undefined
     this.master = undefined
   }

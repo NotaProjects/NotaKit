@@ -43,6 +43,7 @@ test('补拍位于小节线内，删除后只在编辑时显示，换页进入�
   await expect(source(page)).toHaveValue('[nota time=2/4] C4 D4/8 R/8 | !pageBreak E4 F4 |]')
   await expect(page.locator('.print svg')).toHaveCount(2)
   await notes(page).nth(2).click()
+  await page.keyboard.press('n')
   await button(page, '退格').click()
   await expect(page.getByRole('application')).toHaveAttribute('aria-description', /缺 1\/2 拍/)
   await expect(page.locator('.print .beat-issue')).toHaveCount(0)

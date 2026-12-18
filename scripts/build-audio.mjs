@@ -12,7 +12,7 @@ const pkg = {
 }
 writeFileSync(out + 'package.json', JSON.stringify(pkg, null, 2) + '\n')
 mkdirSync(out + 'licenses', { recursive: true })
-for (const file of ['LICENSE', 'THIRD_PARTY.md', 'licenses/Dolce.txt', 'licenses/FluidR3.txt'])
+for (const file of ['LICENSE', 'THIRD_PARTY.md', 'licenses/Dolce.txt', 'licenses/FluidR3.txt', 'licenses/MS-Basic.txt'])
   copyFileSync(file, out + file)
 copyFileSync('src/audio/FluidR3-piano.txt', out + 'audio/FluidR3-piano.txt')
 copyFileSync('docs/audio.md', out + 'README.md')

@@ -264,6 +264,8 @@ const { state } = editor
 | 其他面板 | `note`、`selection` | `getFingers` / `setFinger`，`getTempo` / `setTempo`，`getAnnotation` / `setAnnotation`，`getTuplets` / `setTuplet` |
 | 无谱线 | `symbols`、`symbolCursor`、`symbolCount` | `writeSymbol(name)`，`moveSymbol(position)`，`deleteSymbol('before')` |
 
+选择模式下，`Delete`、退格键和 `editor.remove()` 共用 `selectionDelete` 配置。默认值 `rest` 在原拍位补等时值休止符并选中它。选中某个声部的完整满拍小节时，删除后变为全小节休止。只选中和弦内的一个音时保留其余音。需要连同时值移除时，用 `<NotaEditor selection-delete="remove" />` 或 `useNotaEditor({ selectionDelete: 'remove' })`。录入中退格始终回退，「清空本节」始终留白。
+
 选中音符后，`writePitch` 修改音高。进入连续录入后，它在光标处插入新音。开启和弦模式，点击已有音高可移除该音，保留最后一个音。`useNotaEditor({ pitchInput: 'register' })` 默认让实体按键使用键盘音区，`'nearby'` 按相邻音确定音区。修改选区或预选输入状态不会产生新的撤销步骤。批量修改一组音的力度或符头可一次撤销。
 
 ## 面板与打开请求

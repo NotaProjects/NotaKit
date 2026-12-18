@@ -1,4 +1,5 @@
 import { computed, effectScope, markRaw, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import type { SelectionDelete } from '../core/edit'
 import { encodeOptions, type NotaScore, type ScoreHeader, type LayoutOptions } from '../engine/input'
 import { getEngine, loadEngine } from '../engine/host'
 import { decodeLayout } from '../engine/layout'
@@ -30,6 +31,8 @@ export interface NotaEditorOptions {
   source?: string
   /** 撤销后保留录入状态。续录遇到已有小节时，由宿主展示待录音并调用 resolveEntry。 */
   continuousEntry?: boolean
+  /** 选音删除默认原位补休止。remove 连同时值移除，录入时始终回退。 */
+  selectionDelete?: SelectionDelete
   pitchInput?: 'register' | 'nearby'
   mode?: EditorMode
   keyboardTools?: readonly KeyboardTool[]
@@ -204,7 +207,7 @@ export function useNotaEditor(options: NotaEditorOptions = {}): NotaEditorInstan
   const layout = shallowRef<PanelLayout>(options.panelLayout ?? {})
   const commands = scope.run(() => {
     watch(() => options.panelLayout, value => { layout.value = value ?? {} })
-    return createCommands(() => current.value)
+    return createCommands(() => current.value, options)
   })!
   const core = {
     get panelLayout() { return layout.value },

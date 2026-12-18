@@ -12,6 +12,32 @@ async function start(page: Page, sequence: string) {
   await input(page, sequence)
 }
 
+test('删去小节末音后留在原拍位，可直接改音，整节删除可一次撤销', async ({ page }) => {
+  await page.goto('/studio/')
+  await button(page, '打开示例 溪边小曲').click()
+  const status = page.getByRole('contentinfo')
+  const side = page.getByRole('complementary', { name: '属性检查器' })
+  // 第二小节的和弦有三个分别可点的数字。
+  await notes(page).nth(14).click()
+  await expect(status).toContainText('第 3 小节 · 第 4 拍')
+  await expect(side).toContainText('A4')
+  await page.keyboard.press('Delete')
+  await expect(side).toContainText('休止符')
+  await expect(status).toContainText('第 3 小节 · 第 4 拍')
+  await expect(status).not.toContainText('拍数提示')
+  await page.keyboard.press('g')
+  await expect(status).toContainText('G4')
+  await expect(status).toContainText('第 3 小节 · 第 4 拍')
+  await button(page, '编辑').click()
+  await page.getByRole('menuitem', { name: '选中所在小节' }).click()
+  await page.keyboard.press('Backspace')
+  await expect(side).toContainText('全小节休止')
+  await expect(status).toContainText('第 3 小节 · 第 1 拍')
+  await expect(status).not.toContainText('拍数提示')
+  await page.keyboard.press('Control+z')
+  await expect(status).toContainText('已选 5 个事件')
+})
+
 test('撤销后接着录入，跨节遇到已有音时保留第一次输入和原音', async ({ page }) => {
   await start(page, '123')
   const status = page.getByRole('contentinfo')

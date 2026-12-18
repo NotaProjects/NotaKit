@@ -25,7 +25,13 @@ Copyright (c) 2026 lodebar2026 · [MIT License](licenses/Dolce.txt)
 - [Tinos](https://github.com/googlefonts/tinos) 使用 Google Fonts 提供的拉丁字符子集，采用 [SIL OFL 1.1](licenses/Tinos.txt) 许可。
 - [Bravura 和 Bravura Text](https://github.com/steinbergmedia/bravura) 由 Steinberg Media Technologies GmbH 开发，用于绘制音乐记号与和弦符号，采用 [SIL OFL 1.1](licenses/Bravura.txt) 许可。
 
+## MP3 编码
+
+Studio 导出 MP3 时按需加载 [@breezystack/lamejs 1.2.7](https://github.com/shijinyu/lamejs)，使用 [LAME](https://lame.sourceforge.io/) 编码器。该模块采用 LGPL-3.0 许可，随网站单独分发。[上游声明](licenses/lamejs.txt) · [LGPL](https://www.gnu.org/licenses/lgpl-3.0.html) · [GPL](https://www.gnu.org/licenses/gpl-3.0.html)
+
 ## 音色资源
+
+节拍器采用 MuseScore Studio 4.7.4 随附的 MS Basic.sf3（MuseScore_General）中的 High Woodblock 和 Low Woodblock。两枚采样解码为 44.1 kHz 单声道 PCM16，采用 [MIT 许可，含完整署名与致谢](licenses/MS-Basic.txt)。
 
 FluidR3 GM 的原声三角钢琴音色（Acoustic Grand Piano）由 Frank Wen 制作，经 Benjamin Gleitzman 的 [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) 项目预渲染，采用 [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) 许可。
 

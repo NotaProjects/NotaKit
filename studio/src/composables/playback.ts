@@ -1,5 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
-import { createPlayer, type VoiceMix } from '@notakit/audio'
+import { createPlayer, type CountIn, type VoiceMix } from '@notakit/audio'
 import type { NotaEditorInstance } from '@notakit/vue'
 
 export function usePlayback(editor: NotaEditorInstance, notify: (message: string) => void) {
@@ -11,6 +11,11 @@ export function usePlayback(editor: NotaEditorInstance, notify: (message: string
   const follow = ref(true)
   const metronome = ref(false)
   const volume = ref(0.8)
+  const metronomeVolume = ref(0.8)
+  const countIn = ref<CountIn>(0)
+  watch(volume, player.setVolume)
+  watch(metronomeVolume, player.setMetronomeVolume)
+  watch(countIn, player.setCountIn)
   const mix = reactive(new Map<number, VoiceMix>())
   const state = shallowRef(player.state)
   const running = computed(() => ['playing','loading'].includes(state.value.status))
@@ -60,22 +65,27 @@ export function usePlayback(editor: NotaEditorInstance, notify: (message: string
     mix.set(voice, next)
   }
   // 以选区覆盖的小节为范围。反复和跳转均按引擎返回的实际演奏顺序。
-  function loop() {
-    if (state.value.loop) return player.setLoop(null)
+  const selectedBars = computed(() => {
     const { firstSelectedBar, lastSelectedBar, position } = editor.state
-    if (!position) throw Error('请先选中要循环的小节')
-    const first = firstSelectedBar ?? position.bar
-    const last = lastSelectedBar ?? position.bar
+    if (!position) return
+    return { first: firstSelectedBar ?? position.bar, last: lastSelectedBar ?? position.bar }
+  })
+  function barRange({ first, last }: { first: number; last: number }) {
     const bars = player.timeline.bars
     const start = bars.find(b => b.bar === first + 1)
     const end = start && bars.find(b => b.bar === last + 1 && b.start >= start.start)
     if (!start || !end) throw Error('演奏顺序中没有这一段')
-    player.setLoop({ from: start.start, to: end.end })
+    return { from: start.start, to: end.end }
+  }
+  function loop() {
+    if (state.value.loop) return player.setLoop(null)
+    if (!selectedBars.value) throw Error('请先选中要循环的小节')
+    player.setLoop(barRange(selectedBars.value))
   }
   function clickTrack() {
     metronome.value = !metronome.value
     player.setMetronome(metronome.value)
   }
   return { state, cursor, preview, preparing, chord, follow, metronome, volume, mix, running, player,
-    toggle, togglePreview, toggleChord, setVoice, loop, clickTrack, reset }
+    countIn, metronomeVolume, selectedBars, barRange, toggle, togglePreview, toggleChord, setVoice, loop, clickTrack, reset }
 }

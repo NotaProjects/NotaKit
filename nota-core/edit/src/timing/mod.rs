@@ -3,6 +3,8 @@ mod rebar;
 pub(crate) mod rests;
 mod rhythm;
 
+pub(crate) use rhythm::fit_duration;
+
 use nota_score::*;
 
 // 改时值和重分小节都可能需要把一个音拆成多段，逐音连接和弦。

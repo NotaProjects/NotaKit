@@ -12,8 +12,8 @@ const links = [
 
 <template>
   <section class="about">
-    <div class="brand">
-      <strong class="wordmark">Nota <span>Studio</span></strong>
+    <div class="studio-brand">
+      <strong>Nota <span>Studio</span></strong>
       <sup>by <a href="https://github.com/VisoTC" target="_blank" rel="noopener noreferrer">VisoTC</a></sup>
       <small v-if="version">{{ version }}</small>
     </div>
@@ -29,11 +29,8 @@ const links = [
 
 <style scoped>
 .about { padding: 20px 20px 2px }
-.brand, .links { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap }
-.brand { gap: 3px 10px; line-height: 1.2 }
-.brand .wordmark { font-size: 26px }
-.brand sup { align-self: flex-start; margin-top: 4px; font-size: 13px; color: var(--muted); white-space: nowrap }
-.brand small { font: 400 12px ui-monospace, monospace }
+.links { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap }
+.studio-brand small { font: 400 12px ui-monospace, monospace }
 p { margin: 5px 0 0; color: var(--muted); line-height: 1.6 }
 p + p { margin-top: 10px; text-wrap: pretty }
 .links { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; justify-content: space-between }

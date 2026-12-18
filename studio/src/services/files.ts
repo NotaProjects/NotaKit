@@ -12,10 +12,12 @@ const exchange = {
 }
 export const saveTypes = { ...exchange, score: 'NotaScore (.notascore)' }
 export type SaveType = keyof typeof saveTypes
+export const audioTypes = { mp3: 'MP3 音频 (.mp3)', wav: 'WAV 无损音频 (.wav)' }
 export const fileTypes = {
   ...exchange,
   nota: 'NotaScript (.nota)',
   midi: '多轨 MIDI (.mid)',
+  ...audioTypes,
   svg: '矢量图 (.svg)',
   score: saveTypes.score,
 }
@@ -78,9 +80,9 @@ export async function prepareImport(file: File, editor: NotaEditorInstance): Pro
   return { format, ...convert(read(data), score => editor.replaceScore(JSON.stringify(score))) }
 }
 
-export function download(filename: string, content: Payload) {
+export function download(filename: string, content: Payload | Blob) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([typeof content === 'string' ? content : new Uint8Array(content)]))
+  link.href = URL.createObjectURL(content instanceof Blob ? content : new Blob([typeof content === 'string' ? content : new Uint8Array(content)]))
   link.download = filename
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
@@ -101,7 +103,7 @@ async function exchangeFile(kind: keyof typeof exchange, editor: NotaEditorInsta
     }
   }
 }
-export async function prepareExport(kind: FileType, editor: NotaEditorInstance, svg: () => Promise<string>): Promise<{data: Payload; warnings: string[]}> {
+export async function prepareExport(kind: Exclude<FileType, keyof typeof audioTypes>, editor: NotaEditorInstance, svg: () => Promise<string>): Promise<{data: Payload; warnings: string[]}> {
   const ready = (data: Payload) => ({ warnings: [], data })
   switch (kind) {
     case 'nota': return ready(editor.getSource())

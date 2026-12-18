@@ -25,6 +25,7 @@ if (import.meta.main) {
   for (const file of ['LICENSE', 'THIRD_PARTY.md']) copyFileSync(file, join('dist', file))
   cpSync('licenses', output, { recursive: true })
   uiLicenses(output)
+  copyFileSync('node_modules/@breezystack/lamejs/LICENSE', join(output, 'lamejs.txt'))
   copyFileSync('node_modules/fflate/LICENSE', join(output, 'fflate.txt'))
   const saxes = createRequire(import.meta.url).resolve('saxes')
   const xmlchars = createRequire(saxes).resolve('xmlchars/package.json')

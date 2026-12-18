@@ -37,9 +37,11 @@ export function useInstallation(notify: (message: string) => void) {
       const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
       if (signal.aborted) return
       function status() {
-        offlineStatus.value = registration.waiting && registration.active
-          ? '新版已就绪\n关闭所有 Studio 窗口后生效'
-          : registration.active ? '已支持离线使用' : registration.installing ? '正在准备离线资源…' : '离线资源未就绪'
+        if (registration.active && (registration.installing || registration.waiting)) {
+          offlineStatus.value = '正在下载更新…'
+        } else {
+          offlineStatus.value = registration.active ? '已支持离线使用' : registration.installing ? '正在准备离线资源…' : '离线资源未就绪'
+        }
       }
       function track() {
         registration.installing?.addEventListener('statechange', status, { signal })

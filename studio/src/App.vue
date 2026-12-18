@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onScopeDispose, ref, shallowRef, watch } from 'vue'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Download, FileMusic, FileText, Keyboard, ListMusic, Maximize, Minimize, Minus,
+import { ArrowUpRight, ChevronLeft, ChevronRight, Download, FileMusic, FileText, Grip, Keyboard, ListMusic, Maximize, Minimize, Minus,
   PanelLeft, PanelRight, Plus, Printer, Eye, Volume2, VolumeX, X } from '@lucide/vue'
 import { NotaKeyboard, NotaLyricsPanel, NotaPanelHost, NotaView, pitchName, shortcuts, type LayoutSize, type ToolRequest } from '@notakit/vue'
 import { arrangements, createWorkspace, modes, previews } from './composables/workspace'
+import { usePanelDrag } from './composables/panelDrag'
 import { useScoreZoom } from './composables/scoreZoom'
 import { useInstallation } from './composables/installation'
 import Divider from './components/Divider.vue'
@@ -63,6 +64,8 @@ const favorite = computed(() => settings.favorites.includes(symbol.value))
 const menuPosition = ref({ left: '', top: '' })
 const dialog = ref<HTMLDialogElement>()
 const modal = ref('')
+const exporting = computed(() => modal.value === '导出乐谱' || modal.value === '导出音频')
+const exportPanel = usePanelDrag(computed(() => exporting.value ? dialog.value : undefined))
 const locator = ref<HTMLButtonElement>()
 const scorePoint = shallowRef<DOMRect>()
 const popupId = ref(0)
@@ -372,6 +375,7 @@ function focusKeys(e: KeyboardEvent) {
     return
   }
   if (e.key === 'Escape') {
+    if (document.querySelector('.volumes:popover-open')) return
     if (menu.value) {
       menu.value = ''
       e.preventDefault()
@@ -398,7 +402,8 @@ function focusKeys(e: KeyboardEvent) {
   }
 }
 function keys(e: KeyboardEvent) {
-  if (pending.value || e.defaultPrevented || e.isComposing || e.keyCode === 229 || modal.value) return
+  if (pending.value || e.defaultPrevented || e.isComposing || e.keyCode === 229) return
+  if (modal.value && (!exporting.value || (e.target as Element).closest('.modal'))) return
   const key = e.key.toLowerCase()
   const modifier = e.ctrlKey || e.metaKey
   const typing = (e.target as Element).closest('input, textarea, select, [contenteditable]')
@@ -498,7 +503,7 @@ watch([() => state.selected, () => state.entering], () => {
       <button aria-label="收起底部面板" @click="bottom = undefined; editor.focus()"><X /></button>
       <KeepAlive><NotaKeyboard v-if="bottom === 'keyboard'" :editor="editor" hide-modes @request-tool="request" /></KeepAlive>
       <KeepAlive :key="generation"><NotaLyricsPanel v-if="bottom === 'lyrics'" :editor="editor" /></KeepAlive>
-      <KeepAlive><PlaybackOptions v-if="bottom === 'playback'" /></KeepAlive>
+      <PlaybackOptions v-if="bottom === 'playback'" @export="open('导出音频')" />
       <div v-if="bottom === 'order'" class="order">
         <b>演奏顺序</b>
         <span v-if="state.orderError">{{ state.orderError }}</span>
@@ -546,8 +551,13 @@ watch([() => state.selected, () => state.entering], () => {
     </div>
     <QuickEdit v-if="opened && popup" :key="popupId" />
     <ConfirmDialog v-if="pending" v-bind="pending" danger @cancel="answer(false)" @confirm="answer(true)" />
-    <dialog ref="dialog" class="modal" :class="{ obscured: pending, exporting: modal === '导出乐谱' }" :aria-label="modal" @cancel.prevent="close">
-      <h2>{{ modal }}<button aria-label="关闭" @click="close"><X /></button></h2>
+    <dialog ref="dialog" class="modal" :class="{ obscured: pending, exporting }" :aria-label="modal" @cancel.prevent="close">
+      <h2>
+        <button v-if="exporting" class="panel-handle" type="button" :aria-label="'移动' + modal + '窗口'" title="拖动面板，也可按方向键移动"
+          v-on="exportPanel.handle"><Grip />{{ modal }}</button>
+        <template v-else>{{ modal }}</template>
+        <button aria-label="关闭" @click="close"><X /></button>
+      </h2>
       <About v-if="modal === '关于 Nota Studio'" />
       <section v-else-if="modal === '工作台设置'" class="preferences">
         <label v-if="opened">默认预览
@@ -560,7 +570,7 @@ watch([() => state.selected, () => state.entering], () => {
       </section>
       <div v-else-if="modal === '示例乐谱'" class="samples"><Examples @close="close" /></div>
       <StudioHelp v-else-if="modal === '操作与快捷键'" />
-      <Transfer :key="modal" v-else-if="['导入乐谱','导出乐谱','打开乐谱','保存乐谱','另存为'].includes(modal)"
+      <Transfer :key="modal" v-else-if="['导入乐谱','导出乐谱','导出音频','打开乐谱','保存乐谱','另存为'].includes(modal)"
         :operation="modal" :picked="picked" @saved="afterSave" @reveal="dialog?.show()" @close="close" />
       <template v-else-if="modal === '新建乐谱'">
         <ModePicker :mode="newMode" @select="newMode = $event" />
@@ -580,8 +590,7 @@ watch([() => state.selected, () => state.entering], () => {
     </NotaPanelHost>
 
   </div>
-  <div v-else class="loader">
-    <button v-if="editor.failed" @click="editor.retry()">制谱引擎加载失败，点击重试</button>
-    <span v-else>正在加载制谱引擎…</span>
+  <div v-else-if="editor.failed" class="loader">
+    <button @click="editor.retry()">制谱引擎加载失败，点击重试</button>
   </div>
 </template>

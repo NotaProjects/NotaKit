@@ -20,6 +20,8 @@ export interface PlaybackBar {
   end: number
   beat: number
   meter: [number, number] | null
+  /** 完整小节内各拍组的长度，单位为四分音符。 */
+  pulses: number[]
   fifths: number
   minor: boolean
 }

@@ -11,6 +11,7 @@ import type { Item } from '../notation/timeline'
 import type { View } from '../engine/layout'
 import type { EditorPlaybackEvent, PlaybackTone } from '../engine/performance'
 
+export type SelectionDelete = 'rest' | 'remove'
 type NoteInput = Pitch | 'rhythm' | null
 
 function inputEvent(pitch: NoteInput, { duration, dotted }: State) {
@@ -379,6 +380,13 @@ export class Editor {
       this.apply({ type: 'replace', event: this.note.id, input: inputEvent(pitch, this.state) })
       return
     }
+    if (!this.state.entering && this.note?.kind === 'barRest' && this.selection.count === 1) {
+      if (pitch) {
+        const { kind } = inputEvent(pitch, this.state)
+        this.apply({ type: 'replace', event: this.note.id, input: { kind } })
+      }
+      return
+    }
     if (this.state.chording) {
       if (!pitch || pitch === 'rhythm') return
       if (!this.note) return this.insert(pitch)
@@ -415,11 +423,19 @@ export class Editor {
     if (pitch.natural && pitch.alter === 0) commands.push({ type: 'setAccidental', note: p.id, accidental: 'Force' })
     return this.apply(commands)
   }
-  remove() {
+  remove(mode: SelectionDelete = 'rest') {
     const { first, indices } = this.selection
     if (!indices.length) return
     const entering = this.state.entering
-    if (!this.apply({ type: 'deleteEvents', events: indices.map((i) => this.score.notes[i].id) })) return
+    const events = indices.map(i => this.score.notes[i].id)
+    if (!entering && mode === 'rest') {
+      const tone = this.state.tone
+      if (events.length === 1 && tone !== undefined && this.note && this.note.pitches.length > 1)
+        this.apply({ type: 'deleteNote', note: tone })
+      else this.apply({ type: 'replaceWithRests', events })
+      return
+    }
+    if (!this.apply({ type: 'deleteEvents', events })) return
     const at =
       this.allowed?.find((i) => i >= first) ?? this.allowed?.at(-1) ?? Math.min(first, this.score.notes.length - 1)
     if (

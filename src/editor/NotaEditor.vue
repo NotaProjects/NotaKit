@@ -5,6 +5,7 @@ import ScoreAlert from './view/ScoreAlert.vue'
 import {
   useNotaEditor,
   type EditorMode,
+  type NotaEditorOptions,
   type PanelMode,
   type PanelLayout,
   type SourceError,
@@ -20,6 +21,7 @@ const props = defineProps<{
   source?: string
   layoutOptions?: LayoutOptions
   mode?: EditorMode
+  selectionDelete?: NotaEditorOptions['selectionDelete']
   panelMode?: PanelMode
   onRequestTool?: (request: ToolRequest) => void
   hideModes?: boolean
@@ -44,6 +46,7 @@ const editor = useNotaEditor({
   onPanelLayoutChange: value => { panelLayout.value = value },
   get source() { return props.source },
   get mode() { return props.mode },
+  get selectionDelete() { return props.selectionDelete },
   get pitchInput() { return inputMode.value === 'compact' ? 'nearby' as const : 'register' as const },
   get keyboardTools() { return props.keyboardTools },
   onSourceChange: source => emit('update:source', source),

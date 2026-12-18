@@ -114,7 +114,8 @@ test('在 Studio 继续编辑时传递已应用的谱面，两个窗口独立编
   await expect(notes).toHaveCount(4)
   await notes.first().click()
   await studio.keyboard.press('Delete')
-  await expect(notes).toHaveCount(3)
+  await expect(studio.getByRole('complementary', { name: '属性检查器' })).toContainText('休止符')
+  await expect(notes).toHaveCount(4)
   await expect(field(page)).toHaveValue(text)
 })
 

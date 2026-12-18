@@ -76,7 +76,7 @@ onUnmounted(() => { off(); player.dispose() })
 
 | 接口 | 行为 |
 | --- | --- |
-| `createPlayer(options?)` | 懒加载。选项包括 volume、metronome、instrument、context、destination、onError |
+| `createPlayer(options?)` | 懒加载。选项包括 volume、metronome、metronomeVolume、instrument、context、destination、onError |
 | `load(timeline)` | 停止当前演奏、解除编辑绑定、清除循环和声部设置，切换到指定时间轴 |
 | `bindEditor(editor, previewOptions?)` | 返回解绑函数。会话被修改、撤销、重做、换谱或卸载时立即停止。下一次访问 timeline、播放或定位会从当前会话重新生成时间轴 |
 | `timeline` | 获取当前演奏数据和 warnings。绑定会话时等待 editor.ready 再读取，编辑中无须每次按键都生成整曲 |
@@ -87,6 +87,9 @@ onUnmounted(() => { off(); player.dispose() })
 | `seek(target)`、`timeAt(timeline, target)` | 定位或查询原谱秒数。bar 和 occurrence 从 1 开始，event 是模型 ID。找不到位置会抛错 |
 | `setLoop({ from, to })` | 循环半开区间，至少 0.05 秒。传 null 关闭。主动定位到区间外会关闭循环 |
 | `setRate(1.25)`、`setMetronome(true)`、`setVolume(0.6)` | 速度范围 0.25 到 4。节拍器和钢琴共用音频时钟 |
+| `render({ metronome: true, metronomeMode: 'strong' })` | 仅本次导出的预备拍和全程节拍器使用该模式。默认 `meter` 按拍号，`strong` 全强，`weak` 全弱。正常播放始终按拍号 |
+| `setCountIn(1)`、`setMetronomeVolume(0.8)` | 预备拍可选 0、1 或 2 小节，默认 0。沿用起播小节的完整拍组和起播时的速度。预备拍和全程节拍器共用音量，范围 0 到 1 |
+| `render({ range, voice, countIn, metronome, metronomeMode, signal }?)` | 返回 `Promise<AudioBuffer>`，44.1 kHz 双声道。默认全曲，沿用播放器音色、速度和混音。range 为原速秒数区间 `{ from, to }`，voice 为声部 ID。可单独指定预备拍和节拍器，不改变播放位置 |
 | `setVoice(id, { volume, mute, solo })` | id 取 timeline.voices。可单独改一项。支持多声部独奏，静音优先 |
 | `state`、`subscribe(listener)` | 立即提供快照，随后发布 status、position、duration、rate、loop 和 cursor。状态为 stopped、loading、playing、paused。返回取消订阅函数。绑定后首次生成时间轴前 duration 为 0 |
 | `setPreview(options)` | enabled 默认 false，chord 默认 false，duration 默认 0.32 秒，最大 10 秒，volume 默认 0.8 |
@@ -98,6 +101,8 @@ onUnmounted(() => { off(); player.dispose() })
 切换独立谱源时，先用 `stop()` 停止当前演奏，再生成新的时间轴并交给 `load()`。
 
 ## 自定义音源与本地部署
+
+节拍器使用 MS Basic 的高、低木鱼采样。分发音频包或含节拍声的录音时请保留 `licenses/MS-Basic.txt` 中的署名、致谢和 MIT 许可。
 
 默认钢琴音色来自 Frank Wen 的 FluidR3 GM Acoustic Grand Piano，由 Benjamin Gleitzman 的 [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) 预渲染，采用 [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) 许可。包中只改了原始文件名，播放时才对解码副本调整增益，并对长音尾部做交叉淡化。
 

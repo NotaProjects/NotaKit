@@ -1,4 +1,4 @@
-use crate::locate::event_mut;
+use crate::locate::{event_mut, Slot, Target};
 use crate::session::Transaction;
 use crate::{Input, InputKind, Selection};
 use nota_score::*;
@@ -32,12 +32,28 @@ impl Input {
 
 impl Transaction {
     pub(crate) fn replace(&mut self, id: EventId, input: Input) -> Result<()> {
-        let music = self.state.score.music_mut()?;
+        let music = self.state.score.music()?;
         let p = music.index()?;
         let old = p.event(id)?;
         let was_pitched = !old.event.notes().is_empty();
         let m = old.measure;
         let voice = old.voice;
+        // 全小节休止没有书写时值，直接填音时沿用它的实际时长。
+        let span = if old.event.kind == EventKind::BarRest
+            && input.duration.is_none()
+            && matches!(input.kind, InputKind::Chord(_) | InputKind::Rhythm)
+        {
+            Some(
+                timing(&self.state.score)?
+                    .events
+                    .get(&id)
+                    .and_then(|t| t.length)
+                    .ok_or("该小节时长未定，请先指定拍号")?,
+            )
+        } else {
+            None
+        };
+        let music = self.state.score.music_mut()?;
         crate::bars::blocks::edit_member(music, &mut self.ids, voice, m)?;
         let Event { kind, duration, .. } = input.event(&mut self.ids);
         let e = event_mut(music, id)?;
@@ -54,6 +70,10 @@ impl Transaction {
         e.duration = duration;
         if e.kind != EventKind::Rest && e.kind != EventKind::BarRest {
             e.hidden = false;
+        }
+        if let Some(length) = span {
+            let slot = Slot::find(music, Target::Event(id))?;
+            crate::timing::fit_duration(music, &slot, length, &mut self.ids)?;
         }
         self.state.selection = Selection {
             events: vec![id],

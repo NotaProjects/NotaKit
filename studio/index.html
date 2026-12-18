@@ -8,9 +8,30 @@
     <link rel="icon" type="image/svg+xml" href="./pwa/icon.svg" vite-ignore>
     <link rel="apple-touch-icon" href="./pwa/icon-192.png" vite-ignore>
     <title>Nota Studio</title>
+    <style>
+      /* 首屏在脚本和制谱引擎之前就绪，挂载工作台或重试按钮后让出画面。 */
+      #studio:not(:empty) + #splash { display: none }
+      #splash {
+        position: fixed; inset: 0; display: grid; place-content: center;
+        background: var(--desk, #151b22); color: var(--text, #e8ecf2);
+        font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      #splash [role=status] { position: absolute; top: calc(50% + 32px); width: 100%; text-align: center; color: var(--muted, #b1bccb) }
+      .studio-brand { display: flex; align-items: baseline; gap: 3px 10px; flex-wrap: wrap; line-height: 1.2 }
+      .studio-brand strong { font-size: 26px; font-weight: 680; letter-spacing: -.65px; white-space: nowrap }
+      .studio-brand sup { align-self: flex-start; margin-top: 4px; font-size: 13px; color: var(--muted, #b1bccb); white-space: nowrap }
+      .studio-brand span { color: var(--accent, #91bdff) }
+    </style>
   </head>
   <body>
     <div id="studio"></div>
+    <div id="splash">
+      <div class="studio-brand">
+        <strong>Nota <span>Studio</span></strong>
+        <sup>by <span>VisoTC</span></sup>
+      </div>
+      <div role="status"></div>
+    </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -1,7 +1,10 @@
 import type { PlaybackPosition, PlaybackSession, PlaybackTarget, PlaybackTimeline, PlaybackTone } from '../engine/performance.js'
-import { level, Output, type AudioOptions, type VoiceMix } from './output.js'
+import { level, Output, type MetronomeMode, type AudioOptions, type VoiceMix } from './output.js'
+import { leadIn, lower, render, schedule, type CountIn, type RenderOptions } from './schedule.js'
+export type { CountIn, RenderOptions }
 export { fluidPiano, type Instrument, type SoundRequest } from './piano.js'
-export type { AudioOptions, VoiceMix }
+export type { MetronomeMode, AudioOptions, VoiceMix }
+export { voiceLevel } from './output.js'
 export type * from '../engine/performance.js'
 
 export interface PreviewOptions {
@@ -29,16 +32,6 @@ export function timeAt(timeline: PlaybackTimeline, target: PlaybackTarget): numb
   return time
 }
 
-function lower<T>(list: T[], before: (value: T) => boolean) {
-  let lo = 0, hi = list.length
-  while (lo < hi) {
-    const mid = (lo + hi) >>> 1
-    if (before(list[mid])) lo = mid + 1
-    else hi = mid
-  }
-  return lo
-}
-
 export function createPlayer(options: AudioOptions = {}) {
   const output = new Output(options)
   const listeners = new Set<(state: PlayerState) => void>()
@@ -47,6 +40,8 @@ export function createPlayer(options: AudioOptions = {}) {
   let detach: (() => void) | undefined
   let status: PlayerState['status'] = 'stopped'
   let rate = 1, origin = 0, started = 0, fed = 0, next = 0
+  let countIn: CountIn = 0
+  let located = false
   let loop: LoopRange | null = null
   let generation = 0, audition = 0
   let timer: ReturnType<typeof setInterval> | undefined
@@ -115,23 +110,6 @@ export function createPlayer(options: AudioOptions = {}) {
   }
 
   // 与 Dolce player.ts 一样提前递交有限窗口。同一个音频时钟也负责节拍和循环接缝。
-  function schedule(from: number, until: number, when: number, limit: number, carry: boolean) {
-    const { notes, clicks } = timeline!
-    const time = (t: number) => when + (t - from) / rate
-    for (let i = carry ? 0 : lower(notes, n => n.start < from); i < notes.length; i++) {
-      const n = notes[i]
-      if (n.start >= until) break
-      if (n.end <= from || (n.percussion && n.start < from)) continue
-      const start = Math.max(from, n.start)
-      output.schedule({ ...n, when: time(start), duration: (Math.min(limit, n.end) - start) / rate,
-        offset: (start - n.start) / rate })
-    }
-    for (let i = lower(clicks, c => c.time < from); i < clicks.length && clicks[i].time < until; i++) {
-      const c = clicks[i]
-      output.schedule({ voice: 0, note: null, pitch: c.down ? 76 : 77, percussion: true,
-        velocity: c.down ? 115 : 80, when: time(c.time), offset: 0, duration: (limit - c.time) / rate })
-    }
-  }
   function tick() {
     if (status !== 'playing') return
     const duration = timeline!.duration
@@ -155,17 +133,20 @@ export function createPlayer(options: AudioOptions = {}) {
     const limit = loop?.to ?? duration
     while (ahead - fed > 1e-9 && next < limit) {
       const until = Math.min(limit, next + (ahead - fed))
-      schedule(next, until, started + fed / rate, limit, carry || next === loop?.from)
+      schedule(output, timeline!, rate, next, until, started + fed / rate, limit, carry || next === loop?.from)
       fed += until - next
       next = loop && until === limit ? loop.from : until
       carry = false
     }
     notify()
   }
-  function begin() {
+  function begin(withCountIn = false) {
     output.silence()
     if (loop && (origin < loop.from || origin >= loop.to)) origin = loop.from
-    started = output.now + 0.015
+    const start = output.now + 0.015
+    const intro = leadIn(timeline!, origin, rate, withCountIn ? countIn : 0)
+    intro.schedule(output, start)
+    started = start + intro.duration
     fed = 0
     next = origin
     status = 'playing'
@@ -177,6 +158,8 @@ export function createPlayer(options: AudioOptions = {}) {
   async function play(target?: number | PlaybackTarget) {
     const data = material()
     if (!data.duration) throw Error('乐谱没有可演奏的时长')
+    const withCountIn = target !== undefined || status !== 'paused' || located
+    located = false
     const start = target === undefined ? position() : resolve(target)
     cancel()
     if (target !== undefined && loop && (start < loop.from || start >= loop.to)) loop = null
@@ -187,7 +170,7 @@ export function createPlayer(options: AudioOptions = {}) {
     if (id !== generation) return
     try {
       await output.prepare(data.notes)
-      if (id === generation) begin()
+      if (id === generation) begin(withCountIn)
     } catch (e) {
       if (id !== generation) return
       stop()
@@ -202,6 +185,7 @@ export function createPlayer(options: AudioOptions = {}) {
   }
   function seek(t: number | PlaybackTarget) {
     origin = resolve(t)
+    located = status !== 'playing' && status !== 'loading'
     if (loop && (origin < loop.from || origin >= loop.to)) loop = null
     if (status === 'playing') begin()
     else {
@@ -309,6 +293,9 @@ export function createPlayer(options: AudioOptions = {}) {
     playSelection: () => play(session?.getPlaybackTarget() ?? 0),
     prepare: () => output.prepare(material().notes),
     setVolume: (value: number) => output.setVolume(value),
+    setCountIn: (bars: CountIn) => { countIn = bars },
+    setMetronomeVolume: (value: number) => output.setMetronomeVolume(value),
+    render: (options: RenderOptions = {}) => render(material(), output, rate, { countIn, ...options }),
     setMetronome: (enabled: boolean) => output.metronome(enabled),
     setVoice: (id: number, mix: VoiceMix) => output.setMix(id, mix),
   }

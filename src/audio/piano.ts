@@ -11,8 +11,8 @@ export interface SoundRequest extends PlaybackTone {
 
 /** 每个播放器拥有自己的音源。返回尚未调度的节点，由播放器统一控制启停。 */
 export interface Instrument {
-  prepare(context: AudioContext, tones: readonly PlaybackTone[]): Promise<void>
-  create(context: AudioContext, sound: SoundRequest): AudioScheduledSourceNode
+  prepare(context: BaseAudioContext, tones: readonly PlaybackTone[]): Promise<void>
+  create(context: BaseAudioContext, sound: SoundRequest): AudioScheduledSourceNode
   dispose?(): void
 }
 
@@ -56,7 +56,7 @@ export function fluidPiano(url?: string | URL): Instrument {
       throw error
     })
   }
-  function load(context: AudioContext, key: number) {
+  function load(context: BaseAudioContext, key: number) {
     if (decoded.has(key)) return
     let task = decoding.get(key)
     if (!task) {
@@ -97,7 +97,7 @@ export function fluidPiano(url?: string | URL): Instrument {
   }
 }
 
-export function woodblock(ctx: AudioContext, frequency: number) {
+export function woodblock(ctx: BaseAudioContext, frequency: number) {
   const osc = ctx.createOscillator()
   osc.frequency.value = frequency
   return osc

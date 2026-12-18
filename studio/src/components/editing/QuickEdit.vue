@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onScopeDispose, ref } from 'vue'
 import { pitchName } from '@notakit/vue'
 import { Grip, X } from '@lucide/vue'
+import { usePanelDrag } from '../../composables/panelDrag'
 import { useStudio } from '../../composables/workspace'
 import ScorePreview from '../settings/ScorePreview.vue'
 
@@ -51,39 +52,9 @@ function submit() {
 }
 const area = document.querySelector('.desk .score-canvas')!
 let x0 = area.scrollLeft, y0 = area.scrollTop
-let moved = false
-let grabX = 0, grabY = 0
-function place(left: number, top: number) {
-  const el = panel.value!
-  el.style.left = Math.max(6, Math.min(left, innerWidth - el.offsetWidth - 6)) + 'px'
-  el.style.top = Math.max(6, Math.min(top, innerHeight - el.offsetHeight - 6)) + 'px'
-}
-function grab(e: PointerEvent) {
-  if (!e.isPrimary || e.button !== 0) return
-  const box = panel.value!.getBoundingClientRect()
-  grabX = e.clientX - box.left
-  grabY = e.clientY - box.top
-  ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-}
-function drag(e: PointerEvent) {
-  if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return
-  moved = true
-  place(e.clientX - grabX, e.clientY - grabY)
-}
-function nudge(e: KeyboardEvent) {
-  const step = e.shiftKey ? 40 : 10
-  const dx = e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0
-  const dy = e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0
-  if (!dx && !dy) return
-  e.preventDefault()
-  moved = true
-  const el = panel.value!
-  place(el.offsetLeft + dx, el.offsetTop + dy)
-}
+const movement = usePanelDrag(panel, position)
 function position() {
   const el = panel.value!
-  // 拖开后，预览重排或窗口缩放只做边界修正，不再跟随谱面。
-  if (moved) return place(el.offsetLeft, el.offsetTop)
   const desk = area.getBoundingClientRect()
   const w = el.offsetWidth, h = el.offsetHeight
   const x = anchor ? anchor.left + anchor.width / 2 : desk.x + desk.width / 2
@@ -99,10 +70,10 @@ function position() {
     left = x + 25
     top = Math.max(desk.top, y - h + 24)
   }
-  place(left, top)
+  movement.place(left, top)
 }
 function scroll() {
-  if (moved || !anchor || kind === 'jump' || kind === 'insert') return
+  if (movement.moved || !anchor || kind === 'jump' || kind === 'insert') return
   anchor.x += x0 - area.scrollLeft
   anchor.y += y0 - area.scrollTop
   x0 = area.scrollLeft
@@ -112,20 +83,15 @@ function scroll() {
     finishPopup()
   } else position()
 }
-const resize = new ResizeObserver(position)
 onMounted(() => {
   const el = panel.value!
-  resize.observe(el)
   position()
   if (entry.value) el.querySelector<HTMLButtonElement>('.conflict button')?.focus({ preventScroll: true })
   else if (!signature) el.querySelector('input')?.select()
   else el.focus({ preventScroll: true })
-  window.addEventListener('resize', position)
   area.addEventListener('scroll', scroll)
 })
 onScopeDispose(() => {
-  resize.disconnect()
-  window.removeEventListener('resize', position)
   area.removeEventListener('scroll', scroll)
 })
 </script>
@@ -134,7 +100,7 @@ onScopeDispose(() => {
   <section ref="panel" class="quick-edit" :class="kind" tabindex="-1" :aria-label="heading">
     <h2 v-if="kind !== 'title'">
       <button class="panel-handle" type="button" title="拖动面板，也可按方向键移动"
-        @pointerdown.prevent="grab" @pointermove="drag" @keydown="nudge">
+        v-on="movement.handle">
         <Grip />{{ heading }}<small v-if="scope">{{ scope }}</small>
       </button>
       <button v-if="!entry && !signature" aria-label="关闭" @click="close"><X /></button>
@@ -176,13 +142,6 @@ onScopeDispose(() => {
 .signature :deep(.fraction :is(select,input)) { height:30px }
 .signature :deep(.meter-choices form button) { height:30px }
 .quick-edit h2 { font-size:15px; padding:0 4px; position:sticky; top:0; background:var(--surface); z-index:1 }
-.quick-edit .panel-handle {
-  flex:1; min-height:34px; height:auto; justify-content:flex-start; padding:5px 6px; gap:5px;
-  cursor:grab; user-select:none; touch-action:none; white-space:normal; text-align:left;
-}
-.quick-edit .panel-handle svg { color:var(--muted) }
-.quick-edit .panel-handle:active { cursor:grabbing }
-.quick-edit .panel-handle:hover { background:var(--control) }
 .quick-edit h2 small { margin-left:auto; font-weight:400; color:var(--muted) }
 form, label { display:flex; align-items:center; gap:8px }
 form { padding:10px }

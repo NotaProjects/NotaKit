@@ -3,7 +3,8 @@ import { nextTick, onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import { Copy, Download, FolderOpen, Save } from '@lucide/vue'
 import { shortcuts } from '@notakit/vue'
 import { useStudio } from '../../composables/workspace'
-import { download, extensions, fileTypes, saveTypes, suffix, prepareExport, prepareImport, prepareScript, type FileType, type SaveType } from '../../services/files'
+import { download, extensions, audioTypes, fileTypes, saveTypes, suffix, prepareExport, prepareImport, prepareScript, type FileType, type SaveType } from '../../services/files'
+import AudioExport from './AudioExport.vue'
 import type { OpenFile } from '../../composables/scoreFile'
 
 const { editor, scoreFile, title, view, notify } = useStudio()
@@ -16,9 +17,11 @@ const fallback = ref<string>()
 const importing = props.operation === '打开乐谱' || props.operation === '导入乐谱'
 const direct = props.operation === '保存乐谱'
 const saving = direct || props.operation === '另存为'
-const kind = ref<FileType>(saving ? scoreFile.current.value?.format ?? 'score' : 'musicxml')
+const audio = props.operation === '导出音频'
+const kind = ref<FileType>(saving ? scoreFile.current.value?.format ?? 'score' : audio ? 'mp3' : 'musicxml')
 const svgPage = ref(0)
 const busy = ref(false)
+const rendering = ref(false)
 const error = ref('')
 const warnings = ref<string[]>([])
 type Action = () => void | boolean | Promise<boolean>
@@ -94,6 +97,7 @@ async function transfer(file?: File) {
       }
     } else {
       const format = kind.value
+      if (format === 'mp3' || format === 'wav') return
       const snapshot = saving ? editor.getScoreJSON() : ''
       const page = format === 'svg' ? svgPage.value : 0
       const result = await prepareExport(format, editor, () => page ? view.value!.exportPageSvg(page) : view.value!.exportSvg())
@@ -145,11 +149,12 @@ async function transfer(file?: File) {
     </template>
     <template v-else>
       <label>文件格式
-        <select v-model="kind" :disabled="busy" @change="reset">
-          <option v-for="(label, key) in (saving ? saveTypes : fileTypes)" :key="key" :value="key">{{ label }}</option>
+        <select v-model="kind" :disabled="busy || rendering" @change="reset">
+          <option v-for="(label, key) in (saving ? saveTypes : audio ? audioTypes : fileTypes)" :key="key" :value="key">{{ label }}</option>
         </select>
       </label>
-      <small v-if="kind === 'score'">包含乐谱和页面设置。</small>
+      <AudioExport v-if="kind === 'mp3' || kind === 'wav'" :format="kind" @busy="rendering = $event" @close="emit('close')" />
+      <small v-else-if="kind === 'score'">包含乐谱和页面设置。</small>
       <template v-else-if="kind === 'svg'">
         <label v-if="view && view.pageCount > 1">导出范围
           <select v-model="svgPage" :disabled="busy">
@@ -172,7 +177,7 @@ async function transfer(file?: File) {
       <ul><li v-for="(w,i) in warnings" :key="i">{{ w }}</li></ul>
     </div>
     <div v-if="error" role="alert">{{ error }}</div>
-    <footer>
+    <footer v-if="kind !== 'mp3' && kind !== 'wav'">
       <small v-if="operation === '导入乐谱'">导入后需另存为新文件</small>
       <button @click="emit('close')">取消</button>
       <button v-if="confirm" class="primary" :disabled="busy" @click="finish(confirm)">{{ importing ? '继续导入' : saving ? '继续保存' : '继续导出' }}</button>

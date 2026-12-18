@@ -1,6 +1,6 @@
 import { computed, getCurrentScope, onScopeDispose, readonly, ref, watch, type Ref } from 'vue'
 import { meter } from '../../notation/types'
-import type { Editor } from '../../core/edit'
+import type { Editor, SelectionDelete } from '../../core/edit'
 import { allDurations, dynamics, steps, type Duration, type Notehead, type Pitch, type Step } from '../../core/score'
 import { degreeStep, semitone } from '../../core/pitch'
 import { lanes } from '../../core/selection'
@@ -22,7 +22,7 @@ interface SessionInput {
   width: Ref<number>
 }
 
-export function createCommands(read: () => SessionInput | undefined) {
+export function createCommands(read: () => SessionInput | undefined, options: { selectionDelete?: SelectionDelete } = {}) {
   const scope = getCurrentScope()!
   const doc = () => read()?.editor.value
   const enabled = () => {
@@ -252,7 +252,7 @@ export function createCommands(read: () => SessionInput | undefined) {
       if (!canRemove()) return
       if (selectedBreak.value !== undefined) notation.setMeasureBreak(selectedBreak.value, 'auto')
       else if (state.symbols) erase(active(), 'before')
-      else active().remove()
+      else active().remove(options.selectionDelete)
     },
     deleteTone(index: number) {
       const ed = active()

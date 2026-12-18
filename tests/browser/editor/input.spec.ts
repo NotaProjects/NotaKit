@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
   await expect(button(page, '分享与导出')).toBeEnabled()
 })
 
-test('缩短音符补休止，删除后提示缺拍，保留下一小节和干净的打印谱', async ({ page }) => {
+test('缩短音符补休止，录入退格后提示缺拍，保留下一小节和干净的打印谱', async ({ page }) => {
   await button(page, '切换到软键盘').click()
   await loadSyntaxSample(page, '两小节旋律')
   const staff = page.locator('.screen rect[data-layer=staff]')
@@ -27,7 +27,10 @@ test('缩短音符补休止，删除后提示缺拍，保留下一小节和干�
   await expect(selected(page)).toContainText('第 1 小节 · 第 3 音 · D4')
   await expect(button(page, '八分音符')).toHaveAttribute('aria-pressed', 'true')
   await button(page, '撤销').click()
+  await staff.nth(2).click()
+  await page.keyboard.press('n')
   await button(page, '退格').click()
+  await page.keyboard.press('Escape')
   await expect(warning).toBeVisible()
   await expect(page.locator('.screen .beat-delta')).toHaveText('−\uE1D7')
   await expect(page.getByText('第 1 小节缺 1/2 拍')).toBeHidden()
@@ -114,8 +117,9 @@ test.describe('触屏', () => {
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await expect(selected(page)).toContainText('C♭5')
     await tap('退格')
-    await expect(page.locator('.screen rect[data-layer=staff]')).toHaveCount(2)
-    await page.locator('.screen rect[data-layer=number]').last().tap()
+    await expect(selected(page)).toContainText('休止符')
+    await expect(page.locator('.screen rect[data-layer=staff]')).toHaveCount(3)
+    await page.locator('.screen rect[data-layer=number]').nth(1).tap()
     await expect(selected(page)).toContainText('E♯4')
     await tap('谱面设置')
     await tap('简谱')

@@ -239,6 +239,7 @@ impl Transaction {
             DeleteNote { note } => self.delete_note(note)?,
             DeleteEvent { event } => self.delete_events(vec![event])?,
             DeleteEvents { events } => self.delete_events(events)?,
+            ReplaceWithRests { events } => self.replace_with_rests(events)?,
             Grace {
                 event,
                 after,

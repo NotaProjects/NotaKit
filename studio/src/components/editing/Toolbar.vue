@@ -3,6 +3,7 @@ import { CornerDownLeft, MousePointer2, Pencil, Redo2, Undo2 } from '@lucide/vue
 import { NotaGlyph, markLabels, shortcuts } from '@notakit/vue'
 import { useStudio } from '../../composables/workspace'
 import Lengths from './Lengths.vue'
+import ChordIcon from '../ChordIcon.vue'
 import Transport from '../playback/Transport.vue'
 
 const { editor, state, tool, tone, run } = useStudio()
@@ -27,8 +28,7 @@ function accidental(value: number) {
     </button>
     <button aria-label="叠加和弦音" :title="'叠加和弦音 (' + shortcuts.chord + ')'" :aria-pressed="state.chording"
       :disabled="!editor.canToggleChord" @click="run(() => editor.setChordMode(!state.chording))">
-      <svg class="chord-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M15 3h1.6v16H15z"/>
-        <ellipse v-for="y in [10, 15, 20]" :key="y" cx="12" :cy="y" rx="4.5" ry="2.6" :transform="'rotate(-20 12 '+y+')'" /></svg>
+      <ChordIcon />
     </button>
     <i />
     <button v-for="(name, i) in accidentals" :key="name" :title="markLabels[name]" :aria-label="markLabels[name]"

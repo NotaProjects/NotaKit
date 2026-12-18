@@ -87,7 +87,7 @@ impl Transaction {
                     return self.fill_gap(slot, left);
                 }
                 seq.drain(i..end);
-                return trim_front(music, slot, left, &mut self.ids);
+                return fit_duration(music, slot, left, &mut self.ids);
             }
             span = span.checked_sub(length)?;
             end += 1;
@@ -96,15 +96,8 @@ impl Transaction {
         Ok(())
     }
 
-    fn fill_gap(&mut self, slot: &Slot, mut amount: Fraction) -> Result<()> {
-        let mut fill = Vec::new();
-        // 变拍后的空小节可能长于两个全音符。
-        while amount > Fraction::new(2, 1)? {
-            fill.push(Duration { unit: 1, dots: 0 });
-            amount = amount.checked_sub(Fraction::ONE)?;
-        }
-        let (parts, remainder) = super::rests::split(amount)?;
-        fill.extend(parts);
+    fn fill_gap(&mut self, slot: &Slot, amount: Fraction) -> Result<()> {
+        let (fill, remainder) = split_span(amount)?;
         if remainder != Fraction::ZERO {
             self.warnings
                 .push(format!("余量 {remainder} 无法写成标准休止符，已保留缺拍"));
@@ -138,12 +131,30 @@ fn set_duration(node: &mut Node, duration: Duration) {
     }
 }
 
-fn trim_front(music: &mut Music, slot: &Slot, remaining: Fraction, ids: &mut Ids) -> Result<()> {
+// 变拍后的空小节可能长于两个全音符。
+fn split_span(mut amount: Fraction) -> Result<(Vec<Duration>, Fraction)> {
+    let mut parts = Vec::new();
+    while amount > Fraction::new(2, 1)? {
+        parts.push(Duration { unit: 1, dots: 0 });
+        amount = amount.checked_sub(Fraction::ONE)?;
+    }
+    let (tail, remainder) = super::rests::split(amount)?;
+    parts.extend(tail);
+    Ok((parts, remainder))
+}
+
+/// 按实际时长写音，单个音符无法精确表示时拆分并连接。
+pub(crate) fn fit_duration(
+    music: &mut Music,
+    slot: &Slot,
+    amount: Fraction,
+    ids: &mut Ids,
+) -> Result<()> {
     let seq = slot.sequence(music);
     let i = slot.index;
-    let (parts, remainder) = super::rests::split(remaining)?;
+    let (parts, remainder) = split_span(amount)?;
     if remainder != Fraction::ZERO {
-        return Err("覆盖后的剩余时值无法用现有音符精确表示".into());
+        return Err("目标时值无法用现有音符精确表示".into());
     }
     let (&first, rest) = parts.split_first().ok_or("音符剩余时值为空")?;
     set_duration(&mut seq[i], first);

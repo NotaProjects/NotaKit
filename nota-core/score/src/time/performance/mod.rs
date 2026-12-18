@@ -36,6 +36,8 @@ pub struct Bar {
     pub start: f64,
     pub end: f64,
     pub meter: Option<[u32; 2]>,
+    /// 各拍组占用的四分音符数，预备拍需要弱起和不完整小节的完整拍型。
+    pub pulses: Vec<f64>,
     pub fifths: i8,
     pub minor: bool,
 }
@@ -205,24 +207,17 @@ pub fn build(score: &NotaScore) -> Result<Timeline> {
         }
         let sec = |beat| seconds(&out.tempos, beat);
         let meter = match data.meter {
-            Meter::Fixed { groups, unit } => {
-                Some([Meter::numerator(groups)?, u32::from(*unit)])
-            }
+            Meter::Fixed { groups, unit } => Some([Meter::numerator(groups)?, u32::from(*unit)]),
             _ => None,
         };
-        out.bars.push(Bar {
-            measure,
-            bar: i + 1,
-            occurrence,
-            beat: base,
-            start: sec(base),
-            end: sec(end),
-            meter,
-            fifths: fifths(data.key)?,
-            minor: data.key.ends_with('m'),
-        });
+        let pulses: Vec<_> = data
+            .meter
+            .beats()?
+            .iter()
+            .map(|b| b.as_f64() * 4.)
+            .collect();
         let mut click = -data.pickup;
-        for beat in data.meter.beats()? {
+        for &pulse in &pulses {
             if click >= len - 1e-9 {
                 break;
             }
@@ -232,8 +227,20 @@ pub fn build(score: &NotaScore) -> Result<Timeline> {
                     down: click.abs() < 1e-9 && data.pickup == 0.,
                 });
             }
-            click += beat.as_f64() * 4.;
+            click += pulse;
         }
+        out.bars.push(Bar {
+            measure,
+            bar: i + 1,
+            occurrence,
+            beat: base,
+            start: sec(base),
+            end: sec(end),
+            meter,
+            pulses,
+            fifths: fifths(data.key)?,
+            minor: data.key.ends_with('m'),
+        });
         if len > 0. {
             out.anchors.push(Position {
                 bar: i + 1,

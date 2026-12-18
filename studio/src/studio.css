@@ -43,7 +43,7 @@ body { margin: 0 }
 .workspace :is(.top,.status,.toolbar,.tabs) { background: var(--surface); flex: none; padding: 0 12px; gap: 3px; border-bottom: 1px solid var(--border) }
 .workspace .top { height: 42px; gap: 14px }
 .wordmark { font-weight: 680; font-size: 18px; letter-spacing: -.65px; text-decoration: none; color: inherit; white-space: nowrap }
-.top button.wordmark { padding:0; gap:4px; flex:none }
+.top .wordmark { display: inline-flex; align-items: center; flex: none; height: 30px; padding: 0; border: 0; gap: 4px }
 .top button.wordmark:hover { background:none; color:var(--accent) }
 .wordmark span, .status b { color: var(--accent) }
 .top .title { margin: auto; min-width: 0; max-width: 34%; display: flex; align-items: center; gap: 7px; white-space: nowrap }
@@ -57,7 +57,7 @@ body { margin: 0 }
 .toolbar .lengths { gap: 1px }
 .toolbar button:has(svg:not(.lucide)) { padding: 0; width: 34px }
 .toolbar button > svg:not(.lucide) { width: 34px; flex: none; height: 34px }
-.toolbar button > svg.chord-icon { width: 19px }
+.toolbar button > svg.chord-icon { width: 32px; height: 38px }
 .workspace main { display: flex; min-height: 0; flex: 1 }
 .workspace aside { display: flex; flex-direction: column; flex: none; min-height: 0; background: var(--surface) }
 .workspace .divider { width: 1px; background: var(--border); flex: none; cursor: col-resize; position: relative; z-index: 1; touch-action: none }
@@ -146,7 +146,8 @@ body { margin: 0 }
 .dock > button { float: right }
 .dock > div { margin-right: 40px }
 .order { flex-wrap: wrap; gap: 6px; padding: 2px 0 }
-.menu-list { width: 222px; padding: 4px; position: fixed; inset: auto; margin: 0; z-index: 10; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 5px 18px #0006; max-height: 90vh }
+.menu-list { width: 222px; padding: 4px }
+.menu-list, .volumes { position: fixed; inset: auto; margin: 0; z-index: 10; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 5px; box-shadow: 0 5px 18px #0006; max-height: 90vh }
 .menu-list button { display: flex; justify-content: space-between; width: 100%; padding: 0 11px; height: 32px }
 .menu-list .divided:not(:first-child) { border-top:1px solid var(--border); border-radius:0; margin-top:3px }
 .menu-list button { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -166,7 +167,18 @@ body { margin: 0 }
 /* 确认期间保留原表单和焦点，避免叠出两层窗口。 */
 .modal.obscured, .modal.obscured::backdrop { opacity: 0 }
 .workspace > .modal:not(:modal) { margin:0; inset:46px auto auto 12px; z-index:9; max-height:calc(100dvh - 60px) }
-.workspace > .modal.exporting { left:auto; right:10px; width:min(382px,95vw) }
+.workspace > .modal.exporting {
+  left:auto; right:16px; top:min(104px, 14dvh); width:min(382px,calc(100vw - 32px));
+  max-height:calc(100dvh - min(104px, 14dvh) - 12px);
+}
+.workspace .exporting > h2 { position:sticky; top:0; z-index:1; background:var(--surface); padding:5px 8px }
+.workspace .panel-handle {
+  flex:1; min-height:34px; height:auto; justify-content:flex-start; padding:5px 6px; gap:5px;
+  cursor:grab; user-select:none; touch-action:none; white-space:normal; text-align:left;
+}
+.workspace .panel-handle svg { color:var(--muted) }
+.workspace .panel-handle:active { cursor:grabbing }
+.workspace .panel-handle:hover { background:var(--control) }
 .inspector .object-settings .nk-mark-grid { display:none }
 .inspector .object-settings .nk-switch { width:100% }
 .inspector .object-settings .nk-switch-inner { padding-inline:14px }

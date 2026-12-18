@@ -213,6 +213,9 @@ pub enum Command {
     DeleteEvents {
         events: Vec<EventId>,
     },
+    ReplaceWithRests {
+        events: Vec<EventId>,
+    },
     Grace {
         event: EventId,
         after: bool,

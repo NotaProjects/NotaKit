@@ -104,3 +104,53 @@ test('首次写入乐谱才提醒安装，忽略后重新打开和保存也不�
     }
   }
 })
+
+test('启动时先切换到完整的新版，保留旧窗口的修改，下载失败仍可开谱', async ({ page, context }) => {
+  // 在独立的源上模拟连续部署，让浏览器实际更新 Service Worker 和离线资源。
+  const { preview } = await import('vite')
+  const html = await readFile('dist/studio/index.html', 'utf8')
+  const worker = await readFile('dist/studio/sw.js', 'utf8')
+  let version = 'first'
+  const server = await preview({
+    configFile: false, preview: { host: '127.0.0.1', port: 0 },
+    plugins: [{
+      name: 'studio-update',
+      configurePreviewServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const script = req.url === '/studio/sw.js'
+          if (!script && req.url !== '/studio/' && req.url !== '/studio/index.html') return next()
+          res.setHeader('Cache-Control', 'no-store')
+          res.setHeader('Content-Type', script ? 'text/javascript' : 'text/html; charset=utf-8')
+          if (script) return res.end(worker.replace("const revision = '", "const revision = '" + version))
+          if (version === 'broken') return res.writeHead(503).end()
+          res.end(html.replace('<html ', '<html data-release="' + version + '" '))
+        })
+      },
+    }],
+  })
+  try {
+    const studio = new URL('studio/', server.resolvedUrls!.local[0]).href
+    await page.goto(studio)
+    await page.getByRole('button', { name: '五线谱', exact: true }).click()
+    await page.keyboard.press('c')
+    const notes = page.locator('rect[data-layer=staff]')
+    await expect(notes).toHaveCount(1)
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
+
+    version = 'second'
+    const fresh = await context.newPage()
+    await fresh.goto(studio, { waitUntil: 'commit' })
+    const welcome = fresh.getByRole('main', { name: '欢迎页' })
+    await expect(welcome).toBeVisible()
+    expect(await fresh.locator('html').getAttribute('data-release')).toBe('second')
+    await expect(page.getByRole('img', { name: '未保存' })).toBeVisible()
+    await expect(notes).toHaveCount(1)
+
+    version = 'broken'
+    await fresh.reload({ waitUntil: 'commit' })
+    await expect(welcome).toBeVisible()
+    await expect(fresh.locator('html')).toHaveAttribute('data-release', 'second')
+  } finally {
+    await server.close()
+  }
+})
