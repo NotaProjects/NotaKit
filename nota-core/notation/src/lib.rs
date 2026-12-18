@@ -14,12 +14,43 @@ pub struct WrittenPitch {
 
 #[derive(Default)]
 pub struct Notation<'a> {
+    pub numbers: Vec<BarNumber>,
     pub index: Index<'a>,
     pub notes: BTreeMap<NoteId, WrittenPitch>,
     pub staves: BTreeMap<EventId, StaffId>,
     pub beams: BTreeMap<EventId, u32>,
     pub empty: BTreeMap<(MeasureId, VoiceId), u32>,
     pub rests: BTreeMap<MeasureId, usize>,
+}
+
+/// 自动编号仅用于排版，不占用原谱记号或事件 ID。
+#[derive(Clone, Debug, Default)]
+pub struct BarNumber {
+    pub text: String,
+    pub always: bool,
+}
+pub fn bar_numbers(music: &Music, mode: BarNumbers) -> Vec<BarNumber> {
+    let mut next = 1u64;
+    music.measures.iter().enumerate().map(|(i, bar)| {
+        let explicit = bar.number.as_deref();
+        if let Some(n) = explicit.and_then(|s| s.parse::<u32>().ok()) {
+            next = u64::from(n);
+        }
+        let number = next;
+        if !bar.pickup { next += 1; }
+        let show = match mode {
+            BarNumbers::Off => false,
+            BarNumbers::System => i > 0 && !bar.pickup,
+            BarNumbers::Every(step) => !bar.pickup && number.saturating_sub(1) % u64::from(step.get()) == 0,
+        };
+        if mode == BarNumbers::Off || (!show && explicit.is_none()) {
+            return BarNumber::default();
+        }
+        BarNumber {
+            text: explicit.map(str::to_owned).unwrap_or_else(||number.to_string()),
+            always: explicit.is_some() || mode != BarNumbers::System,
+        }
+    }).collect()
 }
 
 pub fn stacked(event: &Event) -> Vec<&Note> {
@@ -43,7 +74,7 @@ pub fn derive<'a>(score: &'a NotaScore, timing: &Timing) -> Result<Notation<'a>>
     let music = score.music()?;
     let index = music.index()?;
     let voices: BTreeMap<_, _> = music.voices().map(|v| (v.id, v.staff)).collect();
-    let mut out = Notation::default();
+    let mut out = Notation { numbers: bar_numbers(music, score.print.bar_numbers), ..Default::default() };
     for (&id, loc) in &index.events {
         let staff = loc
             .event

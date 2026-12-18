@@ -76,6 +76,12 @@ pub struct GridPage {
 const GRID_NOTE_SIZE: f64 = 25.0;
 
 /// 音符字体（数字）：家族取尺子、粗细取 `look.noteBold`
+pub fn number_font(style: &JianpuStyle) -> nota_scene::text::Font {
+    let mut f = style.font.text.at(style.size.note * 0.72);
+    f.italic = true;
+    f
+}
+
 pub fn note_font(style: &JianpuStyle, size: f64) -> Font {
     Font { family: style.font.note.family.clone(), size, bold: style.look.note_bold, italic: style.font.note.italic }
 }

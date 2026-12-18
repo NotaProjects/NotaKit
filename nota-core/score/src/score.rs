@@ -40,6 +40,20 @@ pub struct Print {
     pub line_gap: Option<String>,
     #[serde(default, skip_serializing_if = "LineMode::is_phrase")]
     pub lines: LineMode,
+    #[serde(default, skip_serializing_if = "BarNumbers::is_system")]
+    pub bar_numbers: BarNumbers,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BarNumbers {
+    #[default]
+    System,
+    Off,
+    Every(std::num::NonZeroU16),
+}
+impl BarNumbers {
+    fn is_system(&self) -> bool { *self == Self::System }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

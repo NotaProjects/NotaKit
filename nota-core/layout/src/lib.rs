@@ -11,6 +11,7 @@ use nota_scene::Env;
 use nota_score::{Body, Flow, NotaScore, Timing};
 use nota_staff::{pages, read};
 mod decorations;
+mod pickup;
 
 mod annotations;
 mod barlines;
@@ -51,10 +52,38 @@ pub fn layout(
     if let Body::Symbols(list) = &score.body {
         return Ok((vec![symbols::compose(list, env)?], 1.));
     }
+    let notation = nota_notation::derive(score, timing)?;
+    let ordinary = compose(score, timing, &notation, view, width, env)?;
+    let Some((projected, fragments)) = pickup::project(score, timing, &ordinary.0) else {
+        return Ok(ordinary);
+    };
+    let time = nota_score::timing(&projected)?;
+    let mut display = nota_notation::derive(&projected, &time)?;
+    // 延续原谱的变音状态与编号。续行不会生成新的逻辑小节。
+    display.notes.extend(notation.notes);
+    for (i, &source) in fragments.source.iter().enumerate() {
+        display.numbers[i] = if i > 0 && fragments.source[i-1] == source && notation.numbers[source].always {
+            Default::default()
+        } else { notation.numbers[source].clone() };
+    }
+    let (mut pages, scale) = compose(&projected, &time, &display, view, width, env)?;
+    for page in &mut pages {
+        if let Some(root) = &mut page.root { fragments.restore(root); }
+    }
+    Ok((pages, scale))
+}
+
+fn compose(
+    score: &NotaScore,
+    timing: &Timing,
+    notation: &nota_notation::Notation,
+    view: &str,
+    width: f64,
+    env: &Env,
+) -> Result<(Vec<Page>, f64), String> {
     let height = sheet(score)?.map(|s| s.height - s.margins[0] - s.margins[2]);
     let music = score.music()?;
-    let notation = nota_notation::derive(score, timing)?;
-    let extras = Extras::collect(music, &notation)?;
+    let extras = Extras::collect(music, notation)?;
     let gap = score.print.line_gap_mm()?;
     let (roots, dialect, w, h, scale) = match view {
         "original" => {
@@ -94,7 +123,7 @@ pub fn layout(
                     continuous: height.is_none() && !music.boundaries.iter().any(|b| b.flow == Flow::Page),
                 },
             };
-            let result = layout_score(score, timing, &notation, &cfg, env)?;
+            let result = layout_score(score, timing, notation, &cfg, env)?;
             (
                 result.pages,
                 Dialect::Jianpu,
@@ -106,7 +135,7 @@ pub fn layout(
         "staff" | "single" | "mixed" => {
             let mut options = staff_options_of(None);
             options.word_font = SCORE_FONT.into();
-            options.hide_bar_number = !music.measures.iter().any(|bar| bar.number.is_some());
+            options.hide_bar_number = score.print.bar_numbers == nota_score::BarNumbers::Off;
             options.hidden = score.print.hide.clone();
             if view == "single" {
                 options.single_line = true;
@@ -140,7 +169,7 @@ pub fn layout(
             let mut score = read::layout_score(
                 score,
                 timing,
-                &notation,
+                notation,
                 options,
                 meta,
                 env.mc,

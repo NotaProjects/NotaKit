@@ -60,7 +60,7 @@ onUnmounted(() => window.removeEventListener('scroll', track))
       <div class="links">
         <a v-for="[label, path] in [['Vue 接入', 'vue'], ['NotaCore', 'core'], ['播放与试听', 'audio'], ['格式转换', 'formats'], ['谱码语法', 'music-syntax'], ['数据模型', 'score-model'], ['能力与限制', 'capabilities']]" :key="path" :href="docs + path + '.md'">{{ label }} <ArrowUpRight /></a>
       </div>
-      <p class="small">组件默认静音。接入 <code>@notakit/audio</code> 后可播放乐谱、循环选段、试听录入的音符。<br /><code>@notakit/formats</code> 支持 MusicXML / MXL、ABC、番茄简谱和 JP-Word 的基础读写，也可导出 MIDI。</p>
+      <p class="small"><code>@notakit/formats</code> 支持 MusicXML / MXL、ABC、番茄简谱和 JP-Word 的基础读写，也可导出 MIDI。</p>
     </section>
   </main>
   <footer class="wrap">

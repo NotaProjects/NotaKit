@@ -450,6 +450,7 @@ C4 D4 _/4 F4 | _ | G4 G4 G4/2 |]
 | 隐藏谱号、调号、拍号和小节线 | `[nota key=G,time=3/4,hide=(clef,key,time,barlines)] G4 A4 B4 \| C5/2.`。可以只选其中几项，隐藏不改变乐谱数据 |
 | 节拍改错 | `[nota time=3/4] C4 D4 E4 F4 \| G4/2.`。第一小节故意多一拍，不能把 F4 移到下一小节 |
 | 变音记号改错 | `[nota key=G] F#4 G4 !accidental("#") F#4` 强制在最后一个音前再印一次升号。写错音高时直接写题面要求的音，例如 `Fb4` |
+| 小节编号 | 默认 `barNumbers=system` 在行首编号。用 `barNumbers=1` 每小节标注，`barNumbers=4` 每隔四小节标注，`barNumbers=off` 隐藏编号 |
 | 分行方式 | 默认按乐句排版。用 `[nota lines=auto]` 按宽度自动排版，或用 `[nota lines=4]` 指定每行 4 小节。放不下时提前换行，详见[分行与印刷](layout.md#分行与印刷) |
 | A4 纵向 | `[nota paper=A4,time=4/4] C4 D4 E4 F4 \| !pageBreak G4/1`。默认连续排版。A4 按整组谱表自动分页，保留手动换行和换页。纸张模式优先于 `width`，切回连续后恢复原宽度 |
 | 手写用空白五线谱 | `[nota view=staff,width=90mm,lineGap=2mm]`。只有谱首、正文为空时只画谱线，按指定线距和宽度打印 |
@@ -489,7 +490,7 @@ C4 D4 _/4 F4 | _ | G4 G4 G4/2 |]
 }
 ```
 
-`!barNumber` 只改变印刷编号。隐藏休止仍计拍，可用 `!hidden R/8` 或 `!hidden !barRest`。连音组的 `bracket=true` 强制显示括号，省略时自动决定，例如 `!tuplet(5,4,unit=16,bracket=true){C4/16 D4/16 E4/16 F4/16 G4/16}`。写回不支持的记号位置会报错，详见[模型与格式的能力范围](score-model.md#8-多格式读写)。
+`!barNumber` 只改变印刷编号。纯数字从该值重新计数，其他文字只覆盖本小节。隐藏休止仍计拍，可用 `!hidden R/8` 或 `!hidden !barRest`。连音组的 `bracket=true` 强制显示括号，省略时自动决定，例如 `!tuplet(5,4,unit=16,bracket=true){C4/16 D4/16 E4/16 F4/16 G4/16}`。写回不支持的记号位置会报错，详见[模型与格式的能力范围](score-model.md#8-多格式读写)。
 
 ### 特殊记号的写回
 

@@ -189,6 +189,13 @@ pub(crate) fn read(r: &mut Reader) -> Parsed<NotaScore> {
                         _ => return Err(invalid()),
                     }
                 }
+                "barNumbers" => {
+                    score.print.bar_numbers = match t.text {
+                        "system" => BarNumbers::System,
+                        "off" => BarNumbers::Off,
+                        n => BarNumbers::Every(n.parse().map_err(|_| invalid())?),
+                    }
+                }
                 "lines" => {
                     score.print.lines = match t.text {
                         "auto" => LineMode::Auto,
@@ -279,6 +286,11 @@ pub(crate) fn write(score: &NotaScore, explicit: bool, body: String) -> Result<S
     }
     if let Some(v) = &score.print.width {
         fields.push(format!("width={v}"));
+    }
+    match score.print.bar_numbers {
+        BarNumbers::System => {}
+        BarNumbers::Off => fields.push("barNumbers=off".into()),
+        BarNumbers::Every(n) => fields.push(format!("barNumbers={n}")),
     }
     match score.print.lines {
         LineMode::Phrase => {}

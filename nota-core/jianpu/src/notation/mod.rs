@@ -6,7 +6,7 @@ mod spans;
 
 use crate::{
     grid::{ArcEnds, NoteOverrides},
-    view::{LDoc, LGroup, LPage, LSong},
+    view::{LDoc, LGroup, LPage, LRow, LSong},
 };
 pub use labels::{Label, LabelAt};
 use nota_notation::{stacked, Notation};
@@ -232,7 +232,12 @@ impl<'a> Reader<'a> {
             let mut voices = vec![];
             for (num, lane) in lanes.iter().copied().enumerate() {
                 let row = Row::new(lane, num);
-                voices.push(Rc::new(row.build(self, first..i, &lanes)?));
+                let mut built = row.build(self, first..i, &lanes)?;
+                if num > 0 && lane.home && lanes[num-1].home && lanes[num-1].staff == lane.staff {
+                    let parent: &Rc<LRow> = &voices[num-1];
+                    built.local = row::local_measures(parent, &built, first..i);
+                }
+                voices.push(Rc::new(built));
             }
             pages.last_mut().unwrap().groups.push(Rc::new(LGroup {
                 index: group,

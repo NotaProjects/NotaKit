@@ -77,8 +77,8 @@ pub(super) fn build(
         let mid = sl.new_measure();
         let row = &mut sl[mid];
         row.ordinal = i;
-        row.number = bar.number.clone().unwrap_or_default();
-        row.show_bar_number = bar.number.is_some();
+        row.number = derived.numbers[i].text.clone();
+        row.show_bar_number = derived.numbers[i].always;
         row.offset = at;
         row.implicit = bar.pickup;
         if count > 1 {

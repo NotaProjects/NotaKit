@@ -46,6 +46,7 @@ export class Writer {
     }
     if (
       score.print.hide.length ||
+      (score.print.bar_numbers && score.print.bar_numbers !== 'system') ||
       (score.print.lines && score.print.lines !== 'phrase') ||
       (score.print.width && r.format!=='abc') ||
       (score.print.line_gap && !['musicxml','mxl'].includes(r.format)) ||

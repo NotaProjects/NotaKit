@@ -98,11 +98,34 @@ fn draw_repeat_dots(score: &StaffLayout, container: &mut Node, sys: SysId, x: f6
 // drawBarline
 
 pub(super) fn draw_barline(score: &StaffLayout, container: &mut Node, sys: SysId, env: &Env) {
-    if score.options.hides("barlines") {
-        return;
-    }
+
     let eng = &score.options;
     let s = &score[sys];
+    // 同组只印一次，简五对照以最上方的简谱带为准。
+    if !eng.hide_bar_number {
+        let Some(k) = s.staves.iter().position(|st| st.staff_visible) else { return };
+        let top = s.staves[k].bands.first().map_or(0., |b| b.top);
+        let mut lane = crate::model::MarkLane::new(score.sys_staff_skyline(sys, k, false).above, 14. - top);
+        for &e in &score[s.staves[k].part()].endings {
+            if score.sys_overlap(sys, &score[e].span) {
+                let ep = ending_place(score, e, sys, score.mixed);
+                lane.reserve(ep.left, ep.right, 50. - ep.y_pos.unwrap_or_default());
+            }
+        }
+        let mut font = Font::new(eng.word_font.as_str(), 14.);
+        font.italic = true;
+        for &mid in &s.measures {
+            let m = &score[mid];
+            if m.show_bar_number && !m.number.is_empty() {
+                let x = score.measure_xpos(mid);
+                let y = s.ypos(k) - lane.edge(x, x + font.measure_text(env.mc, &m.number)) - 6.;
+                let mut item = text_item(&m.number, font.clone(), BLACK, x, y, false, env);
+                item.add_class("bar-number");
+                container.push(item);
+            }
+        }
+    }
+    if eng.hides("barlines") { return; }
     let mut styles: Vec<Option<BarGlyph>> = Vec::new();
     let mut xpos: Vec<f64> = Vec::new();
 
@@ -113,18 +136,6 @@ pub(super) fn draw_barline(score: &StaffLayout, container: &mut Node, sys: SysId
     for idx in 0..s.measures.len() {
         let mid = s.measures[idx];
         let m = &score[mid];
-        // 小节号（render.cpp:1706-1712）
-        if m.show_bar_number && !eng.hide_bar_number {
-            container.push(text_item(
-                &m.number,
-                Font::new(eng.word_font.as_str(), 20.0),
-                BLACK,
-                score.measure_xpos(mid),
-                -25.0,
-                false,
-                env,
-            ));
-        }
         let mut dx = 0.0;
         if idx + 1 < s.measures.len() {
             dx = -score[s.measures[idx + 1]].sib_key_offset;

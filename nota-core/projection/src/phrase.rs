@@ -143,6 +143,11 @@ fn analyze(m: &Music, index: &Index, time: &Timing) -> Vec<Edge> {
         }
     }
     let mut melody = Vec::with_capacity(n);
+    let pickup = m
+        .measures
+        .first()
+        .filter(|b| b.pickup)
+        .and_then(|b| b.voices.keys().filter_map(|&v| time.total(b.id, v)).max());
     let mut origin = 0;
     for (i, measure) in m.measures.iter().enumerate() {
         let boundary = &m.boundaries[i];
@@ -180,6 +185,21 @@ fn analyze(m: &Music, index: &Index, time: &Timing) -> Vec<Edge> {
                     .max_by_key(|p| (p.octave, "CDEFGAB".find(p.step), p.alter))
                 {
                     pitches.push((p.step, p.alter, p.octave));
+                }
+            }
+            if let Some(span) = pickup {
+                if let Some(cut) = time
+                    .capacity(measure.id)
+                    .and_then(|cap| cap.checked_sub(span).ok())
+                {
+                    if events.windows(2).any(|pair| {
+                        let (a, b) = (&time.events[&pair[0].id], &time.events[&pair[1].id]);
+                        b.start == Some(cut)
+                            && pair[1].can_anchor_slur()
+                            && (a.length > b.length || pair[0].kind == EventKind::Rest)
+                    }) {
+                        edges[i + 1].strength = 1.;
+                    }
                 }
             }
             let last = events.last().unwrap();

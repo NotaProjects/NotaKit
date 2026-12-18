@@ -13,7 +13,7 @@ export interface PageOptions {
 
 export interface NotaScore {
   view: 'Staff' | 'Jianpu' | 'Mixed' | 'Single'
-  print: PageOptions & { fonts?: PrintFonts; hide: string[]; width?: string | null; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string | null }
+  print: PageOptions & { fonts?: PrintFonts; hide: string[]; width?: string | null; bar_numbers?: 'system' | 'off' | { every: number }; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string | null }
   title?: string | null
   subtitle?: string | null
   composer?: string | null

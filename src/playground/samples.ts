@@ -83,7 +83,7 @@ export const sampleGroups = {
     'A4 钢琴谱 · 晨光': '[nota paper=A4,time=4/4,title="晨光"]' + piano,
     'A4 莫扎特 · 小星星变奏曲 K.265': mozart,
     'A4 多页乐谱 · 小星星变奏练习': '[nota paper=A4,view=mixed,time=4/4,title="小星星变奏练习"]\n' + variations + ' |]',
-    'A4 空白五线谱': '[nota paper=A4,lineGap=2mm,hide=(clef,barlines)] ' + Array(14).fill('_').join(' | !lineBreak '),
+    'A4 空白五线谱': '[nota paper=A4,lineGap=2mm,hide=(clef,barlines),barNumbers=off] ' + Array(14).fill('_').join(' | !lineBreak '),
   },
 }
 

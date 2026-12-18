@@ -132,7 +132,7 @@ pub fn paint_barline(
 }
 
 /// 整行统一决定上沿。旋律中的零星和弦只影响避让，不拉长相邻小节线。
-pub(super) fn paint_row(c: &Ctx, root: &mut Node, items: &[PlacedItem], y: f64, span: f64) {
+pub(super) fn paint_row(c: &Ctx, root: &mut Node, items: &[PlacedItem], y: f64, span: impl Fn(usize) -> f64) {
     use crate::place::vertical::digits_top;
     use nota_projection::view::ast::Sound;
     let (mut chords, mut pitched) = (0, 0);
@@ -165,7 +165,7 @@ pub(super) fn paint_row(c: &Ctx, root: &mut Node, items: &[PlacedItem], y: f64, 
                 it,
                 items_key(items),
                 at,
-                span,
+                span(it.slot.measure),
                 extra,
             );
         }

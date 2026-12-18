@@ -114,6 +114,13 @@ pub fn paint_page(c: &mut Ctx, page: &PlacedPage, page_index: usize) -> Node {
         let mut sys = Node::group();
         sys.add_class("system");
         sys.id = Some(ident(IdentityKind::System));
+        if let Some(row) = group.group.voices.first() {
+            if let (Some(first), Some(last)) = (row.slots.first(), row.slots.last()) {
+                let data = sys.data.get_or_insert_with(Default::default);
+                data.insert("firstBar".into(), (first.measure+1).into());
+                data.insert("lastBar".into(), (last.measure+1).into());
+            }
+        }
         let texts = &group.group.texts;
         if !texts.is_empty() {
             let f = crate::grid::expression_font(&m.style);
@@ -139,11 +146,14 @@ pub fn paint_page(c: &mut Ctx, page: &PlacedPage, page_index: usize) -> Node {
         }
         for block in group.voices.chunk_by(|a,b| a.voice.bar_group==b.voice.bar_group) {
             let first=&block[0];
-            let last=&block[block.len()-1];
-            if block.len()>1 {
+            let last = block.iter().rfind(|v| v.voice.local.is_empty()).unwrap_or(first);
+            if first.y != last.y {
                 paint_brace(c, &mut sys, brace_at, first.y, last.y, first.voice.brace);
             }
-            super::barline::paint_row(c,&mut sys,&first.items,first.y,last.y-first.y);
+            super::barline::paint_row(c, &mut sys, &first.items, first.y, |measure| {
+                block.iter().rfind(|v| v.voice.local.is_empty() || v.voice.local.contains(&measure))
+                    .map_or(0., |v| v.y - first.y)
+            });
         }
         root.push(sys);
     }

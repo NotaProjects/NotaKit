@@ -24,7 +24,7 @@ export interface PageOptions {
 /** NotaScore 的序列化结构。音乐内部的标识、时值和引用由 Rust 统一校验。 */
 export interface NotaScore extends ScoreHeader {
   view: 'Staff' | 'Jianpu' | 'Mixed' | 'Single'
-  print: PageOptions & { fonts?: PrintFonts; hide: string[]; width?: string | null; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string | null }
+  print: PageOptions & { fonts?: PrintFonts; hide: string[]; width?: string | null; bar_numbers?: 'system' | 'off' | { every: number }; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string | null }
   body: { Music: import('./music.js').Music } | { Symbols: { id: number; args: string[] }[] }
 }
 

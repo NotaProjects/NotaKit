@@ -98,9 +98,9 @@ impl Row {
     pub(super) fn marks(&mut self, r: &Reader, range: Range<usize>, lanes: &[Lane]) -> Result<()> {
         if self.line.voice == 1. {
             for i in range.clone() {
-                let bar = &r.music.measures[i];
-                if let Some(number) = &bar.number {
-                    self.point(i, LabelAt::Start, bar.id.0, "text", std::slice::from_ref(number));
+                let number = &r.notation.numbers[i];
+                if !number.text.is_empty() && (number.always || i == range.start) {
+                    self.point(i, LabelAt::Start, r.music.measures[i].id.0, "barNumber", std::slice::from_ref(&number.text));
                 }
             }
         }

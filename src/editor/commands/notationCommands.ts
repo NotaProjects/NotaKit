@@ -11,7 +11,7 @@ import type { Signature, ToolPage } from '../controls/toolbar/toolPage'
 import { insert } from '../symbols/input'
 
 export type ScoreTarget = Pick<ToolPage, 'bar' | 'at' | 'staff' | 'before' | 'mark'>
-export type PrintOptions = PageOptions & { fonts?: PrintFonts; hide?: readonly string[]; width?: string; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string }
+export type PrintOptions = PageOptions & { fonts?: PrintFonts; hide?: readonly string[]; width?: string; bar_numbers?: 'system' | 'off' | { every: number }; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string }
 const breakKinds = { Auto: 'auto', Line: 'line', Page: 'page' } as const
 export type MeasureBreak = typeof breakKinds[keyof typeof breakKinds]
 const batch = new Set(['accent', 'marcato', 'staccato', 'staccatissimo', 'tenuto', 'fermata',

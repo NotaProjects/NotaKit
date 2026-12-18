@@ -227,6 +227,7 @@ pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_botto
                         next.map(voice_headroom),
                     )
                 };
+                let local_next = pre.get(vi + 1).is_some_and(|next| !next.pv.voice.local.is_empty());
                 let p = &mut pre[vi];
                 p.pv.y = y;
                 p.pv.lyric_y = (0..lyric_count).map(|li| y + p.lyric_y0 + p.split_drop + li as f64 * m.style.vertical.lyric_stack).collect();
@@ -246,13 +247,19 @@ pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_botto
                         after = max(after, m.style.vertical.voice_gap + split_rise(m));
                     }
                 }
-                y += consumed + after;
+                // 保留两层实际墨迹之间的净空，增时线、减时线仍走各自的拍位。
+                if local_next {
+                    let clear = p.ink_bottom + next_headroom.unwrap_or_default() + m.ink.note_height * 0.28;
+                    y += clear.max(m.ink.note_height * 1.28);
+                } else {
+                    y += consumed + after;
+                }
             }
 
             let ink_bottoms: Vec<f64> = pre.iter().map(|p| p.ink_bottom).collect();
             let mut voices: Vec<PlacedVoice> = pre.into_iter().map(|p| p.pv).collect();
             let brace_top = voices.first().map_or(f64::NAN, |v| v.y);
-            let brace_bottom = voices.last().map_or(f64::NAN, |v| v.y);
+            let brace_bottom = voices.iter().rev().find(|v| v.voice.local.is_empty()).map_or(f64::NAN, |v| v.y);
             let sbf = brace_start_x(&voices);
             if let Some(x) = sbf {
                 hide_empty_barlines(&mut voices, x);

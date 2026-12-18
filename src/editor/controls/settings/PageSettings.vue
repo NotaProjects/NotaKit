@@ -7,6 +7,19 @@ const names = { clef: '谱号', key: '调号', time: '拍号', barlines: '小节
 const dimensions = { width: '宽度', line_gap: '线距' }
 type Field = keyof typeof dimensions
 const print = computed(() => props.editor.state.print)
+const interval = computed(() => {
+  const n = print.value.bar_numbers
+  return typeof n === 'object' ? n.every : undefined
+})
+function setNumbers(event: Event) {
+  const mode = (event.target as HTMLSelectElement).value
+  props.editor.setPrint({ bar_numbers: mode === 'off' || mode === 'system' ? mode : { every: mode === 'all' ? 1 : 4 } })
+}
+function setIntervalCount(event: Event) {
+  const el = event.target as HTMLInputElement
+  if (el.validity.valid && el.valueAsNumber !== interval.value) props.editor.setPrint({ bar_numbers: { every: el.valueAsNumber } })
+  else el.value = String(interval.value)
+}
 const count = ref(4)
 watch(() => print.value.lines, lines => {
   if (typeof lines === 'object') count.value = lines.fixed
@@ -69,6 +82,20 @@ onBeforeUnmount(() => clearTimeout(timer))
       <label v-if="typeof print.lines === 'object'">每行
         <input type="number" required min="1" max="65535" :value="count" aria-label="每行小节数"
           @change="setCount" @keydown.enter.prevent="setCount" />小节
+      </label>
+    </div>
+    <div class="dimensions">
+      <label>小节编号
+        <select :value="interval ? (interval === 1 ? 'all' : 'every') : print.bar_numbers ?? 'system'" @change="setNumbers">
+          <option value="system">每行开头</option>
+          <option value="all">每个小节</option>
+          <option value="every">指定间隔</option>
+          <option value="off">不显示</option>
+        </select>
+      </label>
+      <label v-if="interval && interval > 1">每
+        <input type="number" min="2" max="65535" required aria-label="编号间隔" :value="interval"
+          @change="setIntervalCount" @keydown.enter.prevent="setIntervalCount" />小节
       </label>
     </div>
     <div class="hidden-fields">

@@ -70,6 +70,7 @@ pub fn paint_band(c: &Ctx, g: &mut Node, key: ItemsKey, at: usize, kinds: Option
             n
         } else {
             let face = match t.kind {
+                TextKind::BarNumber => crate::grid::number_font(&m.style),
                 TextKind::KeyLabel => crate::grid::key_font(&m.style, t.size),
                 TextKind::Direction if m.style.font.expression.is_some() => crate::grid::expression_font(&m.style).with_size(t.size),
                 _ => font(family, t.size, t.bold),

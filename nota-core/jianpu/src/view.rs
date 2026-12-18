@@ -53,6 +53,8 @@ pub struct LRow {
     pub line: ScoreLine,
     pub slots: Vec<Slot>,
     pub labels: Vec<Label>,
+    /// 同谱表内声部只在局部出现时，记录它实际占用的小节。
+    pub local: std::collections::BTreeSet<usize>,
     pub bar_group: u32,
     pub brace: bool,
     /// 与 `line.elements` 平行：元素 id（可为补拍位的负临时号）
@@ -116,6 +118,7 @@ impl LRow {
             line,
             slots,
             labels,
+            local: Default::default(),
             bar_group,
             brace,
             ids,

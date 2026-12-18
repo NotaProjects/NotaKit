@@ -112,7 +112,10 @@ pub fn place_labels(
         };
         let (pen, min_y, max_y) = (run.width, run.top, run.bottom);
         // 题号靠左贴作答区起点，音符的其他文字仍对准音头中心。
-        let left = if label.name == "label" {
+        let left = if label.name == "barNumber" {
+            items.iter().take_while(|it| it.x < at).filter(|it| matches!(it.element, MusicElement::Barline(_)))
+                .last().map_or(0., |it| it.x + pad)
+        } else if label.name == "label" {
             at + pad
         } else {
             at - pen / 2.
@@ -136,7 +139,9 @@ pub fn place_labels(
             }
         }
         let right = x + pen;
-        let mut y = if label.below {
+        let mut y = if label.name == "barNumber" {
+            band.top_in(x - pad, right + pad, -nh * 1.05) - pad - max_y
+        } else if label.below {
             bottom + pad - min_y
         } else {
             band.top_in(x - pad, right + pad, -nh * 0.5) - pad - max_y

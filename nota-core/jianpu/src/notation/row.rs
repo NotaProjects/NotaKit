@@ -7,6 +7,29 @@ use nota_projection::view::ast::{
 use nota_score::*;
 use std::ops::Range;
 
+/// 局部叠置只改变声部间距与括号范围。占位、跨行连线和歌词需要完整的编辑行。
+pub(super) fn local_measures(parent: &LRow, row: &LRow, range: Range<usize>) -> std::collections::BTreeSet<usize> {
+    use std::collections::BTreeSet;
+    if !parent.local.is_empty() || !parent.line.lyrics.is_empty() || !row.line.lyrics.is_empty()
+        || !row.line.marks.is_empty() || !row.labels.is_empty() || range.len() < 2 {
+        return BTreeSet::new();
+    }
+    let pitched = |r: &LRow| r.line.elements.iter().zip(&r.slots)
+        .filter_map(|(el,s)| matches!(el, El::Note(n) if !n.hidden && n.sound == nota_projection::view::ast::Sound::Note)
+            .then_some(s.measure)).collect::<BTreeSet<_>>();
+    let active = pitched(row);
+    if active.is_empty() || active.len() > 2 || active.len() * 2 > range.len()
+        || !active.is_subset(&pitched(parent)) {
+        return BTreeSet::new();
+    }
+    for ((el, slot), id) in row.line.elements.iter().zip(&row.slots).zip(&row.ids) {
+        if !matches!(el, El::Barline(_)) && !matches!(el, El::Note(n) if n.hidden && n.placeholder == Some(true)) && id.is_some() && !active.contains(&slot.measure) {
+            return BTreeSet::new();
+        }
+    }
+    active
+}
+
 pub(super) struct Row {
     pub line: ScoreLine,
     pub slots: Vec<Slot>,

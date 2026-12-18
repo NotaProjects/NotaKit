@@ -38,7 +38,7 @@ fn parts(label: &Label, m: &JianpuGrid, ink: &Ink) -> Vec<(String, Face, f64)> {
         return vec![(glyph(name), Face::Music, m.style.size.note * 0.95)];
     }
     let words = match name {
-        "text" | "roman" | "function" | "label" | "chord" => label.args.first().cloned(),
+        "barNumber" | "text" | "roman" | "function" | "label" | "chord" => label.args.first().cloned(),
         _ => symbols::words(name).map(str::to_string),
     };
     words.into_iter().map(|s| (s, Face::Text, text)).collect()
@@ -55,7 +55,9 @@ pub(super) fn runs<'a>(row: &'a [Label], m: &JianpuGrid, ink: &Ink, width: f64) 
             bottom: 0.,
         };
         for (text, face, size) in parts(label, m, ink) {
-            let rect = if face == Face::Music {
+            let rect = if label.name == "barNumber" {
+                crate::grid::number_font(&m.style).char_bound(ink.env.mc, &text)
+            } else if face == Face::Music {
                 ink.smufl(&text, size)
             } else {
                 ink.text(&text, InkTextRole::Term).ink
@@ -65,8 +67,8 @@ pub(super) fn runs<'a>(row: &'a [Label], m: &JianpuGrid, ink: &Ink, width: f64) 
             run.top = run.top.min(rect.top);
             run.bottom = run.bottom.max(rect.bottom);
             run.texts.push(PlacedText {
-                mark_id: Some(label.id),
-                kind: TextKind::Direction,
+                mark_id: (label.name != "barNumber").then_some(label.id),
+                kind: if label.name == "barNumber" {TextKind::BarNumber} else {TextKind::Direction},
                 at: usize::MAX,
                 text,
                 face,
