@@ -1,6 +1,8 @@
 //! 根据谱面的字形和文字轮廓叠放上方记号，分配页眉页脚与谱行。
 #![allow(clippy::needless_range_loop, clippy::too_many_arguments)]
 
+mod reflow;
+pub use reflow::PagePlan;
 mod upper;
 use upper::{place_above_staff,stack_marks,HARMONY_STAFF_GAP};
 mod marks;
@@ -50,10 +52,19 @@ struct LayoutFrame {
     new_page: bool,
 }
 
-fn get_frames(score: &StaffLayout) -> Vec<FrameItem> {
+fn get_frames(score: &StaffLayout, plan: &PagePlan) -> Vec<FrameItem> {
     (0..score.systems.len())
         .map(|i| {
             let system = SysId(i);
+            if let Some(page) = plan.updated {
+                let old = &plan.frames[i];
+                if old.page != page {
+                    return FrameItem {
+                        group: Node::group(), system, top_y: old.top, height: old.height,
+                        music_y_offset: 0., credits: Vec::new(),
+                    };
+                }
+            }
             let group = draw_system(score, system);
             // 保留谱表净空，再纳入跨小节的房号线、文字等实际伸出谱组的部分。
             let [mut top_y, mut bottom_y] = score.sys_get_y_bound(system);
@@ -164,10 +175,20 @@ pub struct Placed {
 
 /// 一份已读入的 `StaffLayout` 排成页（`mixed` = 混排叠简谱层）。长图会改写 `score.defaults.page_height`。
 /// 回各页根节点与各系统落在哪页、页内 top
-pub fn layout_staff_pages(score: &mut StaffLayout, mixed: bool) -> (Vec<Node>, Vec<Placed>) {
+pub fn layout_staff_pages(
+    score: &mut StaffLayout, mixed: bool, index: &nota_score::Index, plan: &mut PagePlan,
+) -> (Vec<Node>, Vec<Placed>) {
     place_above_staff(score, mixed);
+    plan.prepare(score, index);
+    let result = paginate(score, plan);
+    plan.save(score);
+    result
+}
 
-    let mut items = get_frames(score);
+fn paginate(score: &mut StaffLayout, plan: &mut PagePlan) -> (Vec<Node>, Vec<Placed>) {
+    let mut items = get_frames(score, plan);
+    // 首行稍后会叠加标题高度，缓存原始行高，避免在复用时累积舍入误差。
+    let first_height = items.first().map_or(0., |item| item.height);
     let footers: Vec<usize> =
         if score.long_image { Vec::new() } else { footer_credits(&score.credits, score.defaults.page_height) };
     if !items.is_empty() {
@@ -239,6 +260,19 @@ pub fn layout_staff_pages(score: &mut StaffLayout, mixed: bool) -> (Vec<Node>, V
             }
         })
         .collect();
+    // 仍为全谱重新装页。谱行挤到下一页或提前回流时，不允许把占位组交给输出层。
+    if plan.updated.is_some() && placed.iter().zip(&plan.frames).any(|(p, f)| p.page != f.page) {
+        plan.updated = None;
+        return paginate(score, plan);
+    }
+    if plan.enabled {
+        plan.frames = items.iter().zip(&placed).map(|(item, pos)| reflow::Frame {
+            first: score.measures[score[pos.sys].first_measure].ordinal,
+            page: pos.page,
+            top: item.top_y,
+            height: if pos.sys.0 == 0 { first_height } else { item.height },
+        }).collect();
+    }
     let pages = draw_frames(score, items, &layout, d.left_margin, d.top_margin, page_height, d.page_width, &footers);
     (pages, placed)
 }

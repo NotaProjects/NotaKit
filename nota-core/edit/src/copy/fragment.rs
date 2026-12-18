@@ -64,11 +64,7 @@ impl Transaction {
             .iter()
             .filter_map(|id| map.events.get(id).copied())
             .collect();
-        let marks: Vec<_> = music
-            .marks
-            .iter()
-            .filter_map(|m| map.mark(&m.kind))
-            .collect();
+        let marks: Vec<_> = map.copied_marks(music)?;
         let before = music.measures.get(b + 1).map(|m| m.id);
         let target = b + usize::from(whole);
         let added = b - a + usize::from(whole);

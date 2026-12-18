@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.lib.json",
+  "compilerOptions": { "outDir": ".generated/editor/types" },
+  "include": ["src/headless/browser.ts"]
+}

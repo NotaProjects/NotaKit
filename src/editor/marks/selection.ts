@@ -9,6 +9,11 @@ export function rangeInfo(editor: NotaEditorInstance, choice: string) {
   const { count } = editor.state.selection
   const name = choice.slice(0, -1)
   if (!count) return { hint: '点选起音', ready: false }
+  const capabilities = editor.state.capabilities
+  const reason = name === 'grace' ? capabilities?.grace : name === 'afterGrace' ? capabilities?.afterGrace
+    : name === 'staff' || name === 'voice' ? capabilities?.split
+    : name === 'tuplet' ? capabilities?.tuplet : name === 'slur' ? capabilities?.link : undefined
+  if (reason) return { hint: reason, ready: false }
   if (!editor.state.selection.contiguous) return { hint: '请连续选择一段音符', ready: false }
   if (count === 1 && multiple.has(name)) return { hint: '点选结束音', ready: false }
   if (count > 1 && !structure.has(name) && !editor.state.sameLane) {

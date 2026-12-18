@@ -31,41 +31,29 @@ fn check_scale(scale: f64) -> Result<(), &'static str> {
     Ok(())
 }
 
+mod sheets;
+pub use sheets::{Paper, Sheets};
+
 /// 保留整张纸的空白，先平移各页，再统一计算命中坐标。
 pub fn render_sheets(
     mut pages: Vec<Page>, scale: f64, env: &Env, paper: &str, width: f64, height: f64, margins: [f64; 4],
 ) -> Result<Fragment, &'static str> {
     check_scale(scale)?;
-    let [top_margin, _, _, left] = margins;
+    let paper = Paper { name: paper, width, height, margins, scale };
     let mut root = Node::group();
     let mut starts = Vec::new();
     let mut required: f64 = 0.;
     for page in &mut pages {
-        let Some(ink) = page_hits_geom(page, env).1 else { continue };
-        let Some(mut node) = page.root.take() else { continue };
-        let top = starts.len() as f64 * height / scale;
-        let extent = (ink.right - ink.left) * scale;
-        if extent > width || (ink.bottom - ink.top) * scale + top_margin > height {
-            return Err("单组谱表超出纸张，请减小线距或调整分行");
-        }
+        let Some((extent, top)) = paper.place(page, env, starts.len())? else { continue };
+        let Some(node) = page.root.take() else { continue };
         required = required.max(extent);
         starts.push(top);
-        // 谱行已按版心分配，极宽的单组谱表允许伸入右边距，但不能裁掉墨迹。
-        let x = left.min(width - extent);
-        node.shift(x / scale - ink.left, top + top_margin / scale - ink.top);
         root.push(node);
     }
     let page = pages.first_mut().ok_or("没有可绘制的谱面")?;
     page.root = Some(root);
     let hits = page_hits_geom(page, env).0;
-    let total = starts.len() as f64 * height;
-    if starts.is_empty() {
-        return Err("没有可绘制的谱面");
-    }
-    let mut svg = format!(
-        r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {} {}" width="{width}pt" height="{total}pt" data-paper="{paper}">"#,
-        width / scale, total / scale
-    );
+    let mut svg = paper.header(starts.len())?;
     svg::draw(page, &mut svg);
     svg.push_str("</svg>");
     Ok(Fragment { svg, hits, pt_per_unit: scale, required_width_pt: required, pages: starts })

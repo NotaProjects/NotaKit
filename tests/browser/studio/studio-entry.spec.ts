@@ -1,15 +1,25 @@
 import { expect, test } from '@playwright/test'
 
-test('首页和 Playground 提供可直达独立制谱工作台的入口', async ({ page }) => {
+test('首页和 Playground 开始页可直达独立的 Nota Studio', async ({ page }) => {
   for (const origin of ['/', '/playground/']) {
     await page.goto(origin)
-    const link = page.getByRole('link', { name: 'Studio', exact: true })
-    await expect(link).toBeVisible()
-    await link.click()
-    await expect(page).toHaveURL(/\/studio\/$/)
+    const links = page.getByRole('link', { name: 'Nota Studio', exact: true })
+    await expect(links).toHaveCount(origin === '/' ? 1 : 2)
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute('href', 'https://nota.tonyliu.net/')
+    }
+  }
+})
+
+test('内置 Studio 仍能直接打开完整乐谱并返回欢迎页', async ({ page }) => {
+  for (const [id, title] of [['cypresses-5', '柏树 · 第五首'], ['mozart-k265', '小星星变奏曲']]) {
+    await page.goto('/studio/#' + id)
+    await expect(page).toHaveTitle(title + ' · Nota Studio')
+    if (id === 'cypresses-5') await expect(page.getByRole('contentinfo')).toContainText('33 小节')
+    else await expect(page.getByRole('button', { name: '下一页' })).toBeEnabled()
+    await page.getByRole('button', { name: '返回欢迎页' }).click()
     await expect(page.getByRole('main', { name: '欢迎页' })).toBeVisible()
-    await page.getByRole('button', { name: '打开示例 溪边小曲' }).click()
-    await expect(page.getByRole('application')).toBeVisible()
+    await page.goto('/')
   }
 })
 

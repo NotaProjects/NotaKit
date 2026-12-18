@@ -51,41 +51,11 @@ pub(crate) fn split(
 }
 
 pub(crate) fn confirm_sources(music: &Music, index: usize, insert: bool) -> Result<()> {
-    for (i, m) in music.measures.iter().enumerate() {
-        if i < index || !insert && i == index {
-            continue;
-        }
-        for (&voice, seq) in &m.voices {
-            if !matches!(seq.as_slice(),[Node::Event(e)] if e.kind==EventKind::RepeatBar) {
-                continue;
-            }
-            let mut span = 1;
-            for g in &music.groups {
-                if g.voice != voice || g.kind != BarGroupKind::RepeatBars {
-                    continue;
-                }
-                let a = measure_index(music, g.start)?;
-                let b = measure_index(music, g.end)?;
-                if (a..=b).contains(&i) {
-                    span = b - a + 1;
-                    break;
-                }
-            }
-            let Some(source) = i.checked_sub(span) else {
-                continue;
-            };
-            if (index > source || !insert && index == source)
-                && music.measures[source]
-                    .voices
-                    .get(&voice)
-                    .is_some_and(|s| !s.is_empty())
-            {
-                return Err(format!(
-                    "第 {} 小节的重复来源将改变，请先展开或确认保留相对引用",
-                    i + 1
-                ));
-            }
-        }
+    if let Some(r) = crate::affected_repeats(music, index, insert)?.first() {
+        return Err(format!(
+            "第 {} 小节的重复来源将改变，请先展开或确认保留相对引用",
+            measure_index(music, r.measure)? + 1
+        ));
     }
     Ok(())
 }

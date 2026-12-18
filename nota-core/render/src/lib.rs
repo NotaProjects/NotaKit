@@ -19,7 +19,7 @@ pub enum Pagination {
     Continuous,
 }
 
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct RenderOptions {
     /// 可用宽度（pt）。谱内的印刷宽度优先。
@@ -124,9 +124,36 @@ pub struct Layout {
     #[serde(flatten)]
     pub fragment: Fragment,
     pub available_width_pt: f64,
+    /// 有值时 SVG 只含该页，页码从 0 起算。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_page: Option<usize>,
 }
 
 pub fn render(score: &NotaScore, options: RenderOptions, env: &Env) -> Result<Layout> {
+    render_inner(score, options, env, None)
+}
+
+/// 仅由同一交互视图持有，绘制选项改变时丢弃。
+#[derive(Default)]
+pub struct PageCache {
+    options: Option<RenderOptions>,
+    plan: nota_layout::PagePlan,
+    sheets: nota_engrave::Sheets,
+}
+
+impl PageCache {
+    pub fn render(&mut self, score: &NotaScore, options: RenderOptions, env: &Env) -> Result<Layout> {
+        if self.options != Some(options) {
+            *self = Self::default();
+            self.options = Some(options);
+        }
+        let result = render_inner(score, options, env, Some(self));
+        if result.is_err() { *self = Self::default(); }
+        result
+    }
+}
+
+fn render_inner(score: &NotaScore, options: RenderOptions, env: &Env, cache: Option<&mut PageCache>) -> Result<Layout> {
     if !options.width.is_finite() || options.width <= 0. {
         return Err("排版宽度应为正数".into());
     }
@@ -146,6 +173,26 @@ pub fn render(score: &NotaScore, options: RenderOptions, env: &Env) -> Result<La
         None => fixed.unwrap_or(options.width),
     };
     let width = notation_width_pt(available_width_pt)?;
+    if let Some(cache) = cache {
+        if let (Some(s), "staff" | "mixed") = (&sheet, view) {
+            let music = score.music()?;
+            // 弱起切分可能生成新的显示小节和命中身份，沿用完整排版。
+            if music.measures.len() > 1 && !music.measures[0].pickup {
+                cache.plan.track_pages();
+                let (pages, scale) = nota_layout::layout_pages(score, &exact, view, width, env, &mut cache.plan)?;
+                let updated_page = cache.plan.updated;
+                let fragment = if pages.len() > 1 {
+                    let paper = nota_engrave::Paper { name: s.name, width: s.width, height: s.height, margins: s.margins, scale };
+                    cache.sheets.render(pages, env, paper, updated_page)?
+                } else {
+                    *cache = PageCache::default();
+                    nota_engrave::render_sheets(pages, scale, env, s.name, s.width, s.height, s.margins)?
+                };
+                return Ok(Layout { fragment, available_width_pt, updated_page });
+            }
+        }
+        *cache = PageCache::default();
+    }
     let (pages, scale) = nota_layout::layout(score, &exact, view, width, env)?;
     let fragment = if let Some(s) = sheet {
         nota_engrave::render_sheets(pages, scale, env, s.name, s.width, s.height, s.margins)?
@@ -155,5 +202,6 @@ pub fn render(score: &NotaScore, options: RenderOptions, env: &Env) -> Result<La
     Ok(Layout {
         fragment,
         available_width_pt,
+        updated_page: None,
     })
 }

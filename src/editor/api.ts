@@ -2,7 +2,7 @@
 export { useNotaEditor, type NotaEditorInstance, type NotaEditorOptions, type PanelLayout } from './useNotaEditor'
 export { useNotaPanels, toolPage, type ToolRequest, type PanelMode } from './controls/panels'
 export type { NotaEditorState, PitchInput, Dynamic } from './commands/commands'
-export type { ScoreTarget, PrintOptions, MeasureBreak } from './commands/notationCommands'
+export type { ScoreTarget, PrintOptions, MeasureBreak } from '../headless/commands/notationCommands'
 export type { EditorMode } from './useSource'
 export { markGroups, type ToolPage, type KeyboardTool, type ToolbarPage, type Signature } from './controls/toolbar/toolPage'
 export { pitchName, chordTone } from '../core/pitch'

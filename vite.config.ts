@@ -19,6 +19,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@engine': fileURLToPath(new URL('./.generated', import.meta.url)),
+      '@notakit/core': fileURLToPath(new URL('./src/browser.ts', import.meta.url)),
       '@notakit/vue/style.css': fileURLToPath(new URL('./src/editor/styles/editor.css', import.meta.url)),
       '@notakit/vue': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
       '@notakit/formats': fileURLToPath(new URL('./formats', import.meta.url)),

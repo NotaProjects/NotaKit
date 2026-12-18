@@ -118,6 +118,9 @@ impl<'a> Index<'a> {
         }
         idx
     }
+    pub fn next_timed(&self, event: EventId) -> Option<EventId> {
+        self.next.get(&event).copied()
+    }
     pub fn valid_tie(&self, from: NoteId, to: NoteId) -> bool {
         let (Some(&(a, i)), Some(&(b, j))) = (self.notes.get(&from), self.notes.get(&to)) else {
             return false;

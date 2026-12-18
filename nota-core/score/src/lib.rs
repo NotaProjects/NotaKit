@@ -1,4 +1,6 @@
 //! NotaScore is independent of the layout engine and of any text format.
+mod context;
+pub use context::*;
 mod pitch;
 pub use pitch::*;
 mod index;
@@ -16,3 +18,4 @@ pub use score::*;
 pub use time::*;
 pub type Result<T> = std::result::Result<T, String>;
 pub use validate::{millimeters, valid_tempo};
+pub mod mark_rules;

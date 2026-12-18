@@ -1,11 +1,10 @@
 import { defaultTheme } from '../settings/theme'
-import type { Display } from '../../notation'
+import type { Display } from '@notakit/vue'
 import inline from './InlineDemo.vue?raw'
-import type { KeyboardTool, PanelMode, LayoutOptions } from '../../index'
+import type { KeyboardTool, PanelMode, LayoutOptions } from '@notakit/vue'
 import type { Scene } from '../scenes'
 import headless from './HeadlessDemo.vue?raw'
 import floating from './floating.ts?raw'
-import motion from '../../editor/controls/host/floating.ts?raw'
 
 // 防止歌词里的 HTML 结束标签截断复制出去的单文件组件。
 function literal(value: unknown) {
@@ -52,10 +51,10 @@ const source = ${preview ? text : `ref(${text})`}
 
 export function compositionExample(scene: Scene) {
   if (scene.kind === 'inline') return inline
-    .replace("from '../../index'", "from '@notakit/vue'\nimport '@notakit/vue/style.css'")
+    .replace("from '@notakit/vue'", "from '@notakit/vue'\nimport '@notakit/vue/style.css'")
     .replace("const scores = defineModel<string[]>('scores', { required: true })", () => `const scores = ref(${literal(scene.scores)})`)
   if (scene.kind === 'headless') return headless
-    .replace("from '../../index'", "from '@notakit/vue'\nimport '@notakit/vue/style.css'")
+    .replace("from '@notakit/vue'", "from '@notakit/vue'\nimport '@notakit/vue/style.css'")
     .replace("const source = defineModel<string>('source', { required: true })", () => `const source = ref(${literal(scene.source)})`)
     .replace('defineProps<{ toolbar: boolean; keyboard: boolean }>()', `const toolbar = ${scene.toolbar}\nconst keyboard = ${scene.keyboard}`)
   const exam = scene.kind === 'exam'
@@ -90,7 +89,7 @@ const { floating, handle, reset } = useFloatingToolbar()`
   const drag = exam ? '' : `
 
 <script lang="ts">
-${floating.trim().replace("import { useFloatingPanel } from '../../editor/controls/host/floating'", motion.trim())}
+${floating.trim()}
 </script>`
   return `<script setup lang="ts">
 import { ref } from 'vue'

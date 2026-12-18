@@ -41,18 +41,11 @@ test('原来的 Playground 场景链接仍能打开对应演示', async ({ page 
   }
 })
 
-test('首页引擎示例在 Studio 打开完整乐谱，关闭后可以返回欢迎页', async ({ page }) => {
+test('首页提供 Nota Studio 入口和两首完整谱例的直达链接', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: /E\s*引擎/ }).click()
-  for (const [name, title] of [['柏树', '柏树 · 第五首'], ['小星星变奏曲', '小星星变奏曲']]) {
-    const pending = page.waitForEvent('popup')
-    await page.locator('#E').getByRole('link', { name: new RegExp(name) }).click()
-    const studio = await pending
-    await expect(studio).toHaveTitle(title + ' · Nota Studio')
-    if (name === '柏树') await expect(studio.getByRole('contentinfo')).toContainText('33 小节')
-    else await expect(studio.getByRole('button', { name: '下一页' })).toBeEnabled()
-    await studio.getByRole('button', { name: '返回欢迎页' }).click()
-    await expect(studio.getByRole('main', { name: '欢迎页' })).toBeVisible()
-    await studio.close()
+  await expect(page.getByRole('link', { name: '打开 Nota Studio' })).toHaveAttribute('href', 'https://nota.tonyliu.net/')
+  for (const [name, id] of [['柏树', 'cypresses-5'], ['小星星变奏曲', 'mozart-k265']]) {
+    const link = page.locator('#E').getByRole('link', { name: new RegExp(name) })
+    await expect(link).toHaveAttribute('href', 'https://nota.tonyliu.net/#' + id)
   }
 })

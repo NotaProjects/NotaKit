@@ -1,5 +1,5 @@
-import { Session } from '@engine/nota_wasm'
-import type { Conversion, Diagnostic, NotaScore, Score } from '../../../formats/index'
+import { parseScript, writeScript } from '@notakit/core'
+import type { Conversion, Diagnostic, NotaScore, Score } from '@notakit/formats'
 
 export type TransferFormat = keyof typeof labels
 export const labels = {
@@ -25,55 +25,43 @@ export function describe(d: Diagnostic) {
 export async function importFile(format: TransferFormat, input: Uint8Array | string): Promise<Conversion<Score>> {
   switch (format) {
     case 'abc':
-      return (await import('../../../formats/abc')).importABC(input)
+      return (await import('@notakit/formats/abc')).importABC(input)
     case 'fanqieProject':
     case 'fanqie':
-      return (await import('../../../formats/fanqie')).importFanqie(input)
+      return (await import('@notakit/formats/fanqie')).importFanqie(input)
     case 'jpwabc':
-      return (await import('../../../formats/jpwabc')).importJPWABC(input)
+      return (await import('@notakit/formats/jpwabc')).importJPWABC(input)
     case 'musicxml':
-      return (await import('../../../formats/musicxml')).importMusicXML(input)
+      return (await import('@notakit/formats/musicxml')).importMusicXML(input)
     case 'mxl': {
       if (typeof input === 'string') throw Error('请打开 .mxl 文件')
-      return (await import('../../../formats/mxl')).importMXL(input)
+      return (await import('@notakit/formats/mxl')).importMXL(input)
     }
   }
 }
 
-// Playground 保存谱码。先在独立会话中检查整谱能否写回，不影响当前作品和撤销历史。
+// 先用独立的 Core 读写接口检查可表达性，不影响当前作品与撤销历史。
 export function toScript(score: Score) {
-  const session = new Session('', false)
-  try {
-    session.replace_score(JSON.stringify(score))
-    return session.canonical()
-  } finally {
-    session.free()
-  }
+  return writeScript(score)
 }
 
 export async function exportFile(format: TransferFormat, source: string): Promise<Conversion<string | Uint8Array>> {
-  const session = new Session(source, true)
-  let score: NotaScore
-  try {
-    score = JSON.parse(session.score())
-  } finally {
-    session.free()
-  }
+  const score: NotaScore = await parseScript(source)
   switch (format) {
     case 'abc':
-      return (await import('../../../formats/abc')).exportABC(score)
+      return (await import('@notakit/formats/abc')).exportABC(score)
     case 'fanqieProject':
-      return (await import('../../../formats/fanqie')).exportFanqieProject(score)
+      return (await import('@notakit/formats/fanqie')).exportFanqieProject(score)
     case 'fanqie':
-      return (await import('../../../formats/fanqie')).exportFanqie(score)
+      return (await import('@notakit/formats/fanqie')).exportFanqie(score)
     case 'jpwabc': {
-      const { exportJPWABC, encodeJPWABC } = await import('../../../formats/jpwabc')
+      const { exportJPWABC, encodeJPWABC } = await import('@notakit/formats/jpwabc')
       const result = exportJPWABC(score)
       return result.ok ? { ...result, data: encodeJPWABC(result.data) } : result
     }
     case 'musicxml':
-      return (await import('../../../formats/musicxml')).exportMusicXML(score)
+      return (await import('@notakit/formats/musicxml')).exportMusicXML(score)
     case 'mxl':
-      return (await import('../../../formats/mxl')).exportMXL(score)
+      return (await import('@notakit/formats/mxl')).exportMXL(score)
   }
 }

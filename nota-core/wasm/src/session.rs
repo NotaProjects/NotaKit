@@ -4,10 +4,10 @@ use nota_score::{play_order, timing, NotaScore, Result, View};
 use nota_script::{equivalent, write_with_header};
 use wasm_bindgen::prelude::*;
 
-fn read<T: serde::de::DeserializeOwned>(json: &str) -> Result<T> {
+pub(crate) fn read<T: serde::de::DeserializeOwned>(json: &str) -> Result<T> {
     serde_json::from_str(json).map_err(|e| e.to_string())
 }
-fn json(value: &impl serde::Serialize) -> Result<String> {
+pub(crate) fn json(value: &impl serde::Serialize) -> Result<String> {
     serde_json::to_string(value).map_err(|e| e.to_string())
 }
 
@@ -97,11 +97,20 @@ impl Session {
     pub fn replace_score(&mut self, data: &str) -> Result<()> {
         self.install(EditorSession::new(read(data)?)?)
     }
+    /// 任意精确拍位的单次查询。编辑器连续操作优先复用快照中的批量索引。
+    pub fn music_context(&self, position: &str) -> Result<String> {
+        let score = self.editor.score();
+        let timing = timing(score)?;
+        let index = nota_score::ContextIndex::new(score.music()?, &timing)?;
+        json(&index.at(read(position)?)?)
+    }
     pub fn snapshot(&self) -> Result<String> {
         #[derive(serde::Serialize)]
         struct Snapshot<'a> {
             score: &'a NotaScore,
+            #[serde(serialize_with = "crate::snapshot::timing")]
             timing: nota_score::Timing,
+            contexts: nota_score::Contexts,
             selection: &'a nota_edit::Selection,
             undo: bool,
             redo: bool,
@@ -112,10 +121,16 @@ impl Session {
             nota_score::Body::Music(m) => m.ordered_staves()?.into_iter().map(|s| s.id).collect(),
             nota_score::Body::Symbols(_) => vec![],
         };
+        let timing = timing(e.score())?;
+        let contexts = match &e.score().body {
+            nota_score::Body::Music(m) => nota_score::ContextIndex::new(m, &timing)?.data,
+            _ => Default::default(),
+        };
         json(&Snapshot {
+            contexts,
             staff_order,
             score: e.score(),
-            timing: timing(e.score())?,
+            timing,
             selection: e.selection(),
             undo: e.can_undo(),
             redo: e.can_redo(),
@@ -126,12 +141,8 @@ impl Session {
     }
     pub fn apply(&mut self, command: &str) -> Result<String> {
         let command: Command = read(command)?;
-        let result = self.editor.apply_checked(command, |score| {
-            if self.text_only {
-                write_with_header(score, self.explicit)?;
-            }
-            Ok(())
-        })?;
+        let check = self.output_check();
+        let result = self.editor.apply_checked(command, check)?;
         if result.changed {
             self.original = None;
         }
@@ -176,12 +187,51 @@ impl Session {
         self.explicit = false;
         Ok(())
     }
+    pub(crate) fn output_check(&self) -> impl Fn(&NotaScore) -> Result<()> + 'static {
+        let (text_only, explicit) = (self.text_only, self.explicit);
+        move |score| {
+            if text_only {
+                write_with_header(score, explicit)?;
+            }
+            Ok(())
+        }
+    }
+
     pub(crate) fn preview(&self, cmd: &str) -> Result<NotaScore> {
         self.editor.preview(read(cmd)?)
     }
 }
 
 #[wasm_bindgen]
-pub fn numbered_pitch(key: &str, degree: u8, shift: i8) -> Result<String> {
-    json(&nota_score::degree_pitch(key, degree, shift)?)
+pub fn pitch_keyboard(key: &str, top: i16, numbered: bool, shift: i8) -> Result<String> {
+    json(&nota_score::pitch_keyboard(key, top, numbered, shift)?)
+}
+#[wasm_bindgen]
+pub fn pitch_input(
+    key: &str,
+    top: i16,
+    reference: Option<i16>,
+    name: &str,
+    above: bool,
+) -> Result<String> {
+    use nota_score::Register;
+    json(&nota_score::input_pitch(
+        key,
+        top,
+        reference,
+        read(name)?,
+        if above {
+            Register::Above
+        } else {
+            Register::Nearby
+        },
+    )?)
+}
+#[wasm_bindgen]
+pub fn staff_pitch(position: i16, fifths: i8) -> Result<String> {
+    json(&nota_score::staff_pitch(position, fifths)?)
+}
+#[wasm_bindgen]
+pub fn semitone(pitch: &str, direction: i8) -> Result<String> {
+    json(&read::<nota_score::Pitch>(pitch)?.semitone(direction)?)
 }

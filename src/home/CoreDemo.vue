@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ArrowUpRight, Play } from '@lucide/vue'
-import { renderSvg } from '../browser'
+import { renderSvg } from '@notakit/core'
 
 defineProps<{ docs: string }>()
 const notes = 'C4 D4 E4 F4 | G4 G4 C5/2'

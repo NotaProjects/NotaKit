@@ -2,6 +2,8 @@
 
 独立的 TypeScript 转换包，浏览器和 Node.js 通用。无需 Vue、Rust 或 WASM。运行 `pnpm pack:formats` 后，在接入方用 `pnpm add ./实际文件名.tgz` 安装。开发时运行 `pnpm test:formats`。
 
+调号、各音名的升降、简谱起点、拍号分子上限和附点时值表由仓库内的 Rust `nota-score` 生成。修改引擎对应规则后，在仓库根目录执行 `pnpm generate:theory`，检查并提交 `formats/core/tables.ts`，再运行 `pnpm test` 和 `pnpm test:formats`。转换包在运行时直接读取这些表。外部格式的单位、舍入、可表达范围和损失提示由各编解码器处理。需要完整的 NotaScore 语义校验时，可在转换成功后另用 [Core](core.md) 的 `validateScore`。
+
 ```ts
 import { importABC } from '@notakit/formats/abc'
 
@@ -41,7 +43,7 @@ if (result.ok) {
 
 转换包直接在外部格式和 NotaScore 之间转换。是否写成 NotaScript 由接入方决定。
 
-- **Playground** 演示 NotaScript 与可视化编辑的双向同步。打开 MusicXML / MXL、ABC、番茄简谱或 JPWABC 时，先在独立会话中把转换得到的 NotaScore 写成谱码，成功后才会替换当前乐谱。编辑器的 `v-model:source` 始终读写字符串。导出时从当前谱码生成目标文件，原文件保持不变。转到 Studio 时传递的是当前谱码，若需要按原格式写回，请直接在 Studio 中打开原文件。
+- **Playground** 演示 NotaScript 与可视化编辑的双向同步。打开 MusicXML / MXL、ABC、番茄简谱或 JPWABC 时，先在独立会话中把转换得到的 NotaScore 写成谱码，成功后才会替换当前乐谱。编辑器的 `v-model:source` 始终读写字符串。导出时从当前谱码生成目标文件，原文件保持不变。若需要按原格式写回，请直接在 [Nota Studio](https://nota.tonyliu.net/) 中打开原文件。
 - **Studio** 新谱默认保存为 `.notascore`。工作台直接编辑 NotaScore，记住来源格式，保存时交给对应写出器。打开 MusicXML 后可以按 MusicXML 保存，打开 MXL 后仍保存为压缩文件。能否写成 NotaScript 只影响谱码操作。原格式保存仍需检查转换损失。
 
 ## NotaScore 文件

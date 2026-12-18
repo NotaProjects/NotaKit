@@ -55,7 +55,7 @@ Studio 与首页、Playground 共用构建工具和版本号，单独安装组�
 
 选中音符后，延长时值会缩短或覆盖同声部后面的音。固定拍号下，跨小节的长音会自动加延音线，继续占用下一小节的拍位。缩短时值会补休止。需要找回原音时用撤销。
 
-按 ⌘C、⌘V（其他平台用 Ctrl）在同一份谱内复制和粘贴。选中完整小节时复制所有声部，选段限同一小节、同一声部。跨界连线等无法完整复制时会说明原因。直接选择「在后面复制本节」可插入副本。选段粘贴超拍时沿用谱面拍数提示，按 F8 定位。
+按 ⌘C、⌘X、⌘V（其他平台用 Ctrl）在同一份谱内复制、剪切和粘贴。剪切会把乐谱片段写入系统剪贴板。浏览器拒绝写入，或写入前后选区、乐谱发生变化时，保留原内容。粘贴使用当前乐谱的片段缓存，切换作品后清空。选中完整小节时复制所有声部，选段限同一小节、同一声部。跨界连线等无法完整复制时会说明原因。直接选择「在后面复制本节」可插入副本。选段粘贴超拍时沿用谱面拍数提示，按 F8 定位。
 
 「乐谱」菜单提供谱首设置和曲中变化。点击谱面调号、拍号或谱号可预览候选值，按 Enter 应用，Esc 取消。浮窗挡住谱面时，拖动标题栏即可移开，也可以用 Tab 聚焦标题栏后按方向键微调。点标题或署名直接改字。底栏、菜单、左侧符号库和谱面已有歌词共用填词区，按 Tab 前进、Shift Tab 返回。
 
@@ -105,9 +105,9 @@ Studio 与首页、Playground 共用构建工具和版本号，单独安装组�
 
 在[欢迎页](src/components/files/Welcome.vue)选好谱式就能开始录入，也可以新建带标题的乐谱、打开示例或拖入本地文件。浏览器后退、左上角的 Nota Studio 名称和「文件 → 关闭乐谱」都能回到欢迎页。离开或切换乐谱前，Studio 会检查有没有尚未保存的修改。确认框默认选中「取消」，按 Esc 可保留原稿并返回刚才的操作。刷新或关闭标签页时，未保存提醒由浏览器显示。
 
-如果已经在编辑一份乐谱，拖入另一份文件会请求[新窗口](src/services/dropWindow.ts)，这样原窗口的修改和撤销记录都能保留。两个窗口只在内存中传递文件和可用的句柄。若浏览器拦截了弹窗，点「在新窗口打开」重试即可。要在当前窗口换谱，用「文件 → 打开乐谱」。
+如果已经在编辑一份乐谱，拖入另一份文件会请求[新窗口](../src/site/dropWindow.ts)，这样原窗口的修改和撤销记录都能保留。两个窗口只在内存中传递文件和可用的句柄。若浏览器拦截了弹窗，点「在新窗口打开」重试即可。要在当前窗口换谱，用「文件 → 打开乐谱」。
 
-从 [Playground](../docs/playground.md#在-studio-中继续编辑) 点「在 Studio 中继续编辑」时，工作台会在新窗口打开当前乐谱。两个窗口的编辑互不影响，第一次保存时请为乐谱选择文件位置。
+在 [Playground](../docs/playground.md#下载和分享) 中下载的 `.nota` 文件可以直接拖入工作台。
 
 ### 保存和另存为
 
@@ -143,8 +143,14 @@ Studio 直接编辑 NotaScore，新建乐谱默认保存为带版本号的 UTF-8
 
 ## 独立使用
 
-可以把 `studio/` 和共享谱例目录 `src/examples/` 保持相对路径复制到标准 Vue 3 + TypeScript + Vite 工程中，并保留示例署名和许可。保留工程的 Vue 插件配置，安装 Vue 3.5、`@lucide/vue` 和同一版本的 `@notakit/vue`、`@notakit/formats`、`@notakit/audio`。本仓库可用 `pnpm pack:vue`、`pnpm pack:formats` 和 `pnpm pack:audio` 生成本地安装包，安装时使用对应的 tgz 文件。
+将以下资源按原相对路径放进标准 Vue 3 + TypeScript + Vite 工程，保留示例署名和许可。
 
-仓库的 Vite alias 和 TypeScript paths 仅用于联调公开入口。独立项目直接解析安装包，保留 `main.ts` 中的 `@notakit/vue/style.css`。如果单独部署，按站点结构调整首页和 Playground 的链接。
+- `studio/` 包含工作台、离线插件和专用资源。
+- `src/examples/mozart-k265.nota` 和 `src/examples/cypresses-5.nota` 用于完整谱例与预览。
+- `src/site/dropWindow.ts` 提供同源窗口之间的文件交接，`licenses/MS-Basic.txt` 用于导出录音的采样署名。
+
+安装 Vue 3.5、`@lucide/vue`、`@breezystack/lamejs`（MP3 编码）、`fflate`（打包导出）和同一版本的 `@notakit/vue`、`@notakit/formats`、`@notakit/audio`。本仓库可用 `pnpm pack:vue`、`pnpm pack:formats` 和 `pnpm pack:audio` 生成本地安装包，安装时使用对应的 tgz 文件。
+
+仓库的 Vite alias 和 TypeScript paths 仅用于联调公开入口。独立项目直接解析安装包，保留 `main.ts` 中的 `@notakit/vue/style.css`。如果单独部署，按站点结构调整首页和 Playground 的链接，可通过 `VITE_NOTAKIT_VERSION` 设置「关于」显示的版本。
 
 如需保留安装和离线能力，按[根目录 Vite 配置](../vite.config.ts)把 `studio/index.html` 设为构建入口，并在插件列表中加入 `studioPwa()`。保留 `studio/` 子目录和相对资源路径，便于部署到不同站点前缀。

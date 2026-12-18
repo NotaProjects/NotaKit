@@ -1,4 +1,5 @@
 import { createApp } from 'vue'
+import '@notakit/vue/style.css'
 import Home from './Home.vue'
 import './home.css'
 

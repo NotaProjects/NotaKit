@@ -7,7 +7,7 @@ export function readIssues(tl: Timeline, timing: Snapshot['timing']) {
   return timing.issues
     .filter((i) => ['Underfull', 'Overfull'].includes(i.kind))
     .map(({ measure, voice }) => {
-      const measureIndex = tl.bars.findIndex((b) => b.id === measure)
+      const measureIndex = tl.barIndex.get(measure)!
       const bar = tl.bars[measureIndex]
       const unit = meter(bar.time)?.unit ?? 4
       const ids = bar.items.filter((t) => t.voice === voice).map((t) => t.note.id)

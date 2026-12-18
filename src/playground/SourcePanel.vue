@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { syntaxSamples as drafts } from './samples'
-import { shortcuts } from '../editor/keyboard/shortcuts'
-import ToolControl from '../editor/controls/ToolControl.vue'
+import { syntaxSamples as drafts } from '../examples/samples'
 import { ref, watch } from 'vue'
-import { parseSource, playOrder, SourceError } from '../notation'
+import { NotaToolButton, parseSource, playOrder, shortcuts, SourceError } from '@notakit/vue'
 
 const props = defineProps<{ source: string }>()
 const emit = defineEmits<{ apply: [value: string]; close: [] }>()
@@ -62,7 +60,7 @@ watch(
         <option v-for="(_, key) in drafts" :key="key">{{ key }}</option>
       </select>
       <button @click="emit('close')">收起</button>
-      <ToolControl class="apply" label="应用谱码" :shortcut="shortcuts.apply" @click="apply">应用谱码</ToolControl>
+      <NotaToolButton class="apply" label="应用谱码" :shortcut="shortcuts.apply" @click="apply">应用谱码</NotaToolButton>
     </div>
     <textarea
       ref="field"

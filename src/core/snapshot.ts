@@ -2,7 +2,26 @@
 import type { Fraction, Music } from '../engine/music'
 export type { Fraction, Meter, Line, Boundary, Voice, EventData, Bar, Anchor, Music } from '../engine/music'
 export const value = (f?: Fraction | null) => (f ? f.num / f.den : 0)
+interface Signatures {
+  key?: number
+  meter?: number
+  next_key?: number
+  next_meter?: number
+  fifths: number
+  clefs: Record<number, number>
+  references: Record<number, number>
+}
 export interface Snapshot {
+  contexts: {
+    header: Signatures
+    bars: Record<number, Signatures>
+    changes: Record<number, { staff: number; measure: number; beat: Fraction; event: number | null; clef: string }>
+    active: Record<number, number>
+    after: Record<number, number>
+    references: Record<number, number>
+    tops: Record<number, number>
+    change_tops: Record<number, number>
+  }
   staff_order: number[]
   score: import('../engine/input').ScoreHeader & {
     view: 'Mixed' | 'Staff' | 'Jianpu' | 'Single'

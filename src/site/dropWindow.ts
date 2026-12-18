@@ -1,4 +1,4 @@
-import type { OpenFile } from '../composables/scoreFile'
+export type OpenFile = { file: File; handle?: FileSystemFileHandle; unsaved?: boolean }
 
 const readyMessage = 'nota-studio:ready'
 const openMessage = 'nota-studio:open'

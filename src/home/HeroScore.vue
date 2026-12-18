@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue'
-import type { NotaPlayer, PlayerState } from '../audio'
+import type { NotaPlayer, PlayerState } from '@notakit/audio'
 import { Pause, Play, RotateCcw, Undo2 } from '@lucide/vue'
-import { NotaView, useNotaEditor, type Display } from '../index'
+import { NotaView, useNotaEditor, type Display } from '@notakit/vue'
 import { jasmine as melody } from '../examples/jasmine'
 
 const styles = { staff: '五线谱', jianpu: '简谱', mixed: '简五对照', single: '单线谱' } as const
@@ -26,7 +26,7 @@ async function togglePlayback() {
       opening.value = true
       // 在点击回调中唤醒音频，避免等待动态模块后丢失浏览器的用户手势。
       context ??= new AudioContext()
-      const [{ createPlayer }] = await Promise.all([import('../audio'), context.resume()])
+      const [{ createPlayer }] = await Promise.all([import('@notakit/audio'), context.resume()])
       if (!context) return
       player = createPlayer({ context, onError: () => { failed.value = true } })
       player.bindEditor(editor)

@@ -2,12 +2,10 @@ import { computed, getCurrentScope, onScopeDispose, readonly, ref, watch, type R
 import { meter } from '../../notation/types'
 import type { Editor, SelectionDelete } from '../../core/edit'
 import { allDurations, dynamics, steps, type Duration, type Notehead, type Pitch, type Step } from '../../core/score'
-import { degreeStep, semitone } from '../../core/pitch'
-import { lanes } from '../../core/selection'
-import { contextAt } from '../../notation/context'
+import { semitone } from '../../core/pitch'
 import type { createPitchKeys } from '../keyboard/pitchKeys'
-import { insert, move, erase } from '../symbols/input'
-import { createNotationCommands } from './notationCommands'
+import { insert, move, erase } from '../../headless/commands/symbols'
+import { createNotationCommands } from '../../headless/commands/notationCommands'
 
 export type PitchInput = Pick<Pitch, 'step' | 'octave' | 'natural'> & { alter?: number }
 export type Dynamic = typeof dynamics[number]
@@ -56,6 +54,10 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
   })
   // 只读投影保持同一引用，解构 state 后仍能响应载入、选音和撤销。
   const state = readonly({
+    get capabilities() {
+      const ed = doc()
+      if (ed && !ed.symbols) return ed.capabilities
+    },
     get selection() { return selection.value },
     get selectedNotes() {
       const ed = doc()
@@ -99,7 +101,7 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
     get lastSelectedBar() { return doc()?.score.timeline.items[selection.value.last]?.bar },
     get lanes() {
       const ed = doc()
-      return ed ? [...lanes(ed.score).keys()] : []
+      return ed ? [...ed.score.timeline.lanes.keys()] : []
     },
     get currentLane() {
       const ed = doc()
@@ -144,7 +146,7 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
   function setDuration(value: Duration, dotted = state.dotted) {
     if (!enabled() || !allDurations.includes(value)) return false
     if (state.symbols) return !!insert(active(), value + 'Note')
-    return !!active().rhythm(value, value === '128th' ? false : dotted)
+    return !!active().rhythm(value, dotted)
   }
   function writePitch(pitch: PitchInput) {
     if (!canWritePitch()) return
@@ -175,7 +177,7 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
     get canRemove() { return canRemove() },
     get canSetDynamic() { return enabled() && (state.symbols || !!state.note) },
     get canSlur() { return enabled() && !!doc()?.linkable },
-    get canSetDotted() { return enabled() && (state.symbols || state.duration !== '128th') },
+    get canSetDotted() { return enabled() && (state.symbols || !!doc()?.canDot(state.duration)) },
     select(index: number, extend = false, tone?: number) {
       const ed = active()
       if (index === -1 || ed.score.notes[index]) ed.select(index, extend, tone)
@@ -201,7 +203,7 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
     },
     setDuration,
     setDotted(value: boolean) {
-      if (!enabled() || (!state.symbols && state.duration === '128th')) return false
+      if (!enabled() || (!state.symbols && !active().canDot(state.duration))) return false
       return state.symbols ? !!insert(active(), 'dot') : setDuration(state.duration, value)
     },
     writePitch,
@@ -211,7 +213,7 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
       const pitch = read()!.pitches.fromKey(key)
       if (pitch && !chord) return writePitch(pitch)
       const step = /^[1-7]$/.test(key)
-        ? degreeStep(+key, contextAt(ed.score, ed.cursor - 1).fifths)
+        ? +key
         : key.toUpperCase() as Step
       ed.letter(step, chord)
     },
@@ -256,8 +258,8 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
     },
     deleteTone(index: number) {
       const ed = active()
-      const notes = ed.note?.pitches
-      return !!notes && notes.length > 1 && !!notes[index] && !!ed.edit({ pitches: notes.filter((_, i) => i !== index) })
+      const note = ed.note?.pitches[index]?.id
+      return !!ed.note && !!note && ed.apply({ type: 'erase', mode: 'tone', events: [ed.note.id], note })
     },
     setNotehead(head: Notehead, tone?: number) {
       const ed = active()

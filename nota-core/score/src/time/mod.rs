@@ -4,8 +4,8 @@ mod fraction;
 mod groups;
 mod lane;
 mod meter;
-mod play;
 pub mod performance;
+mod play;
 mod repeats;
 mod report;
 
@@ -140,4 +140,9 @@ fn fixed_positions(music: &Music, result: &mut Timing) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// 在直接父序列中占用的书写时长，包含子组比例，不包含外层比例。
+pub fn written_duration(nodes: &[crate::Node]) -> Result<Fraction> {
+    groups::scan(nodes, Fraction::ONE, &mut |_| Ok(())).map(|(value, _)| value)
 }

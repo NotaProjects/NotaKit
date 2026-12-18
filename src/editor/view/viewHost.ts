@@ -18,7 +18,7 @@ export interface ViewHost {
   readonly requestTool?: (request: ToolRequest) => void
   editLyrics?: (verse?: number) => void
   focus(): void
-  present(fragment: LayoutResult, preview?: boolean, output?: LayoutResult): SVGSVGElement
+  present(fragment: LayoutResult, output?: LayoutResult): SVGSVGElement
   clear(error?: string, retry?: () => void): void
 }
 

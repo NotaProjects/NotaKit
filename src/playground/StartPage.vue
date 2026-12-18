@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowRight, FolderOpen, CodeXml, FilePenLine, PanelsTopLeft, TextCursorInput } from '@lucide/vue'
 import { ref, useTemplateRef } from 'vue'
-import { NotaView } from '../index'
+import { NotaView } from '@notakit/vue'
 
 defineEmits<{ open: [] }>()
 defineProps<{ ready: boolean; resume: boolean; source: string }>()
@@ -36,7 +36,7 @@ const entries = [
 <template>
   <section class="start" aria-label="Playground 引导">
     <h2>想从哪里开始？</h2>
-    <p class="studio">这里用来试用组件、生成接入代码，不会自动保存乐谱。如果只是想写谱或编辑本地文件，直接去 <a href="../studio/" target="_blank" rel="noopener">Nota Studio <ArrowRight /></a>。</p>
+    <p class="intro">这里用来试用组件、生成接入代码，不会自动保存乐谱。如果只是想写谱或编辑本地文件，直接去 <a href="https://nota.tonyliu.net/" target="_blank" rel="noopener"><span class="studio-name">Nota <span>Studio</span></span> <ArrowRight /></a>。</p>
     <div class="paths">
       <div class="writing">
         <h3>{{ resume ? '回到刚才的乐谱' : '动手写一段旋律' }}</h3>
@@ -70,8 +70,8 @@ const entries = [
 .start { max-width: 1040px; margin: clamp(24px, 6vh, 80px) auto; color: var(--ink); }
 h2, h3, p { margin: 0; }
 h2 { font: 700 clamp(34px, 4vw, 56px)/1.2 Georgia, 'Songti SC', 'Noto Serif CJK SC', serif; }
-.studio { margin-top: 12px; }
-.studio a { display: inline-flex; gap: 3px; vertical-align: middle; }
+.intro { margin-top: 12px; }
+.intro a { display: inline-flex; gap: 3px; vertical-align: middle; }
 .paths { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 7%; }
 .writing { display: flex; flex-direction: column; padding: 32px; background: #f5f7fb; border-radius: 10px; }
 h3 { font-size: 24px; overflow-wrap: anywhere; }

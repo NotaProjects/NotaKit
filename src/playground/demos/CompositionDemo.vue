@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { Check, ChevronDown, ChevronUp, Grip, Keyboard, Pencil, RotateCcw } from '@lucide/vue'
-import { NotaKeyboard, NotaToolbar, NotaView, useNotaEditor, type PanelLayout } from '../../index'
+import { NotaKeyboard, NotaToolbar, NotaView, useNotaEditor, type PanelLayout } from '@notakit/vue'
 import { useFloatingToolbar } from './floating'
 import type { Scene } from '../scenes'
 

@@ -1,19 +1,31 @@
 import type { Score } from '../core/score'
-import { fifthsOf, topSteps } from './types'
+import type { Editor } from '../core/edit'
 
-export function contextAt(s: Score, index: number, measure?: number, voice?: number) {
-  const tl = s.timeline
-  const bar = tl.bars.findIndex((b) => b.id === measure)
-  const event = bar >= 0 ? undefined : tl.items[index < 0 ? s.notes.length - 1 : index]
-  const lane = Array.from(tl.voices).find(([, id]) => id === voice)?.[0]
-  const staff = tl.parts.find((s) => lane && s.lanes.includes(lane))
-  const change = bar < 0 ? undefined : [...tl.clefs].reverse().find(
-    c => c.staff === (staff ?? tl.parts[0])?.id && (c.bar < bar || (c.bar === bar && c.beat === 0))
-  )
-  const clef = event?.clef ?? change?.clef ?? staff?.clef ?? tl.header.clef ?? 'treble'
+export function contextAt(s: Score, index: number, measure?: number, voice?: number, after = false) {
+  const { bars, items, parts, voices } = s.timeline
+  const c = s.snapshot.contexts
+  const event = measure === undefined ? items[index] : undefined
+  const bar = event ? bars[event.bar] : bars.find(b => b.id === measure) ?? bars[0]
+  const signatures = bar ? c.bars[bar.id] : c.header
+  const lane = Array.from(voices).find(([, id]) => id === voice)?.[0]
+  const staff = event?.staffId ?? parts.find(p => lane && p.lanes.includes(lane))?.id ?? parts[0]?.id
+  const id = event?.note.id
+  const change = id === undefined ? signatures.clefs[staff]
+    : (after ? c.after[id] : undefined) ?? c.active[id]
+  const reference = id === undefined ? signatures.references[voice ?? voices.values().next().value!] : c.references[id]
   return {
-    fifths: bar >= 0 ? fifthsOf(tl.bars[bar].key) : (event?.fifths ?? s.fifths),
-    top: topSteps[clef],
-    bar: bar >= 0 ? bar : (event?.bar ?? 0),
+    key: bar?.key ?? s.notation.header.key ?? 'C',
+    fifths: signatures.fifths,
+    top: change ? c.change_tops[change] : c.tops[staff],
+    reference,
   }
+}
+
+export function inputContext(editor: Editor, chord = false) {
+  const { score, cursor, note, state } = editor
+  const voice = state.voice ?? (state.lane ? score.timeline.voices.get(state.lane) : undefined)
+  const i = cursor - 1
+  const index = !note && voice && score.timeline.items[i]?.voice !== voice ? -1 : i
+  return contextAt(score, index, note ? undefined : state.measure, voice,
+    !chord && !state.chording && (!note || state.entering) && note?.kind !== 'blankBar')
 }

@@ -50,6 +50,7 @@ pub struct EditorSession {
     ids: Ids,
     past: VecDeque<State>,
     future: Vec<State>,
+    pub(crate) positions: std::sync::OnceLock<crate::intents::Positions>,
 }
 
 impl EditorSession {
@@ -67,6 +68,7 @@ impl EditorSession {
             ids,
             past: VecDeque::new(),
             future: Vec::new(),
+            positions: Default::default(),
         }
     }
 
@@ -129,6 +131,7 @@ impl EditorSession {
         let changed = tx.state.score != self.state.score;
         if changed {
             check(&tx.state.score)?;
+            self.positions.take();
             self.ids = tx.ids;
             self.future.clear();
             if self.past.len() == HISTORY_LIMIT {
@@ -175,6 +178,7 @@ impl EditorSession {
         let Some(previous) = self.past.pop_back() else {
             return false;
         };
+        self.positions.take();
         self.future
             .push(std::mem::replace(&mut self.state, previous));
         true
@@ -184,6 +188,7 @@ impl EditorSession {
         let Some(next) = self.future.pop() else {
             return false;
         };
+        self.positions.take();
         self.past
             .push_back(std::mem::replace(&mut self.state, next));
         true

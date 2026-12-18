@@ -32,6 +32,8 @@ h1 { font-size: clamp(44px,5.7vw,84px); letter-spacing: -.035em }
 .hero .actions { justify-content: center; gap: 32px }
 .primary { padding: 11px 22px; background: var(--blue); color: white; border-radius: 5px; gap: 14px }
 .primary:hover { background: #1549ac; text-decoration: none }
+.hero .studio-action { background: #232932 }
+.hero .studio-action:hover { background: #303844 }
 .hero-score { margin: 58px auto 0; max-width: 980px }
 figcaption { display: flex; align-items: center; gap: 14px; font: 15px var(--serif); color: #676358 }
 figcaption span { font-weight: bold; color: var(--ink); font-size: 21px; letter-spacing: .12em }
@@ -144,7 +146,7 @@ nav:has(.site-switcher) a { white-space: nowrap }
   nav:has(.site-switcher) { gap: 12px }
   nav:has(.site-switcher) a svg { display: none }
 }
-@media (max-width: 440px) {
+@media (max-width: 460px) {
   nav:has(.site-switcher) {
     display: grid;
     grid-template-columns: repeat(4, auto);

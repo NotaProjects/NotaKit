@@ -49,6 +49,7 @@ pub(crate) enum Target {
     Group(GroupId),
 }
 
+#[derive(Clone)]
 pub(crate) struct Slot {
     pub measure: usize,
     pub voice: VoiceId,
@@ -97,6 +98,17 @@ impl Slot {
             }
         }
         false
+    }
+
+    pub fn nodes<'m>(&self, music: &'m Music) -> &'m [Node] {
+        let mut seq = music.measures[self.measure].voices[&self.voice].as_slice();
+        for i in &self.parents {
+            let Node::Tuplet(t) = &seq[*i] else {
+                unreachable!()
+            };
+            seq = &t.children;
+        }
+        seq
     }
 
     pub fn sequence<'m>(&self, music: &'m mut Music) -> &'m mut Vec<Node> {

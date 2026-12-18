@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
-import { NotaKeyboard, NotaToolbar, NotaView, NotaPanel, NotaDynamicPanel, useNotaEditor, type ToolRequest } from '../../index'
+import { NotaKeyboard, NotaToolbar, NotaView, NotaPanel, NotaDynamicPanel, useNotaEditor, type ToolRequest } from '@notakit/vue'
 
 const source = defineModel<string>('source', { required: true })
 defineProps<{ toolbar: boolean; keyboard: boolean }>()

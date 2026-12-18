@@ -1,4 +1,5 @@
-export type Signature = 'key' | 'time' | 'clef'
+import type { ScoreTarget, Signature } from '../../../headless/commands/signatureCommands'
+export type { Signature }
 export const markGroups = { dynamic: '力度', tempo: '速度与表情', playing: '奏法与装饰', repeats: '反复与跳转', blanks: '留空与标注',
   notes: '音符', rhythm: '节奏与连线', bars: '谱号与小节', harmony: '和声与歌词', voices: '谱表与声部'
 } as const
@@ -20,7 +21,7 @@ export function openTool(page: ToolbarPage): ToolPage {
   }
 }
 
-export type ToolPage = {
+export type ToolPage = ScoreTarget & {
   /** 宿主接管调号、拍号、谱号候选值时，面板不直接修改乐谱。 */
   chooseSignature?: (value: string, cancel: boolean) => void
   /** 独立面板由宿主提供设置导航时，只显示指定设置的内容。 */
@@ -31,10 +32,5 @@ export type ToolPage = {
   /** 打开符号库时预选的记号，使用 markCatalog 中当前分类下的键。 */
   markName?: string
   kind: Signature | 'lyrics' | 'display' | 'marks' | 'tuplet' | 'help' | 'barline' | 'annotation' | 'finger' | 'metronome'
-  before?: boolean
-  at?: number
-  mark?: number
-  bar?: number
-  staff?: string
   picking?: boolean
 }

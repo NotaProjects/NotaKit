@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { Pause, Play, Square } from '@lucide/vue'
-import { createPlayer } from '../../audio'
-import { buildPlaybackTimeline, type PlaybackPosition, type PlaybackTimeline, type PlaybackSession } from '../../view'
-import { exportMIDI } from '../../../formats/midi'
+import { createPlayer } from '@notakit/audio'
+import { buildPlaybackTimeline, type PlaybackPosition, type PlaybackTimeline, type PlaybackSession } from '@notakit/vue'
+import { exportMIDI } from '@notakit/formats/midi'
 
 const props = defineProps<{ editor?: PlaybackSession; source?: string }>()
 const emit = defineEmits<{ cursor: [value: PlaybackPosition | null] }>()

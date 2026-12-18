@@ -1,4 +1,4 @@
-import type { Session } from '@engine/nota_wasm'
+import type { PageLayout, Session } from '@engine/nota_wasm'
 import type { Timeline } from '../notation/timeline'
 import type { Command } from '../core/snapshot'
 import type { Score } from '../core/score'
@@ -22,6 +22,8 @@ export interface LayoutSize {
   overflowMessage?: string
 }
 export interface LayoutResult {
+  /** 编辑视图的单页更新。svg 仅包含该页，hits 和 pages 仍为整谱。页码从 0 开始。 */
+  updatedPage?: number
   hits?: Hit[]
   size: LayoutSize
   pages?: number[]
@@ -42,9 +44,13 @@ export interface BeatIssue {
   voice?: number
 }
 
-export function layout(session: Session, score: Score, view: View, options: RenderOptions, preview?: Command): Fragment {
+export function layout(session: Session, score: Score, view: View, options: RenderOptions, preview?: Command, cache?: PageLayout): Fragment {
   const mode = view === 'original' ? 'jianpu' : view
-  const result = decodeLayout(getEngine().layout(session, encodeOptions({ ...options, mode }), preview && JSON.stringify(preview)))
+  const settings = encodeOptions({ ...options, mode })
+  const engine = getEngine()
+  const result = decodeLayout(cache && !preview
+    ? cache.layout(engine, session, settings)
+    : engine.layout(session, settings, preview && JSON.stringify(preview)))
   if (!('hits' in result) || !Array.isArray(result.hits)) throw Error('无法定位谱面元素')
   return { ...result, hits: result.hits, timeline: score.timeline, issues: score.timeline.issues }
 }

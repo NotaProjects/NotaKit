@@ -3,7 +3,7 @@ import { Editor } from '../src/core/edit'
 import { pitchName } from '../src/core/pitch'
 import { bars } from '../src/core/score'
 import { writeSource, SourceError } from '../src/notation'
-import { blank, syntaxSamples as samples } from '../src/playground/samples'
+import { blank, syntaxSamples as samples } from '../src/examples/samples'
 
 function open(source: string) {
   const editor = new Editor(source)

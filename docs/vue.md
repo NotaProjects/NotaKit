@@ -22,7 +22,7 @@ pnpm add ./notakit-vue-0.1.0.tgz
 
 在 [Playground 的接入选项](https://visotc.github.io/NotaKit/playground/#setup) 中选取「标题与署名」示例，修改主色、谱式和输入方式，观察谱面和生成的 Vue 代码。勾选「临时隐藏谱头」会生成 `:layout-options="{ showHeader: false }"`，保留原始谱码。复制代码时会带上当前乐谱，请先检查标题和歌词。
 
-Playground 只记住界面偏好，乐谱随页面关闭而丢弃。文件拖入和[转到 Studio](playground.md#在-studio-中继续编辑)由演示页面实现。嵌入组件后，保存位置与时机由宿主决定，详见[保存方式](capabilities.md#保存方式)。
+Playground 只记住界面偏好，乐谱随页面关闭而丢弃。文件拖入和[下载分享](playground.md#下载和分享)由演示页面实现。嵌入组件后，保存位置与时机由宿主决定，详见[保存方式](capabilities.md#保存方式)。
 
 ```vue
 <script setup lang="ts">
@@ -184,6 +184,8 @@ const questions = ref([
 
 布局由宿主页面控制。工具栏和谱面分别放置。拖动时，停靠位保留原高度并捕获指针，Vue 的 `<Teleport to="body">` 把工具栏移到页面外层。工具栏与谱面仍使用同一个 `editor`，音符拖动由 `NotaView` 处理。用 `v-if` 挂载或卸载控件，把 `useNotaEditor()` 留在父组件里，选区和撤销历史就能保留。打印时隐藏手柄、开关和底栏，谱面会自动使用干净的打印副本。
 
+自制工具栏可以从 `@notakit/vue` 导入 `NotaToolButton` 和 `useFloatingPanel`。按钮通过默认插槽显示内容，`label` 提供无障碍名称，`shortcut`、`hint` 和 `disabled` 可选。`useFloatingPanel(panel, home?)` 接受面板和停靠位的元素引用。将返回的 `floating` 绑定到面板的 `:style`，在手柄上使用 `v-on="handle"`，调用 `reset()` 归位。参见[浮动工具栏示例源码](../src/playground/demos/floating.ts)。
+
 在「自由组合」里点「接入代码」可复制所选场景的完整 Vue 示例。示例使用当前谱码、当前题号和控件开关状态，浮动示例包含拖动和边界处理。切换场景保留本页的乐谱，刷新页面会恢复初始示例。
 
 ### 状态与控制
@@ -265,6 +267,10 @@ const { state } = editor
 | 无谱线 | `symbols`、`symbolCursor`、`symbolCount` | `writeSymbol(name)`，`moveSymbol(position)`，`deleteSymbol('before')` |
 
 选择模式下，`Delete`、退格键和 `editor.remove()` 共用 `selectionDelete` 配置。默认值 `rest` 在原拍位补等时值休止符并选中它。选中某个声部的完整满拍小节时，删除后变为全小节休止。只选中和弦内的一个音时保留其余音。需要连同时值移除时，用 `<NotaEditor selection-delete="remove" />` 或 `useNotaEditor({ selectionDelete: 'remove' })`。录入中退格始终回退，「清空本节」始终留白。
+
+- `state.capabilities` 提供当前音乐选区的操作限制。独立符号和未就绪状态下为 `undefined`。其中 `link`、`tuplet`、`insertGrace` 和 `split` 为 `null` 表示可用，字符串给出不可用原因。只读和工具模式另由界面控制。
+- `previewMeasure(bar, action)` 查询插入或删除小节对重复组的影响，`action` 为 `'before'`、`'after'` 或 `'delete'`。有结果时，`affected` 给出受影响的对象 ID，`policies` 给出可选策略。确认后用 `editMeasure(bar, action, at, policy)` 提交。位置或乐谱变化后应重新查询并确认。
+- `copyMusic(bar?)` 导出谱内片段，`pasteMusic(clip, after?)` 粘贴。使用 `await editor.cutMusic(write, bar?)` 剪切时，宿主的 `write(clip)` 必须在写入成功后才完成 Promise。失败时抛错，编辑器保留原内容。保存整谱见下文的 `getScoreJSON()`。不依赖 Vue 的用法见[无框架编辑会话](editor.md)。
 
 选中音符后，`writePitch` 修改音高。进入连续录入后，它在光标处插入新音。开启和弦模式，点击已有音高可移除该音，保留最后一个音。`useNotaEditor({ pitchInput: 'register' })` 默认让实体按键使用键盘音区，`'nearby'` 按相邻音确定音区。修改选区或预选输入状态不会产生新的撤销步骤。批量修改一组音的力度或符头可一次撤销。
 

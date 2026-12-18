@@ -6,6 +6,43 @@ use nota_score::*;
 
 impl Transaction {
     pub(crate) fn run(&mut self, command: Command, previous: &NotaScore) -> Result<()> {
+        let command = match command {
+            Command::Relation { intent } => Command::Batch {
+                commands: intent.commands(self.state.score.music()?)?,
+            },
+            Command::EditMeasure {
+                measure,
+                action,
+                voice,
+                policy,
+            } => Command::Batch {
+                commands: crate::measure_commands(
+                    self.state.score.music()?,
+                    measure,
+                    action,
+                    voice,
+                    policy,
+                )?,
+            },
+            Command::Write { intent } => {
+                return self.run(intent.plan(previous.music()?)?, previous)
+            }
+            Command::Rhythm { events, duration } => {
+                let commands = events
+                    .into_iter()
+                    .rev()
+                    .map(|event| Command::SetDuration { event, duration })
+                    .collect();
+                return self.run(Command::Batch { commands }, previous);
+            }
+            Command::Erase { events, note, mode } => {
+                return self.erase(events, note, mode, previous)
+            }
+            Command::EditTuplet { events, action } => {
+                return self.edit_tuplet(events, action, previous)
+            }
+            other => other,
+        };
         if let Command::Batch { commands } = command {
             // 同一次移调中的两端都改完后再判断延音线是否仍然成立。
             // 批改时值时，后一步可能覆盖前一步新建的延音线，须逐步修复引用。
@@ -100,7 +137,13 @@ impl Transaction {
             MoveToVoice { start, end, voice } => self.move_to_voice(start, end, voice)?,
             MakeGrace { start, end, after } => self.make_grace(start, end, after)?,
             GroupStaves { staves, brace } => self.group_staves(staves, brace)?,
-            Batch { .. }
+            Relation { .. }
+            | EditMeasure { .. }
+            | Write { .. }
+            | Rhythm { .. }
+            | Erase { .. }
+            | EditTuplet { .. }
+            | Batch { .. }
             | SetSymbols { .. }
             | SpliceSymbols { .. }
             | SetView { .. }

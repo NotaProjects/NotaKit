@@ -1,44 +1,7 @@
 use crate::header::*;
 use nota_score::*;
 
-pub fn dynamic(name: &str) -> bool {
-    matches!(
-        name,
-        "pppp"
-            | "ppp"
-            | "pp"
-            | "p"
-            | "mp"
-            | "mf"
-            | "f"
-            | "ff"
-            | "fff"
-            | "ffff"
-            | "sf"
-            | "sfz"
-            | "sffz"
-            | "fp"
-            | "fz"
-            | "rfz"
-    )
-}
-pub fn tempo(name: &str) -> bool {
-    matches!(
-        name,
-        "tempo"
-            | "largo"
-            | "adagio"
-            | "andante"
-            | "moderato"
-            | "allegro"
-            | "presto"
-            | "rit"
-            | "rall"
-            | "accel"
-            | "aTempo"
-            | "tempoI"
-    )
-}
+pub use nota_score::mark_rules::{dynamic, scope, tempo};
 pub fn harmony(name: &str) -> bool {
     matches!(name, "chord" | "function" | "roman" | "figures")
 }
@@ -144,16 +107,6 @@ pub fn identifier(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
-}
-
-pub fn scope(name: &str, voice: &Voice) -> Scope {
-    if tempo(name) {
-        Scope::Global
-    } else if matches!(name, "pedal" | "pedalUp" | "toClef") {
-        Scope::Staff(voice.staff)
-    } else {
-        Scope::Voice(voice.id)
-    }
 }
 
 pub fn fixed(name: &str) -> bool {

@@ -58,12 +58,13 @@ export function bindSignatures(svg: SVGSVGElement, fragment: Fragment, open: (pa
     const index = Number(match[2])
     if (field === 'clef') {
       const staff = timeline.parts[Number(match[3])]
-      const ref = [...timeline.clefs].reverse().find(c => c.staff === staff?.id && (c.bar < index || (c.bar === index && !c.beat)))
+      const ref = timeline.clefs.find(c => c.id === timeline.bars[index]?.signatures.clefs[staff?.id])
       picker(field, hit.ink, { staff: staff?.name, at: ref?.at, mark: ref?.id, bar: ref?.bar })
     } else {
       const bar = timeline.bars[index]
-      const at = field === 'key' ? bar?.keyAt : bar?.timeAt
-      picker(field, hit.ink, { at, bar: at === undefined ? (index || undefined) : timeline.items[at].bar })
+      const source = field === 'key' ? bar?.signatures.key : bar?.signatures.meter
+      const origin = source ? timeline.bars.findIndex(b => b.id === source) : undefined
+      picker(field, hit.ink, { bar: origin, at: origin === undefined ? undefined : timeline.bars[origin].items[0]?.index })
     }
   }
 }

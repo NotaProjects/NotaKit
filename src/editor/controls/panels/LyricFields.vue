@@ -14,9 +14,10 @@ const position = computed(() => line.value.findIndex(t => t.index === props.edit
 const rows = ref(1)
 const verses = computed(() => line.value.reduce((n, t) => Math.max(n, t.note.lyrics.length), rows.value))
 const spanOptions = computed(() => {
-  const remaining = line.value.slice(position.value)
-  const next = remaining.findIndex((item, i) => i > 0 && item.note.lyrics[verse.value - 1])
-  return next < 0 ? remaining : remaining.slice(0, next)
+  const current = line.value[position.value]
+  if (!current) return []
+  const ids = new Set(props.editor.lyricTargets(current.note.id, verse.value).ends)
+  return line.value.filter(item => ids.has(item.note.id))
 })
 function inline() {
   useNotaPanels(props.editor).close()

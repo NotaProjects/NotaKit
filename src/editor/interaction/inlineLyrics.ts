@@ -1,5 +1,5 @@
 import { nextTick, onScopeDispose, shallowRef, watch } from 'vue'
-import { remove, update } from '../../core/commands'
+import { syllables } from '../../core/commands'
 import type { Editor } from '../../core/edit'
 import type { InteractionContext } from '../useNotaEditor'
 import type { ViewHost } from '../view/viewHost'
@@ -26,19 +26,10 @@ export function inlineLyrics(host: ViewHost, editor: Editor, ctx: InteractionCon
   const line = () => ctx.api.state.lyrics
   // 已经在面板指定延音的字占用整个范围，续填从范围后的音开始。
   function writable(verse: number) {
-    const spans = new Map<number, number>()
-    for (const { kind: { Lyric: lyric } } of editor.score.snapshot.score.body.Music!.marks) {
-      if (lyric?.verse === verse && lyric.end) spans.set(lyric.start, lyric.end)
-    }
     const items = line()
-    const positions = new Map(items.map((item, i) => [item.note.id, i]))
-    let until = -1
-    return items.filter(({ note }, i) => {
-      const covered = i <= until
-      const end = spans.get(note.id)
-      if (end) until = Math.max(until, positions.get(end) ?? i)
-      return !covered || !!note.lyrics[verse - 1]
-    })
+    if (!items.length || verse < 1 || verse > 65535) return []
+    const ids = new Set(ctx.api.lyricTargets(items[0].note.id, verse).writable)
+    return items.filter(({ note }) => ids.has(note.id))
   }
   let composing = false
   let anchor: SVGRectElement | undefined
@@ -95,7 +86,7 @@ export function inlineLyrics(host: ViewHost, editor: Editor, ctx: InteractionCon
   function preview() {
     const here = current.value
     if (!here || editor.note?.id !== here.id || editor.note.lyrics[here.verse - 1]) return
-    return update(undefined, { Lyric: { start: here.id, verse: here.verse, text: '字' } })
+    return syllables(here.id, ['字'], here.verse)
   }
   watch(() => editor.note?.id, id => {
     if (current.value && current.value.id !== id) close()
@@ -128,13 +119,10 @@ export function inlineLyrics(host: ViewHost, editor: Editor, ctx: InteractionCon
       input.select()
       return
     }
-    const marks = editor.score.snapshot.score.body.Music!.marks
     const commands = words.flatMap((word, i) => {
       const note = items[start + i].note
       if (word === (note.lyrics[verse - 1] ?? '')) return []
-      const old = marks.find(m => m.kind.Lyric?.start === note.id && m.kind.Lyric.verse === verse)
-      if (!word) return old ? [remove(old.id)] : []
-      return [update(old?.id, { Lyric: { ...old?.kind.Lyric, start: note.id, verse, text: word } })]
+      return [syllables(note.id, [word], verse)]
     })
     if (commands.length && !editor.apply(commands)) return
     const advance = words.length > 1 || /\p{Script=Han}/u.test(text)

@@ -13,7 +13,7 @@
 
 ## 编辑器
 
-在 [Playground](playground.md) 中可以试用下列操作。要保留乐谱，请下载文件或[转到 Studio](playground.md#在-studio-中继续编辑) 后另存。
+在 [Playground](playground.md) 中可以试用下列操作。要保留乐谱，请[下载乐谱文件](playground.md#下载和分享)。
 
 `NotaEditor` 组合默认布局。使用 [共享编辑实例](vue.md#自定义编辑布局) 可分开挂载工具栏、谱面和软键盘。可编辑视图各自维护焦点、命中位置和拖动预览，绑定同一实例的只读视图只同步正式谱面。
 

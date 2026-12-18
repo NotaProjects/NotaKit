@@ -58,8 +58,26 @@ test('缩放后根据调号和五线谱位置落音，拖动产生一次可撤�
   await page.mouse.move(x, top.y)
   await page.mouse.down()
   await page.mouse.move(x, bottom.y, { steps: 8 })
-  await expect.poll(async () => (await notes(page, 'staff').first().boundingBox())!.y).toBeGreaterThan(target.y + 10)
+  const preview = page.locator('.screen .pitch-preview')
+  await expect(preview).toBeVisible()
+  // 预览落在下边线，原谱的命中框和音高保持到松手。
+  const inkY = await preview.evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas
+    const pixels = canvas.getContext('2d')!.getImageData(0, 0, width, height).data
+    const box = canvas.getBoundingClientRect()
+    let sum = 0, count = 0
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] <= 128) continue
+      sum += Math.floor(i / (4 * width)) + .5
+      count++
+    }
+    return box.y + box.height * sum / count / height
+  })
+  expect(Math.abs(inkY - bottom.y)).toBeLessThan(2)
+  expect(await notes(page, 'staff').first().boundingBox()).toEqual(target)
+  await expect(status(page)).toContainText('F♯5')
   await page.mouse.up()
+  await expect(preview).toBeHidden()
   await expect(status(page)).toContainText('E4')
   await page.keyboard.press('Control+z')
   await expect(status(page)).toContainText('F♯5')

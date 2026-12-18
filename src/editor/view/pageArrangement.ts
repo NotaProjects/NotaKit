@@ -41,24 +41,31 @@ export function arrangePages(svg: SVGSVGElement, fragment: LayoutResult, columns
   const translations = starts.map((top, i) => {
     const x = (i % columns) * (width + gap)
     const y = offsets[i] - top
-    const group = svg.firstElementChild!.children[i]
-    group.setAttribute('transform', 'translate(' + x + ' ' + y + ') ' + (group.getAttribute('transform') || ''))
+    placePage(svg.firstElementChild!.children[i], { x, y })
     sheets.append(document.createElement('span'))
     return { x, y }
   })
   svg.setAttribute('viewBox', [0, 0, totalWidth, totalHeight].join(' '))
   svg.setAttribute('width', totalWidth * fragment.ptPerUnit + 'pt')
   svg.setAttribute('height', totalHeight * fragment.ptPerUnit + 'pt')
+  translateHits(fragment, pageHeight, translations)
+  return { sheets, offsets, gap, gridGap: gap / totalHeight * 100 + '% ' + gap / totalWidth * 100 + '%', translations, pageHeight }
+}
+
+export function placePage(group: Element, { x, y }: { x: number; y: number }) {
+  group.setAttribute('transform', 'translate(' + x + ' ' + y + ') ' + (group.getAttribute('transform') || ''))
+}
+
+export function translateHits(fragment: LayoutResult, pageHeight: number, translations: { x: number; y: number }[]) {
   for (const hit of fragment.hits ?? []) {
     if (!hit.ink) continue
     const [l, t, r, b] = hit.ink
     const page = Math.floor((t + b) / 2 / pageHeight)
-    const { x, y } = translations[Math.min(starts.length - 1, Math.max(0, page))]
+    const { x, y } = translations[Math.min(translations.length - 1, Math.max(0, page))]
     hit.ink = [l + x, t + y, r + x, b + y]
     if (hit.m) {
       hit.m[2] += x
       hit.m[5] += y
     }
   }
-  return { sheets, offsets, gap, gridGap: gap / totalHeight * 100 + '% ' + gap / totalWidth * 100 + '%' }
 }

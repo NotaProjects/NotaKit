@@ -1,27 +1,25 @@
 <script setup lang="ts">
 import ThemeColor from './settings/ThemeColor.vue'
 import { computed, defineAsyncComponent, nextTick, onUnmounted, ref, shallowRef, useTemplateRef } from 'vue'
-import type { PlaybackPosition } from '../engine/performance'
 import {
   Ellipsis, FolderOpen, Share2, Printer, FilePlus2, CodeXml, Copy, X, ArrowUpRight,
   PanelTop, TextCursorInput, Keyboard, FilePenLine, PanelsTopLeft,
 } from '@lucide/vue'
-import NotaEditor from '../editor/NotaEditor.vue'
-import NotaView from '../editor/NotaView.vue'
 import { compositionExample, vueExample } from './demos/example'
 import StartPage from './StartPage.vue'
 import InlineDemo from './demos/InlineDemo.vue'
 import EditorOptions from './settings/EditorOptions.vue'
-import { useNotaPanels, type EditorMode, type KeyboardTool } from '../index'
+import {
+  NotaEditor, NotaView, useNotaPanels, parseSource,
+  type PlaybackPosition, type Display, type EditorMode, type KeyboardTool,
+} from '@notakit/vue'
 import HeadlessDemo from './demos/HeadlessDemo.vue'
 import CompositionDemo from './demos/CompositionDemo.vue'
 import { inlineScores, melody, questions, type Scene } from './scenes'
 import SourcePanel from './SourcePanel.vue'
-import { parseSource, type Display } from '../notation'
-import { openDropWindow } from '../../studio/src/services/dropWindow'
 import TransferDialog from './transfer/TransferDialog.vue'
 import { downloadFile, usePreferences } from './settings/preferences'
-import { blank, defaultSample, sampleGroups, samples, syntaxSamples } from './samples'
+import { blank, defaultSample, sampleGroups, samples, syntaxSamples } from '../examples/samples'
 
 const editor = ref<InstanceType<typeof NotaEditor>>()
 const PlaybackDemo = defineAsyncComponent(() => import('./demos/PlaybackDemo.vue'))
@@ -196,20 +194,7 @@ function restoreDraft(title: string, data: string) {
   name.value = title
   revision.value++
 }
-const windows = new AbortController()
-onUnmounted(() => windows.abort())
-function continueInStudio() {
-  const text = preview.value ? valid.value : source.value
-  if (!text.trim()) return notify('请先输入乐谱')
-  if (parseSource(text).snapshot.score.body.Symbols) {
-    notify('Studio 暂不支持无谱线符号，请在 Playground 中继续编辑')
-    return
-  }
-  const file = new File([text], (previewSample || name.value) + '.nota', { type: 'text/plain' })
-  if (!openDropWindow(Promise.resolve({ file, unsaved: true }), notify, windows.signal, '../studio/')) {
-    notify('浏览器拦截了新窗口，请允许弹窗后重试，或下载乐谱文件后在 Studio 打开')
-  }
-}
+
 const transfer = ref<'share' | 'open'>()
 const transferDialog = useTemplateRef('transferDialog')
 const dragging = ref(false)
@@ -300,8 +285,7 @@ function print() {
         </div>
         <div class="resources">
           <button v-if="!start" :aria-expanded="showCode" @click="toggleCode"><CodeXml />接入代码</button>
-          <button v-if="!start && !composing" :disabled="!canExport" @click="continueInStudio" aria-label="在 Studio 中继续编辑"><span class="studio-label">在 Studio 中继续编辑</span><span class="studio-short">去 Studio</span><ArrowUpRight /></button>
-          <a v-else href="../studio/" :target="start && !hasWork ? '_self' : '_blank'" rel="noopener">Studio<ArrowUpRight /></a>
+          <a v-if="start || composing" href="https://nota.tonyliu.net/" :target="start && !hasWork ? '_self' : '_blank'" rel="noopener"><span class="studio-name">Nota <span>Studio</span></span><ArrowUpRight /></a>
           <a :href="docs + 'vue.md'" target="_blank" rel="noopener">文档<ArrowUpRight /></a>
           <a :href="repo" target="_blank" rel="noopener">GitHub<ArrowUpRight /></a>
         </div>

@@ -1,17 +1,15 @@
-import { wholeBars, copyMusic, pasteMusic, type MusicClip } from './clipboard'
-import { affectedRepeats, structureCommands } from './structureCommands'
+import { wholeBars, copyMusic, cutMusic, pasteMusic, type MusicClip } from './clipboard'
+import { structureCommands } from './structureCommands'
 import type { PageOptions, PrintFonts, ScoreHeader } from '../../engine/input'
 import type { Editor } from '../../core/edit'
-import { point, remove, update } from '../../core/commands'
-import { unitOf } from '../../core/score'
+import { point, relation, remove, update } from '../../core/commands'
 import { pitchName } from '../../core/pitch'
 import { addMark, boundaryCommand, lineName, marksAt } from '../../notation/modify'
-import { tupletAt } from '../../notation/tuplets'
-import { changeSignature, localSettings } from './signatureCommands'
-import type { Signature, ToolPage } from '../controls/toolbar/toolPage'
-import { insert } from '../symbols/input'
+import { tuplets } from '../../notation/tuplets'
+import { changeSignature, localSettings, type Signature, type ScoreTarget } from './signatureCommands'
+import { insert } from './symbols'
 
-export type ScoreTarget = Pick<ToolPage, 'bar' | 'at' | 'staff' | 'before' | 'mark'>
+export type { ScoreTarget, Signature }
 export type PrintOptions = PageOptions & { fonts?: PrintFonts; hide?: readonly string[]; width?: string; bar_numbers?: 'system' | 'off' | { every: number }; lines?: 'auto' | 'phrase' | { fixed: number }; line_gap?: string }
 const breakKinds = { Auto: 'auto', Line: 'line', Page: 'page' } as const
 export type MeasureBreak = typeof breakKinds[keyof typeof breakKinds]
@@ -37,28 +35,21 @@ export function createNotationCommands(active: () => Editor, read: () => Editor)
     const id = mark ?? target?.marks.find(m => m.name === 'tempo')?.id
     return ed.score.snapshot.score.body.Music?.marks.find(m => m.id === id && m.kind.Point?.name === 'tempo')
   }
-  function tuplets(ed: Editor) {
-    const { first, last, count } = ed.selection
-    const current = tupletAt(ed.score, first)
-    const existing = current && (count === 1 || (first === current.first && last >= current.last)) ? current : undefined
-    const previous = !existing && count === 1 ? tupletAt(ed.score, first - 1) : undefined
-    const adjacent = previous?.canExtend && previous.last + 1 === first ? previous : undefined
-    return { existing, adjacent }
-  }
   return {
     ...structureCommands(active, read),
     selectedMeasures() { return wholeBars(read()) },
     copyMusic(bar?: number) { return copyMusic(read(), bar) },
+    cutMusic(write: (clip: MusicClip) => Promise<void>, bar?: number) { return cutMusic(active, write, bar) },
     pasteMusic(clip: MusicClip, after?: number) { return pasteMusic(active(), clip, after) },
     selectTarget(event?: number, measure?: number) {
       const ed = active()
       if (measure) {
-        const index = ed.score.timeline.bars.findIndex(b => b.id === measure)
+        const index = ed.score.timeline.barIndex.get(measure) ?? -1
         if (index < 0) return false
         ed.selectMeasure(measure)
         return true
       }
-      const index = ed.score.notes.findIndex(n => n.id === event)
+      const index = event === undefined ? -1 : ed.score.timeline.byId.get(event)?.index ?? -1
       if (index < 0) return false
       if (!ed.selection.indices.includes(index)) ed.select(index)
       return true
@@ -132,10 +123,8 @@ export function createNotationCommands(active: () => Editor, read: () => Editor)
       if (!bars[bar]) return false
       const index = bar + Number(action === 'after')
       const voice = barVoice(ed, at)
-      const keepRelative = policy === 'relative'
-      const commands = policy === 'expand' ? affectedRepeats(ed, index, action !== 'delete') : []
-      if (action === 'delete') return ed.apply([...commands, { type: 'deleteMeasure', measure: bars[bar].id, keepRelative }])
-      if (!ed.apply([...commands, { type: 'insertMeasure', before: bars[index]?.id, voice, keepRelative }])) return false
+      if (!ed.apply({ type: 'editMeasure', measure: bars[bar].id, action, voice, policy })) return false
+      if (action === 'delete') return true
       ed.selectMeasure(ed.score.timeline.bars[index].id, voice)
       return true
     },
@@ -165,11 +154,10 @@ export function createNotationCommands(active: () => Editor, read: () => Editor)
       const ed = active()
       const note = tone ?? ed.state.tone ?? ed.note?.pitches[0]?.id
       if (!note || !ed.note?.pitches.some(p => p.id === note)) return false
-      const id = ed.score.snapshot.score.body.Music?.marks.find(m =>
-        m.kind.Finger?.note === note && (mark === undefined || m.id === mark))?.id
-      if (value === undefined && !id) return false
-      ed.select(ed.state.selected, false, note)
-      return ed.apply(value === undefined ? remove(id!) : update(id, { Finger: { note, text: String(value) } }))
+      const event = ed.note!.id
+      const changed = ed.apply(relation({ kind: 'finger', event, note, mark, text: value?.toString() }))
+      if (changed) ed.select(ed.state.selected, false, note)
+      return changed
     },
     getTempo(mark?: number) {
       const existing = tempo(read(), mark)
@@ -200,32 +188,21 @@ export function createNotationCommands(active: () => Editor, read: () => Editor)
       return ed.apply(text === null ? remove(mark)
         : update(mark, { Point: { ...data, args: [text, ...data!.args.slice(1)] } }), true)
     },
-    getTuplets() { return tuplets(read()) },
+    getTuplets() {
+      const ed = read()
+      if (ed.symbols) return { existing: undefined, adjacent: undefined }
+      return tuplets(ed.score, ed.capabilities.tuplets)
+    },
     setTuplet(count: number, normal: number, action: 'apply' | 'extend' | 'remove' = 'apply', bracket?: boolean | null) {
       const ed = active()
-      const { existing, adjacent } = tuplets(ed)
-      const extend = action === 'extend'
-      const group = extend ? adjacent ?? existing : existing
-      const first = group?.first ?? ed.selection.first
-      const last = extend && group ? group.last + 1 : group && ed.selection.count === 1 ? group.last : ed.selection.last
-      if (first < 0 || (action !== 'apply' && !group)) return false
-      if (extend && !group?.canExtend) return false
-      if (action === 'apply' && ![count, normal].every(n => Number.isInteger(n) && n > 0 && n < 1000)) return false
-      if (existing && action === 'apply' && existing.count === count && existing.normal === normal &&
-          (ed.selection.count === 1 || existing.last === last) && bracket !== undefined) {
-        return ed.apply({ type: 'setTupletBracket', group: existing.id, bracket }, true)
-      }
-      const notes = ed.score.notes
-      const commands = []
-      if (group && extend) commands.push({ type: 'absorbNext', group: group.id })
-      else {
-        if (group) commands.push({ type: 'ungroup', group: group.id })
-        if (action !== 'remove') commands.push({ type: 'tuplet', start: notes[first].id, end: notes[last].id,
-          actual: count, normal, bracket: bracket === undefined ? group?.bracket : bracket, unit: group?.unit ?? unitOf(notes[first].duration) })
-      }
-      const changed = ed.apply(commands, true)
-      if (action !== 'remove' && (extend || tupletAt(ed.score, last)?.missing)) ed.select(last)
-      return changed
+      if (ed.symbols) return false
+      const { existing, adjacent } = ed.capabilities.tuplets
+      const group = action === 'extend' ? adjacent ?? existing : existing
+      if (action === 'apply' ? ed.capabilities.tuplet : !group || (action === 'extend' && group.extendReason)) return false
+      const intent = action === 'apply'
+        ? { kind: action, actual: count, normal, bracket, preserve: bracket === undefined }
+        : { kind: action, group: group!.id }
+      return ed.apply({ type: 'editTuplet', events: ed.eventIds, action: intent }, true)
     },
     setAccidentalDisplay(note: number, accidental: 'Force' | 'Courtesy' | 'Auto') {
       const ed = active()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import ThemeColor from './ThemeColor.vue'
-import { markGroups, type EditorMode, type KeyboardTool, type PanelMode } from '../../index'
+import { markGroups, type EditorMode, type KeyboardTool, type PanelMode } from '@notakit/vue'
 
 defineProps<{ mode: EditorMode }>()
 defineEmits<{ mode: [value: EditorMode] }>()

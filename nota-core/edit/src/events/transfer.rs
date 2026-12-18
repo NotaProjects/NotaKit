@@ -6,20 +6,16 @@ use std::collections::BTreeSet;
 impl Transaction {
     pub(crate) fn make_grace(&mut self, start: EventId, end: EventId, after: bool) -> Result<()> {
         let music = self.state.score.music_mut()?;
+        crate::intents::grace_range(music, start, end, after)?;
         let (slot, a, b) = range(music, start, end)?;
         let seq = slot.sequence(music);
         let picked = seq
             .drain(a..=b)
-            .map(|node| {
-                let Node::Event(e) = node else {
-                    return Err("请先拆开计时组，再转为倚音");
-                };
-                if e.notes().is_empty() || !e.before.is_empty() || !e.after.is_empty() {
-                    return Err("倚音需要不含子倚音的有音高事件");
-                }
-                Ok(e)
+            .map(|node| match node {
+                Node::Event(e) => e,
+                _ => unreachable!(),
             })
-            .collect::<std::result::Result<Vec<_>, _>>()?;
+            .collect::<Vec<_>>();
         let index = if after {
             a.checked_sub(1).ok_or("后倚音前面没有主音")?
         } else {

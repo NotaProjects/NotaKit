@@ -31,7 +31,7 @@ onUnmounted(() => window.removeEventListener('scroll', track))
         <a v-for="[id, name] in sections" :key="id" :href="'#' + id" :aria-current="current === id ? 'location' : undefined"><b>{{ id }}</b>{{ name }}</a>
       </div>
       <a href="./playground/">Playground <ArrowUpRight /></a>
-      <a href="./studio/">Studio <ArrowUpRight /></a>
+      <a href="https://nota.tonyliu.net/"><span class="studio-name">Nota <span>Studio</span></span> <ArrowUpRight /></a>
       <a :href="docs + 'vue.md'">文档</a>
       <a :href="repo">GitHub <ArrowUpRight /></a>
       <a v-if="otherSite" class="site-switcher" :href="otherSite.url">
@@ -42,9 +42,9 @@ onUnmounted(() => window.removeEventListener('scroll', track))
   <main id="top">
     <div class="wrap hero">
       <h1>把乐谱写进你的应用</h1>
-      <p>NotaKit 是一套可自由组合的 Vue 3 乐谱编辑与展示组件。<br />在 Studio 里写谱、试听和打印，在 Playground 里试用组件、生成接入代码。</p>
+      <p>NotaKit 是一套可自由组合的 Vue 3 乐谱编辑与展示组件。<br />在 Nota Studio 里写谱、试听和打印，在 Playground 里试用组件、生成接入代码。</p>
       <div class="actions">
-        <a class="primary" href="./studio/">打开 Studio <ArrowUpRight /></a>
+        <a class="primary studio-action" href="https://nota.tonyliu.net/"><span>打开 Nota <span>Studio</span></span> <ArrowUpRight /></a>
         <a href="./playground/">打开 Playground <ArrowUpRight /></a>
         <a href="#start">快速接入 <ArrowRight /></a>
       </div>

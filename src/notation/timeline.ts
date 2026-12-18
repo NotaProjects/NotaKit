@@ -1,5 +1,5 @@
 import { type Beat, type Score, allDurations } from '../core/score'
-import { type Sign, type Clef, type Header, fifthsOf, meter, type Display } from './types'
+import { type Sign, type Clef, type Header, meter, type Display } from './types'
 import { resolveClefs, type ClefChange } from './staffClefs'
 import { annotate } from './annotations'
 import { type Meter, type Snapshot, type EventData, type Boundary, value } from '../core/snapshot'
@@ -29,7 +29,6 @@ export interface Range {
   first: number
   last: number
   bracket?: boolean | null
-  missing?: number
   unit?: number
 }
 export interface Measure {
@@ -37,8 +36,7 @@ export interface Measure {
   items: Item[]
   time?: string
   key: string
-  keyAt?: number
-  timeAt?: number
+  signatures: Snapshot['contexts']['header']
   length: number
   pickup?: boolean
   left: Boundary
@@ -59,6 +57,9 @@ export interface Timeline {
   header: Header
   issues: BeatIssue[]
   voices: Map<string, number>
+  byId: Map<number, Item>
+  barIndex: Map<number, number>
+  lanes: Map<string, number[]>
 }
 
 export const timeline = (s: Score) => s.timeline
@@ -98,7 +99,7 @@ function beat(e: EventData): Beat {
 
 // 只按声部顺序建立供命中与面板读取的索引。拍位、诊断和连音容量来自 Rust。
 export function project(snapshot: Snapshot, source: string, order: number[]): Score {
-  const { score, timing } = snapshot
+  const { score, timing, contexts } = snapshot
   const { Music: m, Symbols: symbols } = score.body
   const staves = m?.parts.flatMap((p) => p.staves) ?? []
   const parts = snapshot.staff_order
@@ -113,13 +114,14 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
     lineGap: score.print.line_gap ?? undefined,
     hide: score.print.hide.length ? '(' + score.print.hide.join(',') + ')' : undefined,
   }
-  let key = header.key!,
-    time = header.time
+  const measures = new Map(m?.measures.map(b => [b.id, b]))
   const bars: Measure[] =
     m?.measures.map((bar, i) => {
-      key = bar.key ?? key
-      if (bar.meter) time = timeName(bar.meter)
+      const signatures = contexts.bars[bar.id]
+      const key = signatures.key ? measures.get(signatures.key)!.key! : header.key!
+      const time = signatures.meter ? timeName(measures.get(signatures.meter)!.meter!) : header.time
       return {
+        signatures,
         id: bar.id,
         items: [],
         key,
@@ -132,7 +134,10 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
     }) ?? []
   const items: Item[] = [],
     ranges: Range[] = []
-  const tl: Timeline = { clefs: [], items, bars, parts, ranges, header, issues: [], voices: new Map() }
+  const tl: Timeline = {
+    clefs: [], items, bars, parts, ranges, header, issues: [], voices: new Map(),
+    byId: new Map(), barIndex: new Map(bars.map((bar, i) => [bar.id, i])), lanes: new Map(),
+  }
   if (m)
     for (const voice of m.parts.flatMap((p) => p.voices)) {
       const part = parts.find((p) => p.id === voice.staff)!
@@ -142,6 +147,8 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
       while (tl.voices.has(lane)) lane += '·' + voice.id
       part.lanes.push(lane)
       tl.voices.set(lane, voice.id)
+      const indices: number[] = []
+      tl.lanes.set(lane, indices)
       for (const [i, b] of m.measures.entries()) {
         const bar = bars[i]
         const add = (e: EventData, grace = false) => {
@@ -162,12 +169,14 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
             ownerId: part.id,
             staff: staff.name,
             staffId: staff.id,
-            clef: staff.clef,
-            fifths: fifthsOf(bar.key),
+            clef: toClef(contexts.changes[contexts.active[e.id]]?.clef ?? staff.clef),
+            fifths: bar.signatures.fifths,
             marks: [],
             ranges: [],
           }
           items.push(entry)
+          tl.byId.set(e.id, entry)
+          indices.push(entry.index)
           bar.items.push(entry)
           e.after.forEach(child => add(child, true))
         }
@@ -183,14 +192,11 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
             if ('Tuplet' in node) {
               const { id, actual, normal, unit, children } = node.Tuplet
               walk(children)
-              const { written, target } = timing.tuplets[id]
-              const missing = Math.max(0, (value(target) - value(written)) * unit)
               ranges.push({
                 first,
                 last: items.length - 1,
                 unit,
                 bracket: node.Tuplet.bracket,
-                missing,
                 mark: { id, name: 'tuplet', args: [String(actual), String(normal)] },
               })
             }
@@ -200,7 +206,7 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
       }
     }
   if (m) annotate(tl, m)
-  if (m) resolveClefs(tl, m)
+  if (m) resolveClefs(tl, contexts)
   tl.issues = readIssues(tl, timing)
   return {
     snapshot,
@@ -214,7 +220,7 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
     source,
     order,
     clef: header.clef === 'bass' ? 'F' : 'G',
-    fifths: fifthsOf(header.key!),
+    fifths: contexts.header.fifths,
     beats: meter(header.time)?.beats ?? 4,
   }
 }

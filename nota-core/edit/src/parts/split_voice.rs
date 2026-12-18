@@ -12,6 +12,7 @@ impl Transaction {
         staff: Option<NewStaff>,
     ) -> Result<()> {
         let music = self.state.score.music_mut()?;
+        crate::intents::split_range(music, start, end)?;
         let source = music.index()?.event(start)?.voice;
         let part = music
             .parts

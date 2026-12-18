@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ArrowUpRight } from '@lucide/vue'
-import { NotaKeyboard, NotaToolbar, NotaView, useNotaEditor } from '../index'
-import { syntaxSamples } from '../playground/samples'
+import { NotaKeyboard, NotaToolbar, NotaView, useNotaEditor } from '@notakit/vue'
+import { syntaxSamples } from '../examples/samples'
 
 const editor = useNotaEditor({ source: '[nota time=4/4] C4/8 D4/8 E4 G4 E4 | F4/8 G4/8 A4 G4/2 |]' })
 const toolbar = ref(true)

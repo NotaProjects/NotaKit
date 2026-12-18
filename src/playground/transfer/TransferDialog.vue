@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { Copy, Download, FileImage, FolderOpen, X } from '@lucide/vue'
 import { type TransferFormat, describe, exportFile, importFile, labels, toScript } from './formats'
-import { parseSource } from '../../notation'
+import { parseSource } from '@notakit/vue'
 
 const props = defineProps<{
   action: 'share' | 'open'
@@ -92,7 +92,8 @@ async function load(kind: TransferFormat | 'nota', input: string | File) {
     if (current !== revision || !dialog.value?.open) return
     warnings.value = result.warnings.map(describe)
     if (!result.ok) { error.value = result.errors.map(describe).join('\n'); return }
-    const script = toScript(result.data)
+    const script = await toScript(result.data)
+    if (current !== revision || !dialog.value?.open) return
     proceed(() => open(script, title))
   } catch (e) { if (current === revision) failure(e) }
 }

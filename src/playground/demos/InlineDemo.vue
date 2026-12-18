@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { NotaEditor, NotaView } from '../../index'
+import { NotaEditor, NotaView } from '@notakit/vue'
 
 const scores = defineModel<string[]>('scores', { required: true })
 const labels = ['题干', '选项 A', '选项 B', '选项 C', '选项 D']

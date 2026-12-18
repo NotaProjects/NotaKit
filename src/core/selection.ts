@@ -1,6 +1,7 @@
+import type { Tuplets } from '../notation/tuplets'
+import type { Session } from '@engine/nota_wasm'
 import type { State } from './edit'
 import type { Beat, Score } from './score'
-import { timeline } from '../notation/timeline'
 
 export function selection({ selected, extent = selected, picks }: State) {
   const a = Math.min(selected, extent),
@@ -38,27 +39,33 @@ export function pickNotes(state: State, selection: number[], focus = selection.a
   }
 }
 
-export function lanes(score: Score) {
-  const map = new Map<string, number[]>([...score.timeline.voices.keys()].map((lane) => [lane, []]))
-  for (const t of timeline(score).items) {
-    const list = map.get(t.lane) ?? []
-    list.push(t.index)
-    map.set(t.lane, list)
-  }
-  return map
-}
-
 export function between(from: number, to: number, allowed?: number[]) {
   const [a, b] = from < to ? [from, to] : [to, from]
   return allowed?.filter((i) => i >= a && i <= b) ?? Array.from({ length: b - a + 1 }, (_, i) => a + i)
 }
 
-export function canLink(state: State) {
-  const { first, last, count, contiguous } = selection(state)
-  const end = count > 1 ? last : first + 1
-  const { score } = state
-  const endpoint = (note?: Beat) => note?.kind === 'rhythm' || !!note?.pitches.length
-  if (!contiguous || !endpoint(score.notes[first]) || !endpoint(score.notes[end])) return false
-  const { items } = timeline(score)
-  return items.slice(first, end + 1).every((t) => t.lane === items[first].lane)
+export interface SelectionCapabilities {
+  link: string | null
+  linked: number | null
+  tuplet: string | null
+  tuplets: Tuplets
+  grace: string | null
+  afterGrace: string | null
+  insertGrace: string | null
+  split: string | null
+  groupBars: { Ok: { start: number; end: number; voice: number } } | { Err: string }
+  inputDuration: boolean
+  maxDottedUnit: number
+}
+
+// 同一版本、同一组事件仅批量查询一次。面板、快捷键共享结果。
+const cache = new WeakMap<Score, { ids: string; value: SelectionCapabilities }>()
+
+export function capabilities(session: Session, score: Score, events: number[]) {
+  const ids = events.join(',')
+  const current = cache.get(score)
+  if (current?.ids === ids) return current.value
+  const value: SelectionCapabilities = JSON.parse(session.capabilities(Uint32Array.from(events)))
+  cache.set(score, { ids, value })
+  return value
 }

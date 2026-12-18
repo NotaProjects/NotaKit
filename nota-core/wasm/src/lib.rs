@@ -3,9 +3,15 @@ use nota_core::{NotaScore, RenderOptions};
 #[cfg(feature = "browser")]
 mod browser;
 #[cfg(feature = "browser")]
+mod intents;
+#[cfg(feature = "browser")]
 mod measure;
 #[cfg(feature = "browser")]
+mod relations;
+#[cfg(feature = "browser")]
 mod session;
+#[cfg(feature = "browser")]
+mod snapshot;
 
 fn decode(input: &str, json: bool) -> Result<NotaScore, String> {
     if json {
@@ -53,8 +59,12 @@ pub fn check_script(input: &str, json: bool) -> Result<String, String> {
     let timing = nota_score::timing(&score)?;
     let mut issues = serde_json::to_value(&timing.issues).map_err(|e| e.to_string())?;
     if let (Ok(music), Some(rows)) = (score.music(), issues.as_array_mut()) {
-        let bars: std::collections::BTreeMap<_, _> = music.measures.iter().enumerate()
-            .map(|(i, measure)| (measure.id, i + 1)).collect();
+        let bars: std::collections::BTreeMap<_, _> = music
+            .measures
+            .iter()
+            .enumerate()
+            .map(|(i, measure)| (measure.id, i + 1))
+            .collect();
         for (row, issue) in rows.iter_mut().zip(timing.issues) {
             if let Some(&bar) = bars.get(&issue.measure) {
                 row["bar"] = bar.into();

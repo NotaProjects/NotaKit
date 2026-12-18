@@ -39,12 +39,21 @@ pub fn sheet(score: &NotaScore) -> Result<Option<nota_score::PageSize>, String> 
     }))
 }
 
+pub use pages::PagePlan;
+
 pub fn layout(
+    score: &NotaScore, timing: &Timing, view: &str, width: f64, env: &Env,
+) -> Result<(Vec<Page>, f64), String> {
+    layout_pages(score, timing, view, width, env, &mut PagePlan::default())
+}
+
+pub fn layout_pages(
     score: &NotaScore,
     timing: &Timing,
     view: &str,
     width: f64,
     env: &Env,
+    plan: &mut PagePlan,
 ) -> Result<(Vec<Page>, f64), String> {
     if !width.is_finite() || width <= 0.0 {
         return Err("无效的谱面宽度".into());
@@ -53,7 +62,7 @@ pub fn layout(
         return Ok((vec![symbols::compose(list, env)?], 1.));
     }
     let notation = nota_notation::derive(score, timing)?;
-    let ordinary = compose(score, timing, &notation, view, width, env)?;
+    let ordinary = compose(score, timing, &notation, view, width, env, plan)?;
     let Some((projected, fragments)) = pickup::project(score, timing, &ordinary.0) else {
         return Ok(ordinary);
     };
@@ -66,7 +75,7 @@ pub fn layout(
             Default::default()
         } else { notation.numbers[source].clone() };
     }
-    let (mut pages, scale) = compose(&projected, &time, &display, view, width, env)?;
+    let (mut pages, scale) = compose(&projected, &time, &display, view, width, env, &mut PagePlan::default())?;
     for page in &mut pages {
         if let Some(root) = &mut page.root { fragments.restore(root); }
     }
@@ -80,6 +89,7 @@ fn compose(
     view: &str,
     width: f64,
     env: &Env,
+    plan: &mut PagePlan,
 ) -> Result<(Vec<Page>, f64), String> {
     let height = sheet(score)?.map(|s| s.height - s.margins[0] - s.margins[2]);
     let music = score.music()?;
@@ -175,7 +185,7 @@ fn compose(
                 env.mc,
                 view == "mixed",
             )?;
-            let (roots, _) = pages::layout_staff_pages(&mut score, view == "mixed");
+            let (roots, _) = pages::layout_staff_pages(&mut score, view == "mixed", &notation.index, plan);
             (
                 roots,
                 Dialect::Mixed,
@@ -189,7 +199,11 @@ fn compose(
     let dashed = barlines::DashedBars::new(music);
     let pages = roots
         .into_iter()
-        .map(|mut root| {
+        .enumerate()
+        .map(|(i, mut root)| {
+            if plan.updated.is_some_and(|page| i != page) {
+                return Page { dialect, cls: String::new(), w, h, root: None };
+            }
             dashed.apply(&mut root);
             freeze(&mut root, env);
             let mut page = Page {

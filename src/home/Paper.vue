@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { ArrowUpRight } from '@lucide/vue'
-import { NotaView, useNotaEditor } from '../index'
-import { samples } from '../playground/samples'
+import { NotaView, useNotaEditor } from '@notakit/vue'
+import { samples } from '../examples/samples'
 
 defineProps<{ docs: string }>()
 const state = ref('学生卷面')

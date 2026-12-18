@@ -100,35 +100,3 @@ test('把当前谱码作为新作品打开时，撤销不会回到原作', async
   await expect(button(page, '撤销')).toBeDisabled()
   await expect(field(page)).toHaveValue(text)
 })
-
-test('在 Studio 继续编辑时传递已应用的谱面，两个窗口独立编辑', async ({ page }) => {
-  const text = '[nota title="合奏练习",time=2/4] C4 D4 | E4 F4'
-  await apply(page, text)
-  const pending = page.waitForEvent('popup')
-  await button(page, '在 Studio 中继续编辑').click()
-  const studio = await pending
-  await expect(studio).toHaveTitle('合奏练习 · Nota Studio')
-  await expect(studio).toHaveURL('/studio/')
-  await expect(studio.getByRole('img', { name: '未保存' })).toBeVisible()
-  const notes = studio.locator('.screen rect[data-layer=staff]')
-  await expect(notes).toHaveCount(4)
-  await notes.first().click()
-  await studio.keyboard.press('Delete')
-  await expect(studio.getByRole('complementary', { name: '属性检查器' })).toContainText('休止符')
-  await expect(notes).toHaveCount(4)
-  await expect(field(page)).toHaveValue(text)
-})
-
-test('只读演示只允许把校验通过的谱码送到 Studio', async ({ page }) => {
-  await button(page, 'NotaView').click()
-  const text = page.getByRole('textbox', { name: 'NotaScript' })
-  const send = button(page, '在 Studio 中继续编辑')
-  await text.fill('C4 ???')
-  await expect(send).toBeDisabled()
-  await text.fill('[nota title="预览练习"] F4 G4')
-  const pending = page.waitForEvent('popup')
-  await send.click()
-  const studio = await pending
-  await expect(studio).toHaveTitle('预览练习 · Nota Studio')
-  await expect(studio.locator('.screen rect[data-layer=staff]')).toHaveCount(2)
-})

@@ -51,11 +51,6 @@ main > div[role=status] { position: fixed; bottom: 28px; left: 50%; transform: t
   .score-actions select { width: 76px; padding-inline: 6px; }
   .score-actions button, .score-actions .primary { gap: 4px; padding: 0 6px; font-size: 13px; }
 }
-.studio-short { display: none; }
-@media (max-width: 1080px) {
-  .studio-label { display: none; }
-  .studio-short { display: inline; }
-}
 @media (max-width: 740px) {
   .resources { gap: 10px; font-size: 13px; }
   .resources button { padding: 0; height: 32px; }

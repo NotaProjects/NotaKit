@@ -26,7 +26,7 @@ import ConfirmDialog from './components/ConfirmDialog.vue'
 
 const { editor, state, settings, panels, run, notify, message, request, tool, view, bottom, focusMode,
   showBreaks, breakAfter, canBreak, setBreak,
-  cancelPreview, side, narrow, openSide, library, copy, paste, clipboard, selectedBars, popup, finishPopup, section, previewEditor, leftVisible, rightVisible, target, openSettings, anchor, showLibrary,
+  cancelPreview, side, narrow, openSide, library, copy, cut, paste, clipboard, selectedBars, popup, finishPopup, section, previewEditor, leftVisible, rightVisible, target, openSettings, anchor, showLibrary,
   jump, zoom, toggle, dock, title, scoreFile, playback, voice, tone, bar, inspect } = createWorkspace(symbolMenu, (x, y) => showMenu('选区', x, y))
 const { opened, filename, dirty, current, generation, busy, canWrite } = scoreFile
 const { pending, answer } = scoreFile.confirmation
@@ -279,6 +279,7 @@ const copyItems = computed<Item[]>(() => {
   const label = selectedBars.value ? count + ' 个小节' : count + ' 个音'
   const singleBar = bar.value !== undefined && !selectedBars.value && state.selection.count <= 1
   return [
+    ['剪切' + (count ? ' ' + label : ''), () => void cut(), !count, shortcuts.command('X')],
     ['复制' + (count ? ' ' + label : ''), () => copy(), !count, shortcuts.command('C')],
     ['粘贴到后面', () => paste(), !clipboard.value || bar.value === undefined, shortcuts.command('V')],
     ...(singleBar ? [[ '在后面复制第 ' + (bar.value! + 1) + ' 小节', () => copy(true, bar.value)] as Item] : []),
@@ -420,6 +421,8 @@ function keys(e: KeyboardEvent) {
     if (!e.repeat) playback.toggle(e.shiftKey)
   } else if (modifier) {
     switch (key) {
+      case 'x': if (!editor.focused || (!state.selection.count && !selectedBars.value)) return
+        void cut(); break
       case 'c': if (!editor.focused || (!state.selection.count && !selectedBars.value)) return
         copy(); break
       case 'v': if (!editor.focused || !clipboard.value) return

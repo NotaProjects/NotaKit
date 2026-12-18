@@ -56,6 +56,31 @@ pub struct Position {
     deny_unknown_fields
 )]
 pub enum Command {
+    Relation {
+        intent: crate::Relation,
+    },
+    EditMeasure {
+        measure: MeasureId,
+        action: crate::MeasureAction,
+        voice: Option<VoiceId>,
+        policy: Option<crate::RepeatPolicy>,
+    },
+    Write {
+        intent: crate::WriteIntent,
+    },
+    Rhythm {
+        events: Vec<EventId>,
+        duration: Duration,
+    },
+    Erase {
+        events: Vec<EventId>,
+        note: Option<NoteId>,
+        mode: crate::EraseMode,
+    },
+    EditTuplet {
+        events: Vec<EventId>,
+        action: crate::TupletAction,
+    },
     Batch {
         commands: Vec<Command>,
     },

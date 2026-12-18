@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowUpRight } from '@lucide/vue'
-import { NotaView } from '../index'
-import excerpt from '../../studio/src/examples/cypresses-5.nota?raw'
+import { NotaView } from '@notakit/vue'
+import excerpt from '../examples/cypresses-5.nota?raw'
 </script>
 
 <template>
@@ -16,9 +16,9 @@ import excerpt from '../../studio/src/examples/cypresses-5.nota?raw'
       <div class="engine-copy">
         <h3>四个分部，七个声部</h3>
         <p>第一小节里，第二小提琴比第一小提琴早半拍进入。NotaCore 按准确拍位对齐各声部，同时处理连线和力度避让。</p>
-        <p>在 Studio 里打开完整的 33 小节总谱，按空格就能播放，遇到反复记号也会按演奏顺序跳转。</p>
-        <a class="primary" href="./studio/#cypresses-5" target="_blank" rel="noopener">在 Studio 打开《柏树》总谱 <ArrowUpRight /></a>
-        <p>看钢琴双谱表分页，可以打开莫扎特的<a href="./studio/#mozart-k265" target="_blank" rel="noopener">《小星星变奏曲》<ArrowUpRight /></a>。</p>
+        <p>在 Nota Studio 里打开完整的 33 小节总谱，按空格就能播放，遇到反复记号也会按演奏顺序跳转。</p>
+        <a class="primary" href="https://nota.tonyliu.net/#cypresses-5" target="_blank" rel="noopener">在 Nota Studio 打开《柏树》总谱 <ArrowUpRight /></a>
+        <p>看钢琴双谱表分页，可以打开莫扎特的<a href="https://nota.tonyliu.net/#mozart-k265" target="_blank" rel="noopener">《小星星变奏曲》<ArrowUpRight /></a>。</p>
       </div>
     </div>
   </section>

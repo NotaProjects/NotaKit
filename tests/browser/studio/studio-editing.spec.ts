@@ -138,3 +138,31 @@ test('谱面改标题、歌词分段定位和拍号预览不串写历史', async
   await page.keyboard.press('Shift+Tab')
   await expect(lyric).toHaveValue('月')
 })
+
+test('剪切写入失败保留原谱，成功后可撤销并粘回本谱', async ({ page }) => {
+  await start(page, '1234')
+  await page.keyboard.press('Escape')
+  await notes(page).nth(1).click()
+  await page.evaluate(() => {
+    let denied = true
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { async writeText(text: string) {
+        if (denied) {
+          denied = false
+          throw Error('拒绝写入剪贴板')
+        }
+        if (JSON.parse(text).kind !== 'events') throw Error('剪切片段类型有误')
+      } },
+    })
+  })
+  await page.keyboard.press('Control+x')
+  await expect(page.getByText('拒绝写入剪贴板', { exact: true }).first()).toBeVisible()
+  await expect(notes(page)).toHaveCount(4)
+  await page.keyboard.press('Control+x')
+  await expect(notes(page)).toHaveCount(3)
+  await page.keyboard.press('Control+z')
+  await expect(notes(page)).toHaveCount(4)
+  await page.keyboard.press('Control+v')
+  await expect(notes(page)).toHaveCount(5)
+})

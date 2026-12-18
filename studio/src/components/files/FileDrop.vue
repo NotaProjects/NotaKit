@@ -3,7 +3,7 @@ import { onMounted, onScopeDispose, ref, shallowRef } from 'vue'
 import ConfirmDialog from '../ConfirmDialog.vue'
 import { useStudio } from '../../composables/workspace'
 import type { OpenFile } from '../../composables/scoreFile'
-import { openDropWindow, receiveDropFile } from '../../services/dropWindow'
+import { openDropWindow, receiveDropFile } from '../../../../src/site/dropWindow'
 
 const { scoreFile: { busy, opened }, notify } = useStudio()
 const emit = defineEmits<{ open: [source: OpenFile] }>()

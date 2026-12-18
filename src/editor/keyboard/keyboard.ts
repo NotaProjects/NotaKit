@@ -26,7 +26,7 @@ export function keydown(event: KeyboardEvent, editor: NotaEditorInstance, numeri
   else if (key === '.') editor.setDotted(!dotted)
   else if (key === '[' || key === ']' || key === '【' || key === '】') {
     const next = allDurations[allDurations.indexOf(duration) + ('[【'.includes(key) ? -1 : 1)]
-    if (next) editor.setDuration(next, next === '128th' ? false : dotted)
+    if (next) editor.setDuration(next, dotted)
   } else if (event.shiftKey && /^[a-g]$/.test(key)) {
     editor.writeKey(key, true)
   } else if ((entering || editor.state.chording || editor.state.note || editor.state.measure) && /^[a-g1-7]$/.test(key)) {

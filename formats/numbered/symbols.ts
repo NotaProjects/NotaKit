@@ -1,9 +1,8 @@
 import { dynamics, fifths } from '../core/theory.js'
+import { signatures } from '../core/tables.js'
 
-// 与 NotaScore 的 degree_pitch 一致，B 调无点 1 位于第三组。
 export function tonic(k: string) {
-  const n = (4 * fifths(k) + 35) % 7
-  return n === 6 ? -1 : n
+  return signatures[fifths(k) + 7].tonic
 }
 
 export const fanMarks: Record<string, string> = {

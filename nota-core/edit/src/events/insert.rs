@@ -25,7 +25,7 @@ impl Transaction {
         let music = self.state.score.music()?;
         let mut adjacent = None;
         let (voice, m) = if let Some(group) = at.group {
-            self.ensure_open(group)?;
+            crate::intents::check_capacity(music, group, &nodes)?;
             let slot = Slot::find(music, Target::Group(group))?;
             (slot.voice, slot.measure)
         } else if let Some(event) = at.before.or(at.after) {

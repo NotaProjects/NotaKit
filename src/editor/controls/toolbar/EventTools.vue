@@ -45,7 +45,7 @@ function run(action: () => boolean) {
 }
 </script>
 <template>
-  <template v-if="group === '奏法与装饰' && state.note?.pitches.length">
+  <template v-if="group === '奏法与装饰' && state.capabilities?.insertGrace === null">
     <button v-if="!expanded" class="grace-open" @click="showGrace">插入倚音…</button>
     <section v-else class="grace-keys">
       <div class="row">
@@ -83,7 +83,7 @@ function run(action: () => boolean) {
       恢复第 {{ rest.bar+1 }} 小节休止 {{ rest.lane.split('/').filter(Boolean).join(' · ') }}（第 {{ rest.index+1 }} 个事件）
     </button>
   </div>
-  <div v-if="group === '反复与跳转' && start !== undefined && end !== undefined && end > start && state.sameLane && state.selection.contiguous" class="extras">
+  <div v-if="group === '反复与跳转' && start !== undefined && end !== undefined && state.capabilities && 'Ok' in state.capabilities.groupBars" class="extras">
     <template v-if="pending">
       替换本声部第 {{ start+1 }} 至 {{ end+1 }} 小节的全部内容？
       <button @click="run(() => editor.groupMeasures(pending!))">确认替换</button>

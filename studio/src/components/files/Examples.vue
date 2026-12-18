@@ -6,7 +6,7 @@ import { useStudio } from '../../composables/workspace'
 import mozart from '../../../../src/examples/mozart-k265.nota?raw'
 import { example } from '../../services/example'
 import lesson from '../../examples/first-steps.notascore?raw'
-import quartetPreview from '../../examples/cypresses-5.nota?raw'
+import quartetPreview from '../../../../src/examples/cypresses-5.nota?raw'
 import quartetScore from '../../examples/cypresses-5.notascore?raw'
 
 const { editor, scoreFile, showExample, notify } = useStudio()

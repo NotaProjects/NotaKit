@@ -23,7 +23,7 @@ impl Engine {
         })
     }
 
-    // 拖动期间借用本帧的预览谱，松手前不提交到编辑历史。
+    // 录入占位符等临时命令不进入分页缓存。
     pub fn layout(
         &self,
         session: &Session,
@@ -56,6 +56,27 @@ impl Engine {
     ) -> Result<String, String> {
         let score = crate::decode(input, json)?;
         self.draw(&score, settings, positions.unwrap_or(false))
+    }
+}
+
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct PageLayout {
+    cache: nota_core::PageCache,
+}
+
+#[wasm_bindgen]
+impl PageLayout {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn layout(&mut self, engine: &Engine, session: &Session, settings: &str) -> Result<String, String> {
+        let mc = MeasureCtx::new(&engine.backend);
+        let env = Env { mc: &mc, meta: Some(&engine.meta) };
+        let result = self.cache.render(session.editor.score(), crate::options(settings)?, &env)?;
+        serde_json::to_string(&result).map_err(|e| e.to_string())
     }
 }
 

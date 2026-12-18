@@ -3,6 +3,7 @@ import type { Hit, View } from '../../engine/layout'
 import { element } from '../../engine/svg'
 import { closestPitch, entryRadius, locate, noteAt, point, type Target } from './geometry'
 import type { usePitchDrag } from './pitchDrag'
+import { ledgerLines } from './pitchPreview'
 import { selectionDrag } from './selectionDrag'
 import { voicePicker } from '../voices/voicePicker'
 
@@ -43,7 +44,7 @@ export function bindPointer(
       const box = t.box.getBoundingClientRect()
       return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom
     })
-    const index = same ? editor.state.selected : editor.score.notes.findIndex(n => n.id === target.id)
+    const index = same ? editor.state.selected : editor.score.timeline.byId.get(target.id)?.index ?? -1
     voiceMenu(index, e.clientX, e.clientY)
   }
 
@@ -58,7 +59,7 @@ export function bindPointer(
     }
     if (target && !picking() && (e.metaKey || e.ctrlKey)) {
       selectLayer(target.numeric)
-      editor.toggle(editor.score.notes.findIndex(n => n.id === target.id))
+      editor.toggle(editor.score.timeline.byId.get(target.id)?.index ?? -1)
       return
     }
     const extend = picking() || e.shiftKey
@@ -77,13 +78,13 @@ export function bindPointer(
       return
     }
     selectLayer(target.numeric)
-    const index = editor.score.notes.findIndex(n => n.id === target.id)
+    const index = editor.score.timeline.byId.get(target.id)?.index ?? -1
     const part = extend || view === 'single' ? -1 : closestPitch(editor.score, target, point(svg, e), hits)
     const pitches = editor.score.notes[index]?.pitches ?? []
     editor.select(index, extend, pitches.length > 1 && part >= 0 ? pitches[part]?.id : undefined)
     const pitch = extend ? undefined : editor.audition()
     selectionDrag(e, svg, editor, targets, signal,
-      target.numeric || part < 0 ? undefined : current => drag.begin(e, svg, target, part, hits, current, pitch),
+      target.numeric || part < 0 ? undefined : drag.prepare(e, svg, target, part, hits, pitch),
       multiple && !extend ? () => voiceMenu(index, e.clientX, e.clientY) : undefined)
   }
 
@@ -106,10 +107,7 @@ export function bindPointer(
     const { x, y, step, line } = pos
     ghost.setAttribute('transform', `translate(${x} ${y}) scale(${step})`)
     ghost.replaceChildren(element('ellipse', { rx: 1.2, ry: 1 }))
-    // 以符头为原点，每步为半个线距。上、下边线的谱位分别为 0、8。
-    const outside = Math.max(-line, line - 8)
-    for (let distance = 2; distance <= outside; distance += 2) {
-      const offset = (line < 0 ? 1 : -1) * (outside - distance)
+    for (const offset of ledgerLines(line)) {
       ghost.append(element('line', {
         x1: -1.8, x2: 1.8, y1: offset, y2: offset, stroke: 'var(--nk-accent)', 'stroke-width': 0.3,
       }))

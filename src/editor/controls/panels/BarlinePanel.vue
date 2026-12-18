@@ -43,11 +43,17 @@ function select() {
   emit('close')
 }
 type Resize = 'before' | 'after' | 'delete'
-const pending = ref<Resize>()
+const pending = ref<{ action: Resize; preview: string; relative: boolean }>()
 function resize(action: Resize, policy?: 'relative' | 'expand') {
+  const preview = props.editor.previewMeasure(props.bar, action)
+  if (policy && pending.value?.preview !== JSON.stringify(preview)) {
+    pending.value = undefined
+    error.value = '乐谱已变化，请重新选择操作。'
+    return
+  }
   pending.value = undefined
-  if (!policy && props.editor.affectsRepeat(props.bar, action)) {
-    pending.value = action
+  if (!policy && preview?.affected.length) {
+    pending.value = { action, preview: JSON.stringify(preview), relative: preview.policies.includes('relative') }
     error.value = '操作会改变重复来源，请选择如何处理。'
     return
   }
@@ -92,8 +98,8 @@ function resize(action: Resize, policy?: 'relative' | 'expand') {
     <button @click="resize('delete')">删除本小节</button>
   </div>
   <div v-if="pending" class="measure-actions">
-    <button @click="resize(pending, 'expand')">先展开受影响的重复</button>
-    <button @click="resize(pending, 'relative')">保留相对引用</button>
+    <button @click="resize(pending.action, 'expand')">先展开受影响的重复</button>
+    <button v-if="pending.relative" @click="resize(pending.action, 'relative')">保留相对引用</button>
     <button @click="pending = undefined; error = ''">取消</button>
   </div>
   <p role="alert" v-if="error">{{ error }}</p>

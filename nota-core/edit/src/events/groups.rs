@@ -3,8 +3,15 @@ use crate::session::Transaction;
 use nota_score::*;
 
 pub(crate) enum Group {
-    Tuplet { actual: u16, normal: u16, unit: u16, bracket: Option<bool> },
-    Tremolo { strokes: u8 },
+    Tuplet {
+        actual: u16,
+        normal: u16,
+        unit: u16,
+        bracket: Option<bool>,
+    },
+    Tremolo {
+        strokes: u8,
+    },
 }
 
 impl Transaction {
@@ -49,28 +56,16 @@ impl Transaction {
     }
 
     pub(crate) fn absorb_next(&mut self, group: GroupId) -> Result<()> {
-        self.ensure_open(group)?;
+        crate::intents::absorb_target(self.state.score.music()?, group)?;
         let music = self.state.score.music_mut()?;
         let slot = Slot::find(music, Target::Group(group))?;
         let seq = slot.sequence(music);
-        if slot.index + 1 >= seq.len() {
-            return Err("本层没有后续音，请选中连音组继续录入".into());
-        }
         let next = seq.remove(slot.index + 1);
         let Node::Tuplet(t) = &mut seq[slot.index] else {
             return Err("需要连音组".into());
         };
         t.children.push(next);
         self.state.selection.group = Some(group);
-        Ok(())
-    }
-
-    pub(crate) fn ensure_open(&self, group: GroupId) -> Result<()> {
-        let tm = timing(&self.state.score)?;
-        let t = tm.tuplets.get(&group).ok_or("找不到连音组")?;
-        if t.written >= t.target {
-            return Err("连音组已满".into());
-        }
         Ok(())
     }
 
@@ -134,13 +129,18 @@ pub(crate) fn edge(node: &Node, last: bool) -> Option<EventId> {
     }
 }
 
-pub(crate) fn range(
-    music: &mut Music,
-    start: EventId,
-    end: EventId,
-) -> Result<(Slot, usize, usize)> {
+pub(crate) fn range(music: &Music, start: EventId, end: EventId) -> Result<(Slot, usize, usize)> {
     let a = Slot::find(music, Target::Event(start))?;
     let b = Slot::find(music, Target::Event(end))?;
+    slot_range(music, start, end, a, b)
+}
+pub(crate) fn slot_range(
+    music: &Music,
+    start: EventId,
+    end: EventId,
+    a: Slot,
+    b: Slot,
+) -> Result<(Slot, usize, usize)> {
     if a.voice != b.voice || a.measure != b.measure {
         return Err("片段不能跨声部或跨小节".into());
     }
@@ -155,7 +155,7 @@ pub(crate) fn range(
     let last = b.parents.get(common).copied().unwrap_or(b.index);
     let mut slot = a;
     slot.parents.truncate(common);
-    let seq = slot.sequence(music);
+    let seq = slot.nodes(music);
     if first > last
         || edge(&seq[first], false) != Some(start)
         || edge(&seq[last], true) != Some(end)
@@ -168,12 +168,17 @@ pub(crate) fn range(
 
 // 移动或复制完整的连音组时，保留组本身及其比例，避免将孩子直接插入父序列。
 pub(crate) fn grouped_range(
-    music: &mut Music,
+    music: &Music,
     start: EventId,
     end: EventId,
 ) -> Result<(Slot, usize, usize)> {
-    let (mut slot, mut a, mut b) = range(music, start, end)?;
-    while !slot.parents.is_empty() && a == 0 && b + 1 == slot.sequence(music).len() {
+    whole_groups(music, range(music, start, end)?)
+}
+pub(crate) fn whole_groups(
+    music: &Music,
+    (mut slot, mut a, mut b): (Slot, usize, usize),
+) -> Result<(Slot, usize, usize)> {
+    while !slot.parents.is_empty() && a == 0 && b + 1 == slot.nodes(music).len() {
         a = slot.parents.pop().unwrap();
         b = a;
     }

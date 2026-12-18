@@ -17,3 +17,14 @@
 }
 .site-switch button:hover { background: #82828222 }
 .site-switch button[aria-pressed=true] { color: white; background: var(--blue) }
+
+.studio-name {
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #232932;
+  color: #e8ecf2;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.studio-name span, .studio-action > span > span { color: #91bdff }

@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, watchEffect } from 'vue'
+import { PageLayout } from '@engine/nota_wasm'
 import type { Editor } from '../../core/edit'
 import { value } from '../../core/snapshot'
 import { layout, type View } from '../../engine/layout'
@@ -38,6 +39,13 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
     else ctx.panels.open(tool)
   }
   const drag = usePitchDrag(editor)
+  let pages: PageLayout | undefined
+  function discardPages() {
+    pages?.free()
+    pages = undefined
+  }
+  onScopeDispose(discardPages)
+  watch([() => editor.state.lane, () => host.pageArrangement], discardPages)
   const voiceMenu = voiceActions(host, editor, ctx.api)
   const { notice, update, jump } = useBeatIssues(editor)
   const scene = shallowRef<{ svg: SVGSVGElement; targets: Target[]; scale: number; across: number; start?: { x: number; y: number } }>()
@@ -67,17 +75,24 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
   })
 
   function draw() {
+    // 切换谱式、布局或文档时，旧命中区域上的临时拖动一并结束。
+    drag.cancel()
     try {
-      const preview = drag.preview.value
       const options = { width: width.value, layoutOptions: host.layoutOptions }
-      const scoreLayout = layout(editor.session, editor.score, view.value, options, preview)
-      const tail = !preview && continuation.value
+      const tail = continuation.value
       // 临时小节只参与屏幕排版。一次替换谱面，避免中间布局改变视口。
       const placeholder = lyrics.preview()
+      // 缓存随可编辑视图释放。连续排版和临时录入层不能共用已提交的分页。
+      if (!tail && !placeholder && (view.value === 'staff' || view.value === 'mixed') &&
+        editor.score.snapshot.score.print.paper && options.layoutOptions?.pagination !== 'continuous') {
+        pages ??= new PageLayout()
+      } else discardPages()
+      const scoreLayout = layout(editor.session, editor.score, view.value, options, undefined, pages)
       const fragment = placeholder ? layout(editor.session, editor.score, view.value, options, placeholder) : tail ? layout(editor.session, editor.score, view.value, options, {
         type: 'insertMeasure', voice: tail.voice, keepRelative: true,
       }) : scoreLayout
-      const svg = host.present(fragment, !!preview, scoreLayout)
+      const svg = host.present(fragment, scoreLayout)
+      if (view.value === 'staff' || view.value === 'mixed') screen.append(drag.layer)
       const { targets, issues } = activeVoice(fragment, mapNotes(svg, fragment.hits, view.value), editor.state.lane)
       if (tail) {
         const measures = new Set(fragment.timeline.bars.map(bar => bar.id))
@@ -102,7 +117,6 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
         ctx.api.selectBreak(bar)
         host.focus()
       } : undefined)
-      drag.align(svg, targets, fragment.hits)
       bindPointer(svg, editor, view.value, fragment.hits, targets, value => { numeric.value = value }, drag, picking, signal, voiceMenu)
       bindSignatures(svg, fragment, open)
       bindAnnotations(svg, fragment, editor, open, !!ctx.api.onEditText)
@@ -118,7 +132,7 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
       const start = targets.length && !emptyStart ? undefined : emptyCaret(fragment.hits, fragment.ptPerUnit, view.value)
       scene.value = { svg, targets, scale: fragment.ptPerUnit, across, start }
     } catch (e) {
-      drag.cancel()
+      discardPages()
       scene.value = undefined
       console.error('乐谱排版失败', e)
       host.clear('排版失败，可撤销后再试。', draw)
@@ -126,7 +140,7 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
   }
   // 单独监听乐谱引用。仅选区变化时保持现有 SVG 和指针捕获。
   // 通过 getter 读取 shallowRef，避免普通选音也强制重绘并中断拖音。
-  watch([() => lyrics.current.value, continuation, () => drag.preview.value, () => editor.score, () => editor.state.lane, view, width,
+  watch([() => lyrics.current.value, continuation, () => editor.score, () => editor.state.lane, view, width,
     () => host.layoutOptions, () => host.showBreaks, () => host.pageArrangement], draw, { immediate: true })
 
   watchEffect(() => {

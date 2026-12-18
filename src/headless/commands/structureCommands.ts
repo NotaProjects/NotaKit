@@ -1,45 +1,17 @@
 import type { Editor } from '../../core/edit'
-import type { Command } from '../../core/snapshot'
-import { update } from '../../core/commands'
+import { relation } from '../../core/commands'
 import { meter } from '../../notation/types'
 import { dynamics } from '../../core/score'
 
 type Level = 'voice' | 'staff' | 'part'
 type Target = { voice: number; staff: number; part: number }
 
-function repeatAt(ed: Editor, bar: number, voice: number) {
-  const music = ed.score.snapshot.score.body.Music
-  const measure = music?.measures[bar]
-  if (!music || !measure) return
-  const first = measure.voices[voice]?.[0]
-  if (!first || !('Event' in first) || first.Event.kind !== 'RepeatBar') return
-  const group = music.groups.find(g => g.voice === voice && g.kind === 'RepeatBars' &&
-    music.measures.findIndex(b => b.id === g.start) <= bar && music.measures.findIndex(b => b.id === g.end) >= bar)
-  return { voice, measure: measure.id, group: group?.id }
-}
+type Repeat = { voice: number; measure: number; group?: number; measures: number[] }
+type MeasurePreview = { measure: number; affected: Repeat[]; policies: ('expand' | 'relative')[] }
 
-// 仅展开受这次插删影响的相对引用，整组重复只展开一次。
-export function affectedRepeats(ed: Editor, index: number, insert: boolean) {
-  const music = ed.score.snapshot.score.body.Music!
-  const commands: Command[] = []
-  const expanded = new Set<number>()
-  for (let i = index + Number(!insert); i < music.measures.length; i++) {
-    for (const key of Object.keys(music.measures[i].voices)) {
-      const voice = Number(key)
-      const repeat = repeatAt(ed, i, voice)
-      if (!repeat) continue
-      const group = music.groups.find(g => g.id === repeat.group)
-      const span = group ? music.measures.findIndex(b => b.id === group.end) -
-        music.measures.findIndex(b => b.id === group.start) + 1 : 1
-      const source = i - span
-      if (source >= index + Number(!insert) || !music.measures[source]?.voices[voice]?.length) continue
-      if (group) {
-        if (!expanded.has(group.id)) commands.push({ type: 'expandRepeat', group: group.id })
-        expanded.add(group.id)
-      } else commands.push({ type: 'expandBar', voice, measure: repeat.measure })
-    }
-  }
-  return commands
+function repeatAt(ed: Editor, bar: number, voice: number): Repeat | undefined {
+  const measure = ed.score.timeline.bars[bar]?.id
+  if (measure && !ed.symbols) return JSON.parse(ed.session.repeat_at(measure, voice)) ?? undefined
 }
 
 export function structureCommands(active: () => Editor, read: () => Editor) {
@@ -54,11 +26,16 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
     const start = score.notes[index]?.id
     return score.snapshot.score.body.Music?.marks.find(m => m.kind.Lyric?.start === start && m.kind.Lyric?.verse === verse)
   }
+  function previewMeasure(bar: number, action: 'before' | 'after' | 'delete'): MeasurePreview | undefined {
+    const ed = read()
+    const measure = ed.score.timeline.bars[bar]?.id
+    if (measure && !ed.symbols) return JSON.parse(ed.session.preview_measure(measure, JSON.stringify(action)))
+  }
   return {
     currentRepeat,
+    previewMeasure,
     affectsRepeat(bar: number, action: 'before' | 'after' | 'delete') {
-      const ed = read()
-      return !ed.symbols && affectedRepeats(ed, bar + Number(action === 'after'), action !== 'delete').length > 0
+      return !!previewMeasure(bar, action)?.affected.length
     },
     editRepeat(action: 'expand' | 'remove', bar?: number, at?: number) {
       const repeat = currentRepeat(bar, at)
@@ -135,22 +112,22 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
       const measure = ed.score.timeline.bars[bar]?.id
       return measure !== undefined && ed.apply({ type: 'setBarNumber', measure, number: number.trim() || null })
     },
+    lyricTargets(event: number, verse: number): { writable: number[]; ends: number[] } {
+      return JSON.parse(read().session.lyric_targets(event, verse))
+    },
     getLyricEnd(index: number, verse: number) {
       const end = lyricAt(index, verse)?.kind.Lyric?.end
-      return end ? read().score.notes.findIndex(note => note.id === end) : index
+      return end ? read().score.timeline.byId.get(end)?.index ?? -1 : index
     },
     setLyricEnd(index: number, verse: number, last: number) {
-      const old = lyricAt(index, verse)
-      const items = read().score.timeline.items
-      const end = items[last]
-      if (!old || !end || last < index || items[index].lane !== end.lane || end.grace ||
-          (!end.note.pitches.length && end.note.kind !== 'rhythm')) return false
-      return active().apply(update(old.id, { Lyric: { ...old.kind.Lyric, end: last === index ? null : end.note.id } }))
+      const notes = read().score.notes
+      const start = notes[index]?.id, end = notes[last]?.id
+      return !!start && !!end && active().apply(relation({ kind: 'lyricEnd', start, verse, end }))
     },
     getLyricPosition(index: number, verse: number) { return lyricAt(index, verse)?.kind.Lyric?.position ?? '' },
     setLyricPosition(index: number, verse: number, position: string) {
-      const old = lyricAt(index, verse)
-      return !!old && active().apply(update(old.id, { Lyric: { ...old.kind.Lyric, position: position || null } }))
+      const start = read().score.notes[index]?.id
+      return !!start && active().apply(relation({ kind: 'lyricPosition', start, verse, position: position || null }))
     },
     deleteStructure(level: Level, target: Target) {
       const ed = active()
@@ -180,17 +157,15 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
     },
     insertGrace(step: string, octave: number, alter: number, unit: number, after: boolean) {
       const ed = active()
-      if (!ed.note?.pitches.length) return false
+      if (!ed.note || ed.capabilities.insertGrace) return false
       const input = { kind: { chord: [{ step, octave, alter }] }, duration: { unit, dots: 0 } }
       return ed.apply({ type: 'grace', event: ed.note.id, after, input })
     },
     groupMeasures(kind: 'MultiRest' | 'RepeatBars') {
       const ed = active()
-      const { first, last, contiguous } = ed.selection
-      const { items, bars } = ed.score.timeline
-      const a = items[first], b = items[last]
-      if (!contiguous || !a || !b || a.voice !== b.voice || a.bar >= b.bar) return false
-      return ed.apply({ type: 'groupBars', voice: a.voice, start: bars[a.bar].id, end: bars[b.bar].id, kind })
+      if (ed.symbols) return false
+      const group = ed.capabilities.groupBars
+      return 'Ok' in group && ed.apply({ type: 'groupBars', ...group.Ok, kind })
     },
     copyToMeasure(bar: number, voice: number) {
       const ed = active()
@@ -213,12 +188,8 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
         throw Error('请填写从小节起点算起的时值，如 0 或 1/4')
       const dynamic = dynamics.some(d => d === name)
       if (!dynamic && !text.trim()) throw Error('请填写记号内容')
-      const anchor = { Fixed: [measure, { num, den }] }
-      const staff = ed.score.snapshot.score.body.Music?.parts.flatMap(p => p.voices).find(v => v.id === voice)?.staff
-      if (staff === undefined) throw Error('请选择目标声部')
-      const scope = name === 'tempo' ? 'Global' : name === 'toClef' ? { Staff: staff } : { Voice: voice }
       const args = dynamic ? [] : name === 'below' ? [text.trim(), 'below'] : [text.trim()]
-      return ed.apply(update(undefined, { Point: { name: name === 'below' ? 'text' : name, args, anchor, scope } }), true)
+      return ed.apply(relation({ kind: 'fixed', name: name === 'below' ? 'text' : name, args, measure, voice, offset: { num, den } }), true)
     },
   }
 }

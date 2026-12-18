@@ -4,11 +4,16 @@ mod bars;
 mod command;
 mod copy;
 mod events;
+mod intents;
 mod locate;
 mod parts;
 mod references;
+mod relations;
 mod session;
 mod timing;
 
 pub use command::*;
+pub use copy::{CopySelection, MusicClip};
+pub use intents::*;
+pub use relations::*;
 pub use session::*;

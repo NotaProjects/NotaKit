@@ -1,9 +1,13 @@
 .nk-canvas { display: flex; align-items: center; overflow: auto; min-height: 320px; background: var(--nk-canvas-background, var(--nk-surface));
   outline: none; --nk-side-padding: 30px; padding: var(--nk-canvas-padding, var(--nk-side-padding)); justify-content: safe center; position: relative; }
 .nk-canvas:focus-visible { box-shadow: inset 0 0 0 1px var(--nk-accent) }
-.nk-canvas .screen { flex: none; user-select: none; touch-action: pan-y }
+.nk-canvas .screen { position: relative; flex: none; user-select: none; touch-action: pan-y }
 .nk-canvas .screen.zoomed { touch-action: pan-x pan-y }
 .nk-canvas .screen svg { display:block; overflow: visible; cursor: default; }
+.nk-canvas .screen .pitch-preview {
+  position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none;
+  transform: scale(0); will-change: transform; color: var(--nk-accent);
+}
 .nk-canvas .screen:not(.entering) .entry-margin { pointer-events: none }
 .nk-canvas .screen.entering svg { cursor:crosshair }
 .nk-canvas .screen svg :is(text,path,line) { pointer-events:none }

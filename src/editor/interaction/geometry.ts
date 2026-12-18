@@ -122,12 +122,12 @@ export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint
       }) ?? (row.length === 1 && row[0].measure ? row[0] : undefined)
       const next = row.find(n => !n.measure && n.x > p.x)
       const anchor = drag ?? empty ?? next ?? row.at(-1)
-      const ref = anchor?.continuation ?? (anchor ? score.notes.findIndex(n => n.id === anchor.id) : -1)
+      const ref = anchor?.continuation ?? (anchor ? score.timeline.byId.get(anchor.id)?.index ?? -1 : -1)
       const before = !!next && !empty
       const index = before ? ref : ref + 1
       const line = Math.round((p.y - top) / step)
       const measure = empty?.continuation === undefined ? empty?.measure : undefined
-      const active = contextAt(score, ref, measure, empty?.voice)
+      const active = contextAt(score, ref, measure, empty?.voice, !before && !drag)
       const pitch = inKey(active.top - line, active.fifths)
       if (pitch.octave < 0 || pitch.octave > 8) continue
       best = dist

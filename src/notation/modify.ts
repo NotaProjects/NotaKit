@@ -1,9 +1,9 @@
 import { unitOf, type Score } from '../core/score'
 import { pitchName } from '../core/pitch'
 import type { Command } from '../core/snapshot'
-import { point, remove, update } from '../core/commands'
+import { point, relation, remove, syllables, update } from '../core/commands'
 import { navigation } from './commands'
-import { boundaryCommand, jump, ties } from './relations'
+import { boundaryCommand } from './relations'
 export { boundaryCommand, lineName } from './relations'
 
 interface Entry {
@@ -75,8 +75,6 @@ export function addMark(
     voice = t.voice
   const start = t.note.id,
     end = items[last].note.id
-  const note = t.note.pitches.find((p) => p.id === tone) ?? t.note.pitches[0]
-  const m = score.snapshot.score.body.Music!
   const duration = { unit: unitOf(t.note.duration), dots: t.note.doubleDot ? 2 : Number(t.note.dotted) }
   const selected = items.slice(index, last + 1)
   switch (name) {
@@ -108,17 +106,16 @@ export function addMark(
           input: { kind: name, duration: name === 'repeatBeat' ? undefined : duration },
         },
       ]
-    case 'tie':
-      return ties(score, t, args[0])
+    case 'tie': {
+      const note = args[0] === undefined ? undefined : t.note.pitches[Number(args[0])]?.id
+      if (args[0] !== undefined && !note) throw Error('请选择和弦内的音')
+      return [relation({ kind: 'tie', event: start, note })]
+    }
     case 'finger':
-      if (!note) throw Error('指法需要选中一个音高')
-      return [update(m.marks.find(k => k.kind.Finger?.note === note.id)?.id, { Finger: { note: note.id, text: args[0] } })]
+      return [relation({ kind: 'finger', event: start, note: tone, text: args[0] ?? '' })]
     case 'accidental':
     case 'courtesy':
-      if (!note) throw Error('请先选择有音高的音符')
-      if (name === 'accidental' && args[0] !== ['bb', 'b', 'n', '#', '##'][note.alter + 2])
-        throw Error('记号与音高不符，请先修改音高')
-      return [{ type: 'setAccidental', note: note.id, accidental: name === 'courtesy' ? 'Courtesy' : 'Force' }]
+      return [relation({ kind: 'accidental', event: start, note: tone, symbol: args[0], courtesy: name === 'courtesy' })]
     case 'doubleDot':
       return [{ type: 'setDuration', event: start, duration: { ...duration, dots: 2 } }]
     case 'pickup':
@@ -138,13 +135,7 @@ export function addMark(
         }),
       ]
     case 'lyric':
-      return args.map((text, i) => {
-        const verse = i + 1
-        const old = m.marks.find(k => k.kind.Lyric?.start === start && k.kind.Lyric.verse === verse)
-        return update(old?.id, {
-          Lyric: { ...old?.kind.Lyric, start, end: start === end ? undefined : end, verse, text },
-        })
-      })
+      return [syllables(start, args, 1, end)]
     case 'voice':
       return [{ type: 'splitVoice', start, end, name: args[0] }]
     case 'staff':
@@ -172,8 +163,8 @@ export function addMark(
       return [point(t, 'text', [...args, 'below'])]
   }
   if (name.includes('|') || name.endsWith('Bar')) return [boundaryCommand(name === '|:' ? bar.left : bar.right, name)]
-  if (name in navigation) return [jump(m, measure, name, args)]
+  if (name in navigation) return [relation({ kind: 'navigation', measure, name, args })]
   if (choice === 'tremolo*') return [{ type: 'tremolo', start, end, strokes: +args[0] }]
   if (choice.endsWith('*')) return [update(undefined, { Range: { name, start, end, args } })]
-  return [point(t, name, args, t.marks.find((x) => x.name === name)?.id)]
+  return [point(t, name, args)]
 }

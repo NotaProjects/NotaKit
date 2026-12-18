@@ -1,12 +1,10 @@
 import { Session } from '@engine/nota_wasm'
 import { native, readSession } from '../notation'
 import { type Command } from './snapshot'
-import { dynamic, syllables, update, setPitch, plain, remove } from './commands'
-import { canLink, selection, pickNotes, lanes, between, selectedRhythm } from './selection'
-import { chordTone, nearby } from './pitch'
+import { dynamic, syllables, relation, plain } from './commands'
+import { capabilities, selection, pickNotes, between, selectedRhythm } from './selection'
+import { nearby } from './pitch'
 import { unitOf, type Beat, type Duration, type Pitch, type Score, type Step } from './score'
-import { tupletAt } from '../notation/tuplets'
-import { addMark } from '../notation/modify'
 import type { Item } from '../notation/timeline'
 import type { View } from '../engine/layout'
 import type { EditorPlaybackEvent, PlaybackTone } from '../engine/performance'
@@ -64,12 +62,9 @@ export class Editor {
   private holdEntry(next: Item, input: ReturnType<typeof inputEvent>, boundary: boolean) {
     const pitch = typeof input.kind === 'object' ? input.kind.chord[0] : input.kind === 'rhythm' ? 'rhythm' : null
     const { note: target, voice, bar } = next
-    const music = this.score.snapshot.score.body.Music!
-    const node = music.measures[bar].voices[voice]?.find(n => 'Event' in n && n.Event.id === target.id)
-    const related = target.pitches.some(p => p.tie || music.marks.some(m => m.kind.Tie?.to === p.id))
-    const reason = !node || !('Event' in node) || !node.Event.duration || node.Event.before.length || node.Event.after.length ||
-      target.pitches.length > 1 || (target.kind && target.kind !== 'rhythm') || related ||
-      (target.lyrics.length && (!pitch || pitch === 'rhythm')) ? '和弦、音组或关联事件不能直接替换' : ''
+    const reason = this.session.command_reason(JSON.stringify({
+      type: 'write', intent: { mode: 'confirm', event: target.id, input },
+    })) ?? ''
     this.pending = { target, pitch, voice, bar, reason, boundary, input }
     this.notice = ''
   }
@@ -79,7 +74,7 @@ export class Editor {
     if (!entry) return false
     this.pending = undefined
     if (action === 'cancel') return true
-    const { voice, target, bar, pitch, input } = entry
+    const { voice, target, bar, input } = entry
     if (action === 'insert') {
       if (!entry.boundary) return this.apply({ type: 'insert', at: { after: this.note?.id, stay: true }, input })
       const before = this.score.timeline.bars[bar]?.id
@@ -89,12 +84,9 @@ export class Editor {
         { type: 'insert', at: { after: this.note.id }, input }])
     }
     if (entry.reason) return false
-    this.replaced = target.id
-    if (pitch && pitch !== 'rhythm' && target.pitches.length === 1) {
-      return this.apply(setPitch(target.pitches[0].id!, pitch))
-    }
-    const duration = { unit: unitOf(target.duration), dots: target.doubleDot ? 2 : Number(target.dotted) }
-    return this.apply({ type: 'replace', event: target.id, input: { ...input, duration } })
+    const changed = this.apply({ type: 'write', intent: { mode: 'confirm', event: target.id, input } })
+    if (changed || !this.notice) this.replaced = target.id
+    return changed
   }
   private handle?: Session
   get session() {
@@ -127,10 +119,16 @@ export class Editor {
     return selection(this.state)
   }
   get allowed() {
-    return this.state.lane ? lanes(this.score).get(this.state.lane) : undefined
+    return this.state.lane ? this.score.timeline.lanes.get(this.state.lane) : undefined
+  }
+  get eventIds() {
+    return this.selection.indices.map(i => this.score.notes[i].id)
+  }
+  get capabilities() {
+    return capabilities(this.session, this.score, this.eventIds)
   }
   get linkable() {
-    return canLink(this.state)
+    return !this.symbols && !!this.note && !this.capabilities.link
   }
   get cursor() {
     return this.note ? this.state.selected + 1 : (this.allowed?.at(-1) ?? this.score.notes.length - 1) + 1
@@ -198,7 +196,7 @@ export class Editor {
   private refresh(history = false) {
     const score = readSession(this.session)
     const s = score.snapshot.selection
-    const indices = s.events.map((id) => score.notes.findIndex((n) => n.id === id)).filter((i) => i >= 0)
+    const indices = s.events.map((id) => score.timeline.byId.get(id)?.index ?? -1).filter((i) => i >= 0)
     const index = indices[0] ?? -1
     const note = score.notes[index]
     const entering = !history && this.state.entering
@@ -223,7 +221,7 @@ export class Editor {
     if (this.pending) return false
     const command = Array.isArray(commands) ? { type: 'batch', commands } : commands
     try {
-      const ids = this.selection.indices.map((i) => this.score.notes[i].id)
+      const ids = this.eventIds
       const { tone, measure, group, lane } = this.state
       const voice = this.state.voice ?? (lane && !ids.length ? this.score.timeline.voices.get(lane) : undefined)
       const mark = this.state.symbolCursor ? this.score.notation.tail[this.state.symbolCursor - 1].id : undefined
@@ -231,10 +229,11 @@ export class Editor {
       const before = this.note
       const result = JSON.parse(this.session.apply(JSON.stringify(command)))
       // 核心没有写入时会返回下一小节的首事件。工作台保留原光标和本次输入直至用户决定。
-      if (this.continuousEntry && command.type === 'insert' && !result.changed && result.warnings.length && before) {
-        const next = this.score.timeline.items.find(item => item.note.id === result.selection.events[0])
+      const entry = command.type === 'write' ? (command.intent as { input: ReturnType<typeof inputEvent> }) : command
+      if (this.continuousEntry && (command.type === 'insert' || command.type === 'write') && !result.changed && result.warnings.length && before) {
+        const next = this.score.timeline.byId.get(result.selection.events[0])
         if (next && next.bar === this.score.timeline.items[this.state.selected].bar + 1) {
-          this.holdEntry(next, command.input as ReturnType<typeof inputEvent>, true)
+          this.holdEntry(next, entry.input as ReturnType<typeof inputEvent>, true)
           return false
         }
       }
@@ -242,7 +241,7 @@ export class Editor {
       this.refresh(!result.changed && result.warnings.length > 0)
       if (this.onPreview && audition && result.changed && this.note &&
           (Array.isArray(commands) ? commands : [commands]).some(c =>
-            ['insert', 'replace', 'setPitch', 'addNote', 'deleteNote'].includes(c.type))) {
+            ['insert', 'replace', 'write', 'setPitch', 'addNote', 'deleteNote'].includes(c.type))) {
         const changed = this.note.pitches.find(p => !before?.pitches.some(q =>
           p.id === q.id && p.step === q.step && p.octave === q.octave && p.alter === q.alter))
         this.audition(changed?.id)
@@ -306,7 +305,7 @@ export class Editor {
   }
   input(entering: boolean, pencil = true) {
     if (!entering) return this.select(this.state.selected)
-    const g = tupletAt(this.score, this.state.selected)
+    const group = this.note ? capabilities(this.session, this.score, [this.note.id]).tuplets.resume : null
     this.state = {
       ...this.state,
       entering: true,
@@ -314,39 +313,28 @@ export class Editor {
       pencil,
       extent: undefined,
       picks: undefined,
-      group: g?.missing && g.last === this.state.selected ? g.id : undefined,
+      group: group ?? undefined,
     }
   }
-  edit(patch: Pick<Partial<Beat>, 'dynamic' | 'lyrics' | 'pitches'>) {
+  edit(patch: Pick<Partial<Beat>, 'dynamic' | 'lyrics'>) {
     if (!this.note) return
     const { items } = this.score.timeline
     if ('dynamic' in patch) return this.apply(this.selection.indices.flatMap((i) => dynamic(items[i], patch.dynamic)))
-    if (patch.lyrics)
-      return this.apply(
-        syllables(items[this.state.selected], patch.lyrics, this.score.snapshot.score.body.Music!.marks)
-      )
-    if (patch.pitches) {
-      const kept = new Set(patch.pitches.map((p) => p.id))
-      return this.apply(this.note.pitches.filter((p) => !kept.has(p.id)).map((p) => ({ type: 'deleteNote', note: p.id })))
-    }
+    if (patch.lyrics) return this.apply(syllables(this.note.id, patch.lyrics))
+  }
+  canDot(duration: Duration) {
+    return this.symbols || unitOf(duration) <= this.capabilities.maxDottedUnit
   }
   rhythm(duration: Duration, dotted = this.state.dotted) {
-    if (this.state.entering || !this.note || (this.note.kind === 'blankBar' && this.selection.count === 1)) {
+    dotted = dotted && this.canDot(duration)
+    if (this.state.entering || !this.note || this.capabilities.inputDuration) {
       const changed = duration !== this.state.duration || dotted !== this.state.dotted
       this.state = { ...this.state, duration, dotted }
       return changed
     }
-    const commands = this.selection.indices
-      .slice()
-      .reverse()
-      .map((i) => ({
-        type: 'setDuration',
-        event: this.score.notes[i].id,
-        duration: { unit: unitOf(duration), dots: Number(dotted) },
-      }))
-    return this.apply(commands)
+    return this.apply({ type: 'rhythm', events: this.eventIds, duration: { unit: unitOf(duration), dots: Number(dotted) } })
   }
-  insert(pitch: NoteInput, index = this.cursor, before = false, empty?: { measure: number; voice?: number }) {
+  insert(pitch: NoteInput, index = this.cursor, before = false, empty?: { measure: number; voice?: number }, enter = false) {
     if (this.pending || this.score.notation.tail.length) return
     const { group, measure } = this.state
     const target = this.score.notes[before ? index : index - 1]
@@ -366,97 +354,45 @@ export class Editor {
       const next = this.score.timeline.bars[current.bar].items.find(t => t.voice === current.voice && t.index > current.index)
       if (next) return this.holdEntry(next, input, false)
     }
-    this.apply({ type: 'insert', at, input })
+    if (enter && this.note) this.apply({ type: 'write', intent: { mode: { enter: at }, event: this.note.id, input } })
+    else this.apply({ type: 'insert', at, input })
   }
-  letter(step: Step, chord = false) {
+  letter(step: Step | number, chord = false) {
     const add = chord && !!this.note?.pitches.length
-    const pitch = nearby(this.score, this.cursor, step, add)
+    const pitch = nearby(this, step, add)
     if (pitch.octave > 8 || pitch.octave < 0) return
     if (add) this.apply({ type: 'addNote', event: this.note!.id, pitch })
     else this.write(pitch)
   }
   write(pitch: NoteInput) {
-    if (this.note?.kind === 'blankBar' && this.selection.count === 1) {
-      this.apply({ type: 'replace', event: this.note.id, input: inputEvent(pitch, this.state) })
-      return
-    }
-    if (!this.state.entering && this.note?.kind === 'barRest' && this.selection.count === 1) {
-      if (pitch) {
-        const { kind } = inputEvent(pitch, this.state)
-        this.apply({ type: 'replace', event: this.note.id, input: { kind } })
-      }
-      return
-    }
-    if (this.state.chording) {
-      if (!pitch || pitch === 'rhythm') return
-      if (!this.note) return this.insert(pitch)
-      if (this.note.pitches.length) {
-        const existing = chordTone(this.note.pitches, pitch)
-        if (!existing) this.apply({ type: 'addNote', event: this.note.id, pitch: plain(pitch) })
-        else if (this.note.pitches.length > 1) this.apply({ type: 'deleteNote', note: existing.id })
-        return
-      }
-    }
     if (this.state.entering || !this.note) {
-      if (!this.state.entering) this.input(true, false)
-      this.insert(pitch)
-    } else if (pitch === 'rhythm') {
-      const changes = this.selection.indices.filter(i => this.score.notes[i].kind !== 'rhythm')
-      if (changes.length) this.apply(changes.reverse().flatMap(i => addMark(this.score, i, i, 'rhythm', [])))
-    } else if (pitch && this.note.pitches.length) this.replacePitch(pitch)
-    else if (pitch || this.note.pitches.length || this.note.kind) {
-      const n = this.note
-      const duration = { unit: unitOf(n.duration), dots: n.doubleDot ? 2 : Number(n.dotted) }
-      this.apply({
-        type: 'replace',
-        event: n.id,
-        input: { kind: pitch ? { chord: [plain(pitch)] } : 'rest', duration },
-      })
+      if (!this.state.entering && !this.state.chording) this.input(true, false)
+      this.insert(pitch, this.cursor, false, undefined, true)
+      return
     }
+    this.apply({ type: 'write', intent: {
+      mode: this.state.chording ? 'toggleTone' : 'overwrite', event: this.note.id,
+      events: this.eventIds, note: this.state.tone, input: inputEvent(pitch, this.state),
+      natural: !!pitch && pitch !== 'rhythm' && !!pitch.natural,
+    } })
   }
   replacePitch(pitch: Pitch, index?: number) {
-    const n = this.note
-    const p =
-      index !== undefined ? n?.pitches[index] : (n?.pitches.find((p) => p.id === this.state.tone) ?? n?.pitches.at(-1))
-    if (!p?.id || pitch.octave < 0 || pitch.octave > 8) return
-    const commands = [setPitch(p.id, pitch)]
-    if (pitch.natural && pitch.alter === 0) commands.push({ type: 'setAccidental', note: p.id, accidental: 'Force' })
-    return this.apply(commands)
+    if (!this.note) return
+    const note = index === undefined ? this.state.tone : this.note.pitches[index]?.id
+    if (index !== undefined && note === undefined) return
+    return this.apply({ type: 'write', intent: {
+      mode: 'pitch', event: this.note.id, note, input: inputEvent(pitch, this.state), natural: !!pitch.natural,
+    } })
   }
   remove(mode: SelectionDelete = 'rest') {
-    const { first, indices } = this.selection
-    if (!indices.length) return
-    const entering = this.state.entering
-    const events = indices.map(i => this.score.notes[i].id)
-    if (!entering && mode === 'rest') {
-      const tone = this.state.tone
-      if (events.length === 1 && tone !== undefined && this.note && this.note.pitches.length > 1)
-        this.apply({ type: 'deleteNote', note: tone })
-      else this.apply({ type: 'replaceWithRests', events })
-      return
-    }
-    if (!this.apply({ type: 'deleteEvents', events })) return
-    const at =
-      this.allowed?.find((i) => i >= first) ?? this.allowed?.at(-1) ?? Math.min(first, this.score.notes.length - 1)
-    if (
-      this.state.measure &&
-      !this.note &&
-      !this.score.timeline.bars
-        .find((b) => b.id === this.state.measure)
-        ?.items.some((t) => t.voice === this.state.voice)
-    )
-      return
-    if (entering) this.state = { ...this.state, selected: first - 1 }
-    else this.select(at)
+    if (!this.note) return
+    return this.apply({ type: 'erase', events: this.eventIds, note: this.state.tone,
+      mode: this.state.entering ? 'backspace' : mode })
   }
   get linked() {
-    return this.score.timeline.ranges.find((r) => r.first === this.selection.first && r.mark.name === 'slur')?.mark.id
+    return this.symbols ? undefined : this.capabilities.linked ?? undefined
   }
   slur() {
-    if (!this.linkable) return
-    const { first, last } = this.selection
-    const start = this.score.notes[first].id,
-      end = this.score.notes[last === first ? first + 1 : last].id
-    this.apply(this.linked ? remove(this.linked) : update(undefined, { Range: { name: 'slur', args: [], start, end } }))
+    if (this.linkable) this.apply(relation({ kind: 'slur', events: this.eventIds }))
   }
 }

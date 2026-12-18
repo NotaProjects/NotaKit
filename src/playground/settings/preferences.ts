@@ -1,6 +1,6 @@
 import { defaultTheme, isHexColor } from './theme'
 import { computed, onUnmounted, ref, watch } from 'vue'
-import type { PanelLayout } from '../../index'
+import type { PanelLayout } from '@notakit/vue'
 
 const preferences = 'notakit.playground.preferences'
 

@@ -5,7 +5,8 @@ import { useConfirmation } from './confirmation'
 import { useRecentFiles } from './recentFiles'
 import { editTime, useRecovery } from './recovery'
 
-export type OpenFile = { file: File; handle?: FileSystemFileHandle; unsaved?: boolean }
+import type { OpenFile } from '../../../src/site/dropWindow'
+export type { OpenFile }
 
 type PickerOptions = { types: { description: string; accept: Record<string, string[]> }[] }
 const picker = window as Window & {

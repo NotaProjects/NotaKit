@@ -1,5 +1,5 @@
-import { jasmineJianpu } from '../examples/jasmine'
-import mozart from '../examples/mozart-k265.nota?raw'
+import { jasmineJianpu } from './jasmine'
+import mozart from './mozart-k265.nota?raw'
 
 export const blank = '[nota view=mixed,time=4/4]'
 

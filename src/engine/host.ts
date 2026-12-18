@@ -1,7 +1,7 @@
-import init, { Engine } from '@engine/nota_wasm'
+import { Engine } from '@engine/nota_wasm'
 import { browserMeasure } from './measure.browser'
 import metadataUrl from '@engine/bravura_metadata.json?url'
-import wasmUrl from '@engine/nota_wasm_bg.wasm?url'
+import { loadWasm } from './wasm'
 import { loadFonts } from './fonts'
 
 const weight = (bold: boolean) => bold ? 'bold' : 'normal'
@@ -25,14 +25,6 @@ const measure = {
     const r = browserMeasure.pathBounds(path)
     return Float64Array.of(r.left, r.top, r.right, r.bottom)
   },
-}
-
-let wasm: Promise<void> | undefined
-export function loadWasm() {
-  return wasm ??= init({ module_or_path: wasmUrl }).then(() => {}).catch(error => {
-    wasm = undefined
-    throw error
-  })
 }
 
 async function start() {

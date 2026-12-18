@@ -25,6 +25,10 @@ const groups = computed(() => props.editor.getTuplets())
 const existing = computed(() => groups.value.existing)
 const adjacent = computed(() => groups.value.adjacent)
 const active = computed(() => existing.value ?? adjacent.value)
+const remaining = computed(() => {
+  const value = active.value?.remaining
+  if (value?.num) return value.den === 1 ? String(value.num) : value.num + '/' + value.den
+})
 const initial = presets.find(([n]) => n === selection.value.count) ?? [3, 2]
 const count = ref(initial[0])
 const normal = ref(initial[1])
@@ -65,12 +69,12 @@ function apply(action: 'apply' | 'remove' | 'extend' = 'apply') {
 <template>
   <div class="nk-switch-head">
     <strong>连音组</strong>
-    <small role="status" v-if="active?.missing">还差 {{ active.missing }} 音</small>
+    <small role="status" v-if="remaining">还差 {{ remaining }} 全音符时值</small>
     <small role="status" v-else>{{
       existing && selection.count === 1 ? '已选整组' : range.ready ? '已选 ' + selection.count + ' 音' : range.hint
     }}</small>
     <button v-if="adjacent" type="button" class="complete" @click="apply('extend')">补入连音组</button>
-    <button v-else-if="active?.missing" type="button" class="complete" @click="resume">继续录入</button>
+    <button v-else-if="remaining" type="button" class="complete" @click="resume">继续录入</button>
     <ToolControl v-if="editor.state.note" label="重新选取" @click="editor.select(-1)"><RotateCcw /></ToolControl>
   </div>
   <div class="ratios">

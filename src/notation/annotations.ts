@@ -3,8 +3,7 @@ import { dynamics, type Beat } from '../core/score'
 import type { Music } from '../core/snapshot'
 import type { Sign } from './types'
 
-export function annotate({ bars, items, ranges }: Timeline, m: Music) {
-  const byId = new Map(items.map((t) => [t.note.id, t]))
+export function annotate({ bars, items, ranges, byId, barIndex }: Timeline, m: Music) {
   const pitches = new Map(items.flatMap((t) => t.note.pitches.map((p) => [p.id!, { p, t }] as const)))
   function attach(t: Item | undefined, mark: Sign, after = false) {
     if (!t) return
@@ -12,20 +11,15 @@ export function annotate({ bars, items, ranges }: Timeline, m: Music) {
     t.note[after ? 'after' : 'before']!.push(mark)
     if (dynamics.some((d) => d === mark.name)) t.note.dynamic = mark.name as Beat['dynamic']
   }
-  let keyAt: number | undefined, timeAt: number | undefined
   for (const [i, b] of bars.entries()) {
     const bar = m.measures[i],
       first = b.items[0]
     if (bar.key) {
-      keyAt = first?.index
       attach(first, { name: 'toKey', args: bar.cancel ? [bar.key, 'cancel=true'] : [bar.key] })
     }
     if (bar.meter) {
-      timeAt = first?.index
       attach(first, { name: 'toTime', args: [b.time ?? ''] })
     }
-    b.keyAt = keyAt
-    b.timeAt = timeAt
   }
   for (const { id, kind: k } of m.marks) {
     if (k.Point || k.Navigation) {
@@ -55,8 +49,8 @@ export function annotate({ bars, items, ranges }: Timeline, m: Music) {
     }
   }
   for (const g of m.groups) {
-    const first = bars.findIndex((b) => b.id === g.start),
-      last = bars.findIndex((b) => b.id === g.end)
+    const first = barIndex.get(g.start)!,
+      last = barIndex.get(g.end)!
     const t = bars[first].items.find((t) => t.voice === g.voice)!
     t.note.kind = g.kind === 'MultiRest' ? 'multiRest' : 'repeatBars'
     t.note.count = last - first + 1

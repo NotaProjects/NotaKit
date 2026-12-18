@@ -127,17 +127,21 @@ test('真实拖动只预览当前视图，打印和导出保持原谱，切换�
     const top = svg.querySelector('line[stroke-width="1"]').getBoundingClientRect().top
     return [box.width, box.height, top]
   })
+  const preview = page.locator('#target .screen .pitch-preview')
   const start = await frame()
   const before = await snapshot()
   const drag = async () => {
     const note = page.locator(staff).first()
+    const originalNote = await note.elementHandle()
     const box = await note.boundingBox()
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
     await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x, y - 85, { steps: 9 })
-    await expect.poll(async () => (await note.boundingBox()).y).toBeLessThan(box.y - 15)
+    await expect(preview).toBeVisible()
+    await expect(page.locator('#second .pitch-preview:visible, #mirror .pitch-preview:visible')).toHaveCount(0)
+    assert.deepEqual(await originalNote.boundingBox(), box)
   }
   await drag()
   const moved = await frame()
@@ -146,6 +150,7 @@ test('真实拖动只预览当前视图，打印和导出保持原谱，切换�
   assert.ok((await snapshot()).every((item, i) => item === before[i]))
   await page.evaluate(() => { fixture.ui.detached = true })
   await page.mouse.up()
+  await expect(preview).toBeHidden()
   await expect(page.locator('#target .screen svg')).toHaveCount(1)
   await expect(page.locator('#target .paper svg')).toHaveCount(0)
   assert.ok(await page.evaluate(async svg => (await fixture.view.value.exportSvg()) === svg, before[0]))
@@ -156,11 +161,13 @@ test('真实拖动只预览当前视图，打印和导出保持原谱，切换�
   await drag()
   await page.evaluate(() => { fixture.ui.locked = true })
   await page.mouse.up()
+  await expect(preview).toBeHidden()
   await expect(page.locator('#target').locator(decorations)).toHaveCount(0)
   assert.equal(await source(page), original)
   await page.evaluate(() => { fixture.ui.locked = false })
   await drag()
   await page.mouse.up()
+  await expect(preview).toBeHidden()
   assert.notEqual(await source(page), original)
   assert.equal(await page.evaluate(() => fixture.changes.length), 1)
   await page.evaluate(() => fixture.a.undo())
@@ -476,6 +483,65 @@ test('符号浮窗可拖动调整大小，重新打开保留尺寸，双击恢�
   assert.equal((await area.boundingBox()).width, resized.width)
   await handle.dblclick()
   await expect.poll(async () => (await area.boundingBox()).width).toBe(original.width)
+})
+
+test('分页拖音后每页打印与完整排版一致，后页可继续改音，撤销和重做同步导出', async t => {
+  const { page } = await open(t, 'composition')
+  await page.evaluate(() => fixture.a.load('[nota paper=A4,time=4/4] C4/1 | !pageBreak E4/1 | !pageBreak G4/1'))
+  const printed = page.locator('#target .print svg')
+  await expect(printed).toHaveCount(3)
+  const snapshot = async () => {
+    // 同一会话中的只读视图每次完整排版，作为分页命中更新的对照。
+    const result = await page.evaluate(async () => {
+      const pages = selector => Array.from(document.querySelectorAll(selector), el => el.outerHTML)
+      const fresh = pages('#mirror .paper svg')
+      const actual = pages('#target .print svg')
+      return { matches: fresh.length === 3 && fresh.every((svg, i) => svg === actual[i]),
+        svg: await fixture.view.value.exportSvg(), last: await fixture.view.value.exportPageSvg(3) }
+    })
+    assert.ok(result.matches)
+    return result
+  }
+  const drag = async index => {
+    const target = page.locator(staff).nth(index)
+    await target.scrollIntoViewIfNeeded()
+    const box = await target.boundingBox()
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y - 30, { steps: 4 })
+    await page.mouse.up()
+  }
+  const before = await snapshot()
+  await drag(0)
+  const first = await snapshot()
+  assert.notEqual(first.svg, before.svg)
+  assert.equal(first.last, before.last)
+  await drag(2)
+  const last = await snapshot()
+  assert.notEqual(last.last, first.last)
+  await page.evaluate(() => fixture.a.undo())
+  assert.deepEqual(await snapshot(), first)
+  await page.evaluate(() => fixture.a.redo())
+  assert.deepEqual(await snapshot(), last)
+})
+
+test('跨页圆滑线和高音导致的谱行回流与完整排版一致', async t => {
+  const { page } = await open(t, 'composition')
+  const compare = async (score, count) => {
+    await page.evaluate(score => fixture.a.load(score), score)
+    await expect(page.locator('#target .print svg')).toHaveCount(count)
+    assert.ok(await page.evaluate(() => document.querySelector('#target .print').innerHTML ===
+      document.querySelector('#mirror .paper').innerHTML))
+  }
+  const slur = '[nota paper=A4] !start(slur,a) C5/1 | !pageBreak D5/1 !end(a)'
+  await compare(slur, 2)
+  await compare(slur.replace('C5', 'G6'), 2)
+  const tight = '[nota paper=A5,margins=(10mm,10mm,75mm,10mm)] C5/1' + ' | !lineBreak G4/1'.repeat(10)
+  await compare(tight, 2)
+  await compare(tight.replace('C5', 'C8'), 3)
+  await compare(tight, 2)
 })
 
 test('同一会话可同时按原稿分页和按试卷连续排版，修改音符后仍能恢复原分页', async t => {

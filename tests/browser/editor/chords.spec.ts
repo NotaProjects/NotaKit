@@ -59,3 +59,41 @@ test('同一和弦内按音选择符头，切换视图保留拼写、时值和�
   await expect(page.locator('.print svg')).toContainText('\uE0A8')
   await expect(page.locator('.print svg')).toContainText('\uE0D9')
 })
+
+test('拖动和弦中间音，回到原位或取消不改谱，松手只更新该音', async ({ page }) => {
+  const original = '[nota key=G] <C4 E4 G4> D4'
+  await open(page, original)
+  const note = (await staff(page).first().boundingBox())!
+  const x = note.x + note.width / 2
+  const lines = page.locator('.screen line[stroke-width="1"]')
+  const e = (await lines.nth(4).boundingBox())!.y
+  const f = (e + (await lines.nth(3).boundingBox())!.y) / 2
+  const preview = page.locator('.screen .pitch-preview')
+  async function drag() {
+    await page.mouse.move(x, e)
+    await page.mouse.down()
+    await page.mouse.move(x, f)
+    await expect(preview).toBeVisible()
+    await expect(source(page)).toHaveValue(original)
+  }
+  await drag()
+  await page.mouse.move(x, e)
+  await expect(preview).toBeHidden()
+  await page.mouse.up()
+  await expect(source(page)).toHaveValue(original)
+
+  const id = page.evaluate(() => new Promise<number>(resolve => {
+    window.addEventListener('pointerdown', e => resolve(e.pointerId), { once: true })
+  }))
+  await drag()
+  await page.locator('.nk-canvas .screen').dispatchEvent('pointercancel', { pointerId: await id })
+  await expect(preview).toBeHidden()
+  await page.mouse.up()
+  await expect(source(page)).toHaveValue(original)
+
+  await drag()
+  await page.mouse.up()
+  await expect(source(page)).toHaveValue('[nota key=G] <C4 F#4 G4> D4')
+  await button(page, '撤销').click()
+  await expect(source(page)).toHaveValue(original)
+})

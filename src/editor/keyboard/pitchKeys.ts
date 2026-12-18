@@ -1,17 +1,15 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import type { Editor } from '../../core/edit'
-import { steps, type Step } from '../../core/score'
-import { numbered_pitch } from '@engine/nota_wasm'
-import { staffStep, inKey } from '../../core/pitch'
-import { contextAt } from '../../notation/context'
-
+import { steps, type Step, type Pitch } from '../../core/score'
+import { pitch_keyboard } from '@engine/nota_wasm'
+import { inputContext } from '../../notation/context'
 
 // 实体键和软键盘共用每个编辑器自己的音区、调号与预选变音。
 // 数字按 Dolce 的简谱数字读，关系小调仍用 6 作主音。
 export function createPitchKeys(editor: Ref<Editor>, numeric: Ref<boolean>, enabled: Ref<boolean>) {
   const shift = ref(0)
   const alter = ref<number | null>(null)
-  const current = computed(() => contextAt(editor.value.score, editor.value.cursor - 1, editor.value.note ? undefined : editor.value.state.measure, editor.value.state.voice))
+  const current = computed(() => inputContext(editor.value))
   watch(
     [() => current.value.top, () => current.value.fifths, enabled],
     () => {
@@ -20,29 +18,24 @@ export function createPitchKeys(editor: Ref<Editor>, numeric: Ref<boolean>, enab
     },
     { flush: 'sync' }
   )
-  const octave = computed(() => (current.value.top >= 32 ? 4 : 3) + shift.value)
-  function baseStep(numbered: boolean) {
-    if (!numbered) return octave.value * 7
-    const tl = editor.value.score.timeline
-    const key = tl.bars[current.value.bar]?.key ?? tl.header.key ?? 'C'
-    return staffStep(JSON.parse(numbered_pitch(key, 1, 0))) + (octave.value - 4) * 7
+  function keyboard(numbered: boolean): { first: number; shift: number; pitches: Pitch[] } {
+    const { key, top } = current.value
+    return JSON.parse(pitch_keyboard(key, top, numbered, shift.value))
   }
-  function start(numbered: boolean) {
-    // 在音域边界整组移动，避免把其他调的 1 截成 C。
-    const base = baseStep(numbered)
-    return base < 0 ? base + 7 : base > 56 ? base - 7 : base
-  }
+  const letters = computed(() => keyboard(false))
+  const degrees = computed(() => keyboard(true))
+  const group = (numbered: boolean) => numbered ? degrees.value : letters.value
   function pitchAt(i: number, numbered: boolean) {
-    const pitch = inKey(start(numbered) + i, current.value.fifths)
+    const pitch = { ...group(numbered).pitches[i] }
     if (alter.value !== null) {
       pitch.alter = alter.value
       if (!alter.value) pitch.natural = true
     }
     return pitch
   }
-  const first = computed(() => start(numeric.value))
+  const first = computed(() => group(numeric.value).first)
   watch(numeric, numbered => {
-    shift.value += (first.value - baseStep(numbered)) / 7
+    shift.value = group(numbered).shift
   })
   const keys = computed(() =>
     steps.map((_, i) => {

@@ -3,7 +3,9 @@ use crate::session::Transaction;
 use nota_score::*;
 use std::collections::BTreeMap;
 
+mod clipboard;
 mod fragment;
+pub use clipboard::*;
 
 #[derive(Default)]
 struct Remap {
@@ -62,7 +64,9 @@ impl Remap {
             }
             MarkKind::Lyric { start, end, .. } => {
                 *start = *self.events.get(start)?;
-                *end = end.and_then(|id| self.events.get(&id).copied());
+                if let Some(id) = end {
+                    *id = *self.events.get(id)?;
+                }
             }
             MarkKind::Finger { note, .. } => *note = *self.notes.get(note)?,
             MarkKind::Point {
@@ -137,7 +141,8 @@ impl Transaction {
                 source = source.checked_sub(distance).ok_or("找不到重复来源")?;
             };
             // 链式重复可能多次指向同一原始小节，此时分开重映射。
-            if crate::events::groups::edge(&seq[0], false).is_some_and(|id| remap.events.contains_key(&id))
+            if crate::events::groups::edge(&seq[0], false)
+                .is_some_and(|id| remap.events.contains_key(&id))
             {
                 extra.extend(music.marks.iter().filter_map(|m| remap.mark(&m.kind)));
                 remap = Remap::default();
@@ -177,11 +182,7 @@ impl Transaction {
             .iter()
             .filter_map(|e| map.events.get(e).copied())
             .collect();
-        let mut kinds: Vec<_> = music
-            .marks
-            .iter()
-            .filter_map(|m| map.mark(&m.kind))
-            .collect();
+        let mut kinds: Vec<_> = map.copied_marks(music)?;
         if at.before.is_none() && at.after.is_none() && at.group.is_none() {
             if at.voice.is_none() && at.measure.is_none() {
                 at.after = Some(end);
@@ -281,11 +282,6 @@ impl Transaction {
         let music = self.state.score.music_mut()?;
         for mark in marks {
             let kind = map.mark(&mark.kind).ok_or("无法完整复制跨界记号")?;
-            if let MarkKind::Lyric { end: Some(end), .. } = mark.kind {
-                if !map.events.contains_key(&end) {
-                    return Err("无法截断一字多音".into());
-                }
-            }
             music.marks.push(Mark {
                 id: self.ids.alloc(),
                 kind,

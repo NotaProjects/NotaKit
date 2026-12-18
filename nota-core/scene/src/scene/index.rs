@@ -234,10 +234,21 @@ pub fn page_hits_geom(page: &Page, env: &Env) -> (Vec<Hit>, Option<Rect>) {
     hits_of(page, Some(env))
 }
 
+/// 合并分页命中表也要计入没有身份标签的元素。
+pub fn indexed_page(page: &Page, env: &Env) -> (Vec<Hit>, i32) {
+    let (hits, _, count) = walk_page(page, Some(env));
+    (hits, count)
+}
+
 fn hits_of(page: &Page, env: Option<&Env>) -> (Vec<Hit>, Option<Rect>) {
+    let (hits, ink, _) = walk_page(page, env);
+    (hits, ink)
+}
+
+fn walk_page(page: &Page, env: Option<&Env>) -> (Vec<Hit>, Option<Rect>, i32) {
     let mut w = Walk { next: 0, hits: Vec::new(), dialect: page.dialect, env };
     let ink = page.root.as_ref().and_then(|root| w.visit::<true>(root, -1, true, &Matrix33::IDENTITY).1);
-    (w.hits, ink)
+    (w.hits, ink, w.next)
 }
 
 #[cfg(test)]

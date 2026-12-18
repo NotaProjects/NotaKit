@@ -272,6 +272,19 @@ export function createWorkspace(onSymbolContextMenu: (name: string, event: Mouse
       return result
     })
   }
+  async function cut() {
+    try {
+      const generation = scoreFile.generation.value
+      const changed = await editor.cutMusic(async clip => {
+        if (!navigator.clipboard?.writeText) throw Error('无法写入系统剪贴板，未删除原内容')
+        await navigator.clipboard.writeText(JSON.stringify(clip))
+        if (generation !== scoreFile.generation.value) throw Error('乐谱已切换，未删除原内容')
+        clipboard.value = clip
+      }, explicitBar.value)
+      if (changed) notify('已剪切，可在本谱内粘贴')
+    } catch (error) { notify((error as Error).message) }
+    editor.focus()
+  }
   function copy(duplicate = false, index?: number) {
     try {
       const clip = editor.copyMusic(index ?? explicitBar.value)
@@ -337,7 +350,7 @@ export function createWorkspace(onSymbolContextMenu: (name: string, event: Mouse
   }
   const workspace = { editor, state, view, focusMode, bottom, settings, title, scoreFile, playback, voices, voice, tone, bar,
     showBreaks, breakAfter, canBreak, setBreak,
-    displayAccidental, clipboard, copy, paste, selectedBars, section, popup, headerDraft, finishPopup, previewEditor, cancelPreview, anchor, side, narrow, openSide, rightVisible, leftVisible, library, openSettings, showLibrary, floatPalette,
+    displayAccidental, clipboard, copy, cut, paste, selectedBars, section, popup, headerDraft, finishPopup, previewEditor, cancelPreview, anchor, side, narrow, openSide, rightVisible, leftVisible, library, openSettings, showLibrary, floatPalette,
     panels, inspector, target, inspect, request, run, tool, notify, message, jump, toggle, dock, zoom, showExample }
   provide(key, workspace)
   return workspace
