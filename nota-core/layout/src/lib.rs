@@ -39,17 +39,22 @@ pub fn sheet(score: &NotaScore) -> Result<Option<nota_score::PageSize>, String> 
     }))
 }
 
-pub use pages::PagePlan;
+#[derive(Default)]
+pub struct PagePlan {
+    pub lines: nota_scene::incremental::PagePlan,
+    numeric: nota_jianpu::compose::NumericCache,
+}
 
 pub fn layout(
     score: &NotaScore, timing: &Timing, view: &str, width: f64, env: &Env,
 ) -> Result<(Vec<Page>, f64), String> {
-    layout_pages(score, timing, view, width, env, &mut PagePlan::default())
+    layout_pages(score, timing, score.event_index()?, view, width, env, &mut PagePlan::default())
 }
 
-pub fn layout_pages(
-    score: &NotaScore,
+pub fn layout_pages<'a>(
+    score: &'a NotaScore,
     timing: &Timing,
+    mut index: nota_score::Index<'a>,
     view: &str,
     width: f64,
     env: &Env,
@@ -61,8 +66,23 @@ pub fn layout_pages(
     if let Body::Symbols(list) = &score.body {
         return Ok((vec![symbols::compose(list, env)?], 1.));
     }
-    let notation = nota_notation::derive(score, timing)?;
-    let ordinary = compose(score, timing, &notation, view, width, env, plan)?;
+    let (notation, ordinary) = loop {
+        let mut bars = plan.lines.prepare(score, &index)?;
+        if view == "original" && plan.lines.updated.is_some() {
+            // 简谱按手动断点之间的整段打包列宽。测量范围可以大于实际重绘范围。
+            let music = score.music()?;
+            bars = plan.lines.bars.clone();
+            while bars.start > 0 && music.boundaries[bars.start].flow == Flow::Auto { bars.start -= 1; }
+            while bars.end < music.measures.len() && music.boundaries[bars.end].flow == Flow::Auto { bars.end += 1; }
+            plan.lines.geometry = bars.clone();
+        }
+        let notation = nota_notation::derive_indexed(score, timing, index, bars)?;
+        if let Some(result) = compose(score, timing, &notation, view, width, env, plan)? {
+            break (notation, result);
+        }
+        // 局部试排发现换行或换页，保留只读索引，用完整几何再排一次。
+        index = notation.index;
+    };
     let Some((projected, fragments)) = pickup::project(score, timing, &ordinary.0) else {
         return Ok(ordinary);
     };
@@ -75,7 +95,10 @@ pub fn layout_pages(
             Default::default()
         } else { notation.numbers[source].clone() };
     }
-    let (mut pages, scale) = compose(&projected, &time, &display, view, width, env, &mut PagePlan::default())?;
+    let mut full = PagePlan::default();
+    full.lines.prepare(&projected, &display.index)?;
+    let (mut pages, scale) = compose(&projected, &time, &display, view, width, env, &mut full)?
+        .ok_or("无法完成弱起分行")?;
     for page in &mut pages {
         if let Some(root) = &mut page.root { fragments.restore(root); }
     }
@@ -90,7 +113,7 @@ fn compose(
     width: f64,
     env: &Env,
     plan: &mut PagePlan,
-) -> Result<(Vec<Page>, f64), String> {
+) -> Result<Option<(Vec<Page>, f64)>, String> {
     let height = sheet(score)?.map(|s| s.height - s.margins[0] - s.margins[2]);
     let music = score.music()?;
     let extras = Extras::collect(music, notation)?;
@@ -133,7 +156,9 @@ fn compose(
                     continuous: height.is_none() && !music.boundaries.iter().any(|b| b.flow == Flow::Page),
                 },
             };
-            let result = layout_score(score, timing, notation, &cfg, env)?;
+            let Some(result) = layout_score(score, timing, notation, &cfg, env, &mut plan.lines, &mut plan.numeric)? else {
+                return Ok(None);
+            };
             (
                 result.pages,
                 Dialect::Jianpu,
@@ -184,8 +209,11 @@ fn compose(
                 meta,
                 env.mc,
                 view == "mixed",
+                &mut plan.lines,
             )?;
-            let (roots, _) = pages::layout_staff_pages(&mut score, view == "mixed", &notation.index, plan);
+            let Some(roots) = pages::layout_staff_pages(&mut score, view == "mixed", &mut plan.lines) else {
+                return Ok(None);
+            };
             (
                 roots,
                 Dialect::Mixed,
@@ -201,7 +229,7 @@ fn compose(
         .into_iter()
         .enumerate()
         .map(|(i, mut root)| {
-            if plan.updated.is_some_and(|page| i != page) {
+            if plan.lines.updated.is_some_and(|page| i != page) {
                 return Page { dialect, cls: String::new(), w, h, root: None };
             }
             dashed.apply(&mut root);
@@ -217,5 +245,5 @@ fn compose(
             page
         })
         .collect();
-    Ok((pages, scale))
+    Ok(Some((pages, scale)))
 }

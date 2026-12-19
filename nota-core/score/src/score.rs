@@ -251,6 +251,8 @@ pub struct Music {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Part {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
     pub id: PartId,
     pub name: String,
     pub staves: Vec<Staff>,
@@ -258,6 +260,8 @@ pub struct Part {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Voice {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub instrument: Option<String>,
     pub id: VoiceId,
     pub name: String,
     pub staff: StaffId,
@@ -362,11 +366,13 @@ impl Default for NotaScore {
             clef: Clef::Treble,
         };
         let voice = Voice {
+            instrument: None,
             id: ids.alloc(),
             name: String::new(),
             staff: staff.id,
         };
         let part = Part {
+            instrument: None,
             id: ids.alloc(),
             name: String::new(),
             staves: vec![staff],
@@ -438,4 +444,11 @@ impl Boundary {
             flow: Flow::Auto,
         }
     }
+}
+
+pub fn valid_instrument(id: &str) -> bool {
+    !id.is_empty()
+        && id
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.'))
 }

@@ -74,6 +74,15 @@ impl MusicContext<'_> {
     }
 }
 
+// 和弦可按任意顺序写入，向上叠音始终参照最高书写音位。
+fn highest_step(event: &Event) -> Result<Option<i16>> {
+    let mut highest = None;
+    for note in event.notes() {
+        highest = highest.max(Some(note.pitch.staff_step()?));
+    }
+    Ok(highest)
+}
+
 pub struct ContextIndex<'a> {
     music: &'a Music,
     index: Index<'a>,
@@ -223,12 +232,7 @@ impl<'a> ContextIndex<'a> {
                 if let Some(mark) = after.filter(|_| before != after) {
                     self.data.after.insert(id, mark);
                 }
-                // 和弦可按任意顺序写入，向上叠音始终参照最高书写音位。
-                let mut highest = None;
-                for note in loc.event.notes() {
-                    highest = highest.max(Some(note.pitch.staff_step()?));
-                }
-                if let Some(r) = highest {
+                if let Some(r) = highest_step(loc.event)? {
                     references.insert(loc.voice, r);
                     self.prior
                         .entry(loc.voice)

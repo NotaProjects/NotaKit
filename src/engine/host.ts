@@ -21,10 +21,6 @@ const measure = {
     const m = browserMeasure.fontMetrics(family, size, weight(bold), style(italic))
     return Float64Array.of(m.ascent, m.descent)
   },
-  pathBounds(path: string) {
-    const r = browserMeasure.pathBounds(path)
-    return Float64Array.of(r.left, r.top, r.right, r.bottom)
-  },
 }
 
 async function start() {

@@ -1,10 +1,12 @@
 import { computed, onScopeDispose, reactive, ref, shallowRef, watch } from 'vue'
+import { useSounds } from './sounds'
 import { createPlayer, type CountIn, type VoiceMix } from '@notakit/audio'
 import type { NotaEditorInstance } from '@notakit/vue'
 
 export function usePlayback(editor: NotaEditorInstance, notify: (message: string) => void) {
   const fail = (e: unknown) => notify(e instanceof Error ? e.message : String(e))
   const player = createPlayer({ onError: fail })
+  const sounds = useSounds(player)
   const preview = ref(false)
   const preparing = ref(false)
   const chord = ref(false)
@@ -23,11 +25,12 @@ export function usePlayback(editor: NotaEditorInstance, notify: (message: string
   const off = player.subscribe(next => { state.value = next })
   let generation = 0
   function reset() {
+    sounds.reset()
     mix.clear()
     player.bindEditor(editor, { enabled: preview.value, chord: chord.value })
   }
   reset()
-  onScopeDispose(() => { generation++; off(); player.dispose() })
+  onScopeDispose(() => { generation++; off(); sounds.reset(); player.dispose() })
 
   // 暂停后另选音符或小节，下一次播放以新选区为准。拖动进度条仍从定位处继续。
   watch([() => editor.state.selected, () => editor.state.measure], () => {
@@ -58,6 +61,10 @@ export function usePlayback(editor: NotaEditorInstance, notify: (message: string
     chord.value = !chord.value
     player.setPreview({ chord: chord.value })
   }
+  function setVoiceVolume(voice: number, volume: number) {
+    player.setVoice(voice, { volume })
+    mix.set(voice, { ...mix.get(voice), volume })
+  }
   function setVoice(voice: number, field: 'mute' | 'solo') {
     const current = mix.get(voice)
     const next = { ...current, [field]: !current?.[field] }
@@ -86,6 +93,6 @@ export function usePlayback(editor: NotaEditorInstance, notify: (message: string
     metronome.value = !metronome.value
     player.setMetronome(metronome.value)
   }
-  return { state, cursor, preview, preparing, chord, follow, metronome, volume, mix, running, player,
+  return { sounds, setVoiceVolume, state, cursor, preview, preparing, chord, follow, metronome, volume, mix, running, player,
     countIn, metronomeVolume, selectedBars, barRange, toggle, togglePreview, toggleChord, setVoice, loop, clickTrack, reset }
 }

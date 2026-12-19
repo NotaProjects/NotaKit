@@ -22,9 +22,12 @@ fn tuplets(nodes: &[Node], parent: Option<u32>, out: &mut BTreeMap<EventId, u32>
     }
 }
 
-pub fn assign(music: &Music, idx: &Index, time: &Timing, out: &mut Notation) -> Result<()> {
+pub fn assign(
+    music: &Music, idx: &Index, time: &Timing, out: &mut Notation,
+    bars: &std::ops::Range<usize>,
+) -> Result<()> {
     let mut forced = BTreeMap::new();
-    for bar in &music.measures {
+    for bar in &music.measures[bars.clone()] {
         for nodes in bar.voices.values() {
             tuplets(nodes, None, &mut forced);
         }
@@ -54,10 +57,13 @@ pub fn assign(music: &Music, idx: &Index, time: &Timing, out: &mut Notation) -> 
         }
     }
     let mut meter = &music.meter;
-    let mut seq = idx.sequence.as_slice();
-    for (i, bar) in music.measures.iter().enumerate() {
+    let mut seq = idx.events_in(bars);
+    for (i, bar) in music.measures.iter().take(bars.end).enumerate() {
         if let Some(m) = &bar.meter {
             meter = m;
+        }
+        if i < bars.start {
+            continue;
         }
         let mut ends = vec![];
         let mut end = Fraction::ZERO;

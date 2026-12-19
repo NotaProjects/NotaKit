@@ -29,9 +29,13 @@ Copyright (c) 2026 lodebar2026 · [MIT License](licenses/Dolce.txt)
 
 Studio 导出 MP3 时按需加载 [@breezystack/lamejs 1.2.7](https://github.com/shijinyu/lamejs)，使用 [LAME](https://lame.sourceforge.io/) 编码器。该模块采用 LGPL-3.0 许可，随网站单独分发。[上游声明](licenses/lamejs.txt) · [LGPL](https://www.gnu.org/licenses/lgpl-3.0.html) · [GPL](https://www.gnu.org/licenses/gpl-3.0.html)
 
+## 可选音源引擎
+
+Studio 按需加载 [@notakit/polyphone](polyphone/README.md)。Polyphone 的合成核心与 Web 播放器由 Davy Triponney 等开发，适配器和引擎按 [GPL-3.0-or-later](licenses/polyphone/Polyphone.txt) 提供。随附 [libsndfile](licenses/polyphone/libsndfile.txt)、[libogg](licenses/polyphone/ogg.txt)、[libvorbis](licenses/polyphone/vorbis.txt) 和 [Emscripten](licenses/polyphone/Emscripten.txt) 声明。引擎源码和构建脚本随站点放在 licenses/polyphone/source。组合应用的分发需单独核对许可及源码提供方式。
+
 ## 音色资源
 
-节拍器采用 MuseScore Studio 4.7.4 随附的 MS Basic.sf3（MuseScore_General）中的 High Woodblock 和 Low Woodblock。两枚采样解码为 44.1 kHz 单声道 PCM16，采用 [MIT 许可，含完整署名与致谢](licenses/MS-Basic.txt)。
+节奏和节拍器采用 MuseScore Studio 4.7.4 随附的 MS Basic.sf3（MuseScore_General）中的 Clap、High Woodblock 和 Low Woodblock。三枚采样解码为 44.1 kHz 单声道 PCM16，采用 [MIT 许可，含完整署名与致谢](licenses/MS-Basic.txt)。
 
 FluidR3 GM 的原声三角钢琴音色（Acoustic Grand Piano）由 Frank Wen 制作，经 Benjamin Gleitzman 的 [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) 项目预渲染，采用 [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) 许可。
 

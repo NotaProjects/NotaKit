@@ -14,6 +14,7 @@ import Toolbar from './components/editing/Toolbar.vue'
 import type { OpenFile } from './composables/scoreFile'
 import { extensions } from './services/files'
 import Transfer from './components/files/Transfer.vue'
+import SoundLibrary from './components/playback/SoundLibrary.vue'
 import PlaybackOptions from './components/playback/PlaybackOptions.vue'
 import StudioHelp from './components/StudioHelp.vue'
 import QuickEdit from './components/editing/QuickEdit.vue'
@@ -113,7 +114,7 @@ function open(name: string) {
   modal.value = name
   if (name === '保存乐谱') return
   nextTick(() => {
-    if (['新建乐谱', '工作台设置', '操作与快捷键', '关于 Nota Studio'].includes(name)) dialog.value?.showModal()
+    if (['音源与混音', '新建乐谱', '工作台设置', '操作与快捷键', '关于 Nota Studio'].includes(name)) dialog.value?.showModal()
     else dialog.value?.show()
     if (name === '操作与快捷键') dialog.value?.querySelector('input')?.focus()
     if (name === '新建乐谱') dialog.value?.querySelector('input')?.select()
@@ -313,6 +314,7 @@ const menus = computed<Record<string, Item[]>>(() => ({
     [settings.showBreaks ? '✓ 换行与分页标记' : '换行与分页标记', () => { settings.showBreaks = !settings.showBreaks }],
     ['适合宽度', () => zoom(100)], ['符号库与结构', () => toggle('left')], ['属性检查器', () => toggle('right')],
     ['屏幕键盘', () => dock('keyboard')], ['演奏顺序', () => dock('order')],
+    ['音源与混音…', () => open('音源与混音')],
     ['专注模式', toggleFocus, false, 'F9'],
     ...(document.fullscreenEnabled ? [[full.value ? '退出全屏' : '全屏', fullscreen] as Item] : []),
   ],
@@ -506,7 +508,7 @@ watch([() => state.selected, () => state.entering], () => {
       <button aria-label="收起底部面板" @click="bottom = undefined; editor.focus()"><X /></button>
       <KeepAlive><NotaKeyboard v-if="bottom === 'keyboard'" :editor="editor" hide-modes @request-tool="request" /></KeepAlive>
       <KeepAlive :key="generation"><NotaLyricsPanel v-if="bottom === 'lyrics'" :editor="editor" /></KeepAlive>
-      <PlaybackOptions v-if="bottom === 'playback'" @export="open('导出音频')" />
+      <PlaybackOptions v-if="bottom === 'playback'" @sounds="open('音源与混音')" @export="open('导出音频')" />
       <div v-if="bottom === 'order'" class="order">
         <b>演奏顺序</b>
         <span v-if="state.orderError">{{ state.orderError }}</span>
@@ -561,7 +563,8 @@ watch([() => state.selected, () => state.entering], () => {
         <template v-else>{{ modal }}</template>
         <button aria-label="关闭" @click="close"><X /></button>
       </h2>
-      <About v-if="modal === '关于 Nota Studio'" />
+      <SoundLibrary v-if="modal === '音源与混音'" />
+      <About v-else-if="modal === '关于 Nota Studio'" />
       <section v-else-if="modal === '工作台设置'" class="preferences">
         <label v-if="opened">默认预览
           <select v-model="settings.defaultPreview" aria-label="默认预览">

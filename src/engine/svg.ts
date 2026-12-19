@@ -14,8 +14,8 @@ export function scoreSvg(fragment: LayoutResult) {
   return document.importNode(parsed.documentElement, true) as unknown as SVGSVGElement
 }
 
-export async function standalone(svg: SVGSVGElement) {
-  const copy = svg.cloneNode(true) as SVGSVGElement
+// 调用方提供独立的导出副本，在副本上写入字体和许可信息。
+export async function standalone(copy: SVGSVGElement) {
   const { css, license } = await embeddedFonts(copy)
   if (css) {
     const style = element('style', {})

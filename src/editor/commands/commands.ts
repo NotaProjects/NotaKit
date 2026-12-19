@@ -250,11 +250,11 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
     },
     setLyrics(lyrics: readonly string[]) { return !!active().edit({ lyrics: [...lyrics] }) },
     toggleSlur() { active().slur() },
-    remove() {
+    remove(mode?: SelectionDelete) {
       if (!canRemove()) return
       if (selectedBreak.value !== undefined) notation.setMeasureBreak(selectedBreak.value, 'auto')
       else if (state.symbols) erase(active(), 'before')
-      else active().remove(options.selectionDelete)
+      else active().remove(mode ?? options.selectionDelete)
     },
     deleteTone(index: number) {
       const ed = active()

@@ -13,3 +13,4 @@ pub mod marknames;
 pub mod pagemeta;
 pub mod view;
 pub use doc::*;
+pub mod vertical;

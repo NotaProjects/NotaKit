@@ -1,8 +1,10 @@
 # Nota Studio
 
-[Nota Studio](https://visotc.github.io/NotaKit/studio/) 是用 NotaKit 搭建的 Vue 3 制谱工作台。可以直接打开本地乐谱编辑、试听和打印，也可以从[示例代码](#如何阅读)了解怎样把组件组合成完整应用。
+[Nota Studio](https://nota.tonyliu.net/) 是用 NotaKit 搭建的 Vue 3 制谱工作台。可以直接打开本地乐谱编辑、试听和打印，也可以从[示例代码](#如何阅读)了解怎样把组件组合成完整应用。
 
-Studio 与首页、Playground 共用构建工具和版本号，单独安装组件包时不会带上工作台。
+官网旧地址在普通浏览器联网时自动跳转至独立站，示例链接仍会打开对应乐谱。旧站和独立站的浏览器存储相互独立。需要找回未保存的乐谱时，请用原浏览器打开[大陆站恢复入口](https://notakit.tonyliu.net/studio/#recover)或[国际站恢复入口](https://visotc.github.io/NotaKit/studio/#recover)，恢复后保存到本机，再用独立站打开。已安装的旧版应用仍可在原站使用。
+
+本仓库的内置 Studio 示例与首页、Playground 共用构建工具和版本号，单独安装组件包时不会带上工作台。
 
 ## 在仓库中运行
 
@@ -86,6 +88,10 @@ Studio 与首页、Playground 共用构建工具和版本号，单独安装组�
 点选音符后，按空格或单击播放按钮即可从该音听起。只选小节时从小节开头播放，没有选区时从头播放。再按空格暂停或继续，暂停后换选音符会从新位置播放。按 Shift 加空格可直接从头播放。设置循环时，工作台会按实际演奏顺序重复选中的小节。
 
 - 点工具栏最右侧的底栏图标展开播放台，可以直接拖动进度条、调整速度和开启预备拍。选 1 或 2 小节时，按起播处的拍号和速度预备，暂停后继续或循环回到开头时不重复预备。
+- 在「结构」中给分部选择乐器，声部可以跟随分部或单独指定。乐器随 .nota 和 .notascore 保存。播放时优先使用该乐器的本机默认音色，再从有完整 GM 基础音色库的音源中匹配，找不到时使用内置音色。独立 SFZ 等自定义预设可在混音面板选中后点「设为本机默认」。
+- 在「播放设置 → 音源与混音」或「视图 → 音源与混音」里按声部设置音源、预设、音量、静音和独奏。扬声器按钮试听该声部首音。默认使用内置钢琴和拍手。更换音色会暂停播放。
+- 「节拍器与预备拍」可用内置高低木鱼、拍手，也可以选择外部预设并设置强弱拍的 MIDI 键。带有标准鼓组的音源会优先选择该鼓组。试听、预备拍和导出共用音色。「全强」「全弱」仅在导出时设置。
+- 在 HTTPS 或 localhost 的普通浏览器标签页导入 SF2、SF3、DLS 文件，或选择带有采样的 SFZ 文件夹。首次使用外部音色时加载 Polyphone。音源保存在当前浏览器的 OPFS 中，可跨会话复用；未设为默认的手动音色选择及节拍器分配只保留到关闭当前乐谱。删除资源后相关声部会重新匹配。原始文件不受影响。
 - 点播放台的扬声器，分别调节主音量和节拍器音量。预备拍使用节拍器音量，即使关闭全程节拍器也能听见。
 - 播放倍率不会修改谱面速度。开启跟随后，横排和双页视图会自动翻页。放大到纸张比窗口宽时，视图会在光标接近边缘时平移，尽量让光标回到窗口左侧约三分之一处，最多移到当前纸张边缘。想一边听一边翻看其他页，可以关闭跟随。
 - 想单听一个声部，在「结构」面板点该声部的 S，点 M 则将它静音。
@@ -149,7 +155,7 @@ Studio 直接编辑 NotaScore，新建乐谱默认保存为带版本号的 UTF-8
 - `src/examples/mozart-k265.nota` 和 `src/examples/cypresses-5.nota` 用于完整谱例与预览。
 - `src/site/dropWindow.ts` 提供同源窗口之间的文件交接，`licenses/MS-Basic.txt` 用于导出录音的采样署名。
 
-安装 Vue 3.5、`@lucide/vue`、`@breezystack/lamejs`（MP3 编码）、`fflate`（打包导出）和同一版本的 `@notakit/vue`、`@notakit/formats`、`@notakit/audio`。本仓库可用 `pnpm pack:vue`、`pnpm pack:formats` 和 `pnpm pack:audio` 生成本地安装包，安装时使用对应的 tgz 文件。
+安装 Vue 3.5、`@lucide/vue`、`@breezystack/lamejs`（MP3 编码）、`fflate`（打包导出）和同一版本的 `@notakit/vue`、`@notakit/formats`、`@notakit/audio`、`@notakit/audio-resources` 和 `@notakit/polyphone`。后两者分别用 `pnpm pack:audio-resources` 和 `pnpm pack:polyphone` 打包。本仓库可用 `pnpm pack:vue`、`pnpm pack:formats` 和 `pnpm pack:audio` 生成本地安装包，安装时使用对应的 tgz 文件。
 
 仓库的 Vite alias 和 TypeScript paths 仅用于联调公开入口。独立项目直接解析安装包，保留 `main.ts` 中的 `@notakit/vue/style.css`。如果单独部署，按站点结构调整首页和 Playground 的链接，可通过 `VITE_NOTAKIT_VERSION` 设置「关于」显示的版本。
 

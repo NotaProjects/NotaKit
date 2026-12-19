@@ -81,6 +81,7 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
       return music?.parts.flatMap((p, i) => p.staves.flatMap((s, j) =>
         p.voices.filter(v => v.staff === s.id).map((v, k) => ({
           part: p.id, staff: s.id, voice: v.id,
+          partInstrument: p.instrument, voiceInstrument: v.instrument, instrument: v.instrument ?? p.instrument,
           names: { part: p.name, staff: s.name, voice: v.name },
           partLabel: p.name || '分部' + (i + 1), staffLabel: s.name || '谱表' + (j + 1),
           voiceLabel: v.name || '声部' + (k + 1),
@@ -99,6 +100,10 @@ export function structureCommands(active: () => Editor, read: () => Editor) {
       const lane = [...ed.score.timeline.voices].find(([, id]) => id === ed.state.voice)
       if (lane) ed.setLane(lane[0])
       return true
+    },
+    setInstrument(level: 'part' | 'voice', target: Target, instrument?: string) {
+      const type = level === 'part' ? 'setPartInstrument' : 'setVoiceInstrument'
+      return active().apply({ type, [level]: target[level], instrument: instrument || null })
     },
     renameStructure(level: Level, target: Target, name: string) {
       const type = { part: 'renamePart', staff: 'renameStaff', voice: 'renameVoice' }[level]

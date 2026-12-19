@@ -4,6 +4,7 @@
 .nk-canvas .screen { position: relative; flex: none; user-select: none; touch-action: pan-y }
 .nk-canvas .screen.zoomed { touch-action: pan-x pan-y }
 .nk-canvas .screen svg { display:block; overflow: visible; cursor: default; }
+.nk-canvas .screen svg > g > [data-offscreen] { visibility: hidden }
 .nk-canvas .screen .pitch-preview {
   position: absolute; top: 0; left: 0; width: 1px; height: 1px; pointer-events: none;
   transform: scale(0); will-change: transform; color: var(--nk-accent);

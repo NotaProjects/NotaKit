@@ -1,7 +1,8 @@
 //! One Rust session per mounted editor. Source and draft are independent storage modes.
 use nota_edit::{Command, EditorSession};
-use nota_score::{play_order, timing, NotaScore, Result, View};
+use nota_score::{play_order, NotaScore, Result, View};
 use nota_script::{equivalent, write_with_header};
+use std::cell::OnceCell;
 use wasm_bindgen::prelude::*;
 
 pub(crate) fn read<T: serde::de::DeserializeOwned>(json: &str) -> Result<T> {
@@ -15,6 +16,8 @@ pub(crate) fn json(value: &impl serde::Serialize) -> Result<String> {
 pub struct Session {
     pub(crate) editor: EditorSession,
     original: Option<String>,
+    // 快照和宿主回写读取同一份规范谱码。原始文本仍单独保留其空白等写法。
+    canonical: OnceCell<Result<String>>,
     explicit: bool,
     text_only: bool,
 }
@@ -26,6 +29,7 @@ impl Session {
         Ok(Self {
             editor: EditorSession::new(crate::decode(source, false)?)?,
             original: Some(source.into()),
+            canonical: OnceCell::new(),
             explicit: source.trim_start().starts_with('['),
             text_only,
         })
@@ -58,10 +62,12 @@ impl Session {
         if let Some(s) = &self.original {
             return Ok(s.clone());
         }
-        write_with_header(self.editor.score(), self.explicit)
+        self.canonical()
     }
     pub fn canonical(&self) -> Result<String> {
-        write_with_header(self.editor.score(), self.explicit)
+        self.canonical
+            .get_or_init(|| write_with_header(self.editor.score(), self.explicit))
+            .clone()
     }
     pub fn playback(&self) -> Result<String> {
         crate::timeline(self.editor.score())
@@ -100,7 +106,7 @@ impl Session {
     /// 任意精确拍位的单次查询。编辑器连续操作优先复用快照中的批量索引。
     pub fn music_context(&self, position: &str) -> Result<String> {
         let score = self.editor.score();
-        let timing = timing(score)?;
+        let timing = self.editor.document().timing()?;
         let index = nota_score::ContextIndex::new(score.music()?, &timing)?;
         json(&index.at(read(position)?)?)
     }
@@ -109,7 +115,7 @@ impl Session {
         struct Snapshot<'a> {
             score: &'a NotaScore,
             #[serde(serialize_with = "crate::snapshot::timing")]
-            timing: nota_score::Timing,
+            timing: &'a nota_score::Timing,
             contexts: nota_score::Contexts,
             selection: &'a nota_edit::Selection,
             undo: bool,
@@ -121,7 +127,7 @@ impl Session {
             nota_score::Body::Music(m) => m.ordered_staves()?.into_iter().map(|s| s.id).collect(),
             nota_score::Body::Symbols(_) => vec![],
         };
-        let timing = timing(e.score())?;
+        let timing = e.document().timing()?;
         let contexts = match &e.score().body {
             nota_score::Body::Music(m) => nota_score::ContextIndex::new(m, &timing)?.data,
             _ => Default::default(),
@@ -130,7 +136,7 @@ impl Session {
             contexts,
             staff_order,
             score: e.score(),
-            timing,
+            timing: &timing,
             selection: e.selection(),
             undo: e.can_undo(),
             redo: e.can_redo(),
@@ -141,10 +147,16 @@ impl Session {
     }
     pub fn apply(&mut self, command: &str) -> Result<String> {
         let command: Command = read(command)?;
-        let check = self.output_check();
-        let result = self.editor.apply_checked(command, check)?;
+        // 文本会话在提交前验证整份谱码。结构化会话首次读取时再写出，失败仍可保留原谱。
+        let mut written = None;
+        let result = self.editor.apply_indexed(command, |score| {
+            if self.text_only {
+                written = Some(Ok(nota_script::write_validated(score, self.explicit)?));
+            }
+            Ok(())
+        })?;
         if result.changed {
-            self.original = None;
+            self.reset_source(written);
         }
         json(&result)
     }
@@ -158,7 +170,7 @@ impl Session {
         };
         if self.editor.score().view != next {
             self.editor.display(next);
-            self.original = None;
+            self.reset_source(None);
         }
         Ok(())
     }
@@ -166,40 +178,51 @@ impl Session {
         if !self.editor.undo() {
             return false;
         }
-        self.original = None;
+        self.reset_source(None);
         true
     }
     pub fn redo(&mut self) -> bool {
         if !self.editor.redo() {
             return false;
         }
-        self.original = None;
+        self.reset_source(None);
         true
     }
 }
 impl Session {
-    fn install(&mut self, editor: EditorSession) -> Result<()> {
-        if self.text_only {
-            nota_script::write(editor.score())?;
-        }
-        self.editor = editor;
+    fn reset_source(&mut self, written: Option<Result<String>>) {
         self.original = None;
+        self.canonical = written.map(OnceCell::from).unwrap_or_default();
+    }
+
+    fn install(&mut self, editor: EditorSession) -> Result<()> {
+        let written = self
+            .text_only
+            .then(|| nota_script::write(editor.score()))
+            .transpose()?;
+        self.editor = editor;
+        self.reset_source(written.map(Ok));
         self.explicit = false;
         Ok(())
     }
-    pub(crate) fn output_check(&self) -> impl Fn(&NotaScore) -> Result<()> + 'static {
+    pub(crate) fn output_check(&self) -> impl Fn(&NotaScore) -> Result<Option<String>> + 'static {
         let (text_only, explicit) = (self.text_only, self.explicit);
         move |score| {
-            if text_only {
-                write_with_header(score, explicit)?;
-            }
-            Ok(())
+            text_only
+                .then(|| write_with_header(score, explicit))
+                .transpose()
         }
     }
 
     pub(crate) fn preview(&self, cmd: &str) -> Result<NotaScore> {
         self.editor.preview(read(cmd)?)
     }
+}
+
+/// 旧的只读快照可以独立于当前会话写出。
+#[wasm_bindgen]
+pub fn snapshot_source(score: &str, explicit: bool) -> Result<String> {
+    write_with_header(&read(score)?, explicit)
 }
 
 #[wasm_bindgen]

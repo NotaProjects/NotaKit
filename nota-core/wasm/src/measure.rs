@@ -13,8 +13,6 @@ extern "C" {
     fn positions(this: &JsMeasure, text: &str, family: &str, size: f64, bold: bool, features: &str) -> Result<Vec<f64>, JsValue>;
     #[wasm_bindgen(method, catch, js_name = fontMetrics)]
     fn font_metrics(this: &JsMeasure, family: &str, size: f64, bold: bool, italic: bool) -> Result<Vec<f64>, JsValue>;
-    #[wasm_bindgen(method, catch, js_name = pathBounds)]
-    fn path_bounds(this: &JsMeasure, d: &str) -> Result<Vec<f64>, JsValue>;
 }
 
 fn rect(a: &[f64]) -> Rect {
@@ -44,6 +42,6 @@ impl TextMeasurer for JsBackend {
         FontMetrics { ascent: v.first().copied().unwrap_or(0.0), descent: v.get(1).copied().unwrap_or(0.0) }
     }
     fn path_bounds(&self, d: &str) -> Rect {
-        rect(&self.0.path_bounds(d).unwrap_or_default())
+        nota_scene::text::browser_path_bounds(d)
     }
 }

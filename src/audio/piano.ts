@@ -1,4 +1,10 @@
+import { clap, pcmSample } from './percussion.js'
 import type { PlaybackTone } from '../engine/performance.js'
+
+export interface InstrumentTone extends PlaybackTone {
+  voice?: number
+  velocity?: number
+}
 
 export interface SoundRequest extends PlaybackTone {
   voice: number
@@ -9,9 +15,11 @@ export interface SoundRequest extends PlaybackTone {
   offset: number
 }
 
-/** 每个播放器拥有自己的音源。返回尚未调度的节点，由播放器统一控制启停。 */
+/** 同一音源可由多个声部共用。返回尚未调度的节点，由播放器统一控制启停。 */
 export interface Instrument {
-  prepare(context: BaseAudioContext, tones: readonly PlaybackTone[]): Promise<void>
+  /** 音源已自行应用力度、包络和延音，播放器仅在音符边界淡出。 */
+  readonly shaped?: boolean
+  prepare(context: BaseAudioContext, tones: readonly InstrumentTone[]): Promise<void>
   create(context: BaseAudioContext, sound: SoundRequest): AudioScheduledSourceNode
   dispose?(): void
 }
@@ -39,6 +47,7 @@ function prepareTail(buffer: AudioBuffer) {
 export function fluidPiano(url?: string | URL): Instrument {
   const abort = new AbortController()
   let pending: Promise<string[]> | undefined
+  let handClap: AudioBuffer | undefined
   const decoded = new Map<number, AudioBuffer>()
   const decoding = new Map<number, Promise<void>>()
   function bank() {
@@ -78,9 +87,12 @@ export function fluidPiano(url?: string | URL): Instrument {
       await Promise.all(Array.from(keys, k => load(context, k)))
     },
     create(context, sound) {
-      if (sound.percussion) return woodblock(context, 940)
-      const key = sampleKey(sound.pitch)
       const node = context.createBufferSource()
+      if (sound.percussion) {
+        node.buffer = handClap ??= pcmSample(context, clap)
+        return node
+      }
+      const key = sampleKey(sound.pitch)
       node.buffer = decoded.get(key) ?? null
       if (!node.buffer) throw Error('钢琴采样尚未就绪')
       node.playbackRate.value = 2 ** ((sound.pitch - key) / 12)
@@ -92,13 +104,8 @@ export function fluidPiano(url?: string | URL): Instrument {
     dispose() {
       abort.abort()
       pending = undefined
+      handClap = undefined
       decoded.clear()
     },
   }
-}
-
-export function woodblock(ctx: BaseAudioContext, frequency: number) {
-  const osc = ctx.createOscillator()
-  osc.frequency.value = frequency
-  return osc
 }

@@ -8,14 +8,17 @@ pub(super) fn place<'d>(
     timing: &ns::Timing,
     derived: &'d Derived,
     loc: &mut Locations,
+    bars: &std::ops::Range<usize>,
 ) -> ns::Result<()> {
     for (&(bar, voice), &id) in &derived.empty {
+        if !bars.contains(&sl[loc.measures[&bar]].ordinal) { continue; }
         let (p, lane) = loc.voices[&voice];
         let md = sl[p].measures[loc.measures[&bar].0];
         let ch = sl.pm_new_chord(md, ChordLayout::new(md, id, None, lane))?;
         sl.new_note(ch);
     }
-    for id in &index.sequence {
+    // 事件索引按原谱小节有序。只为当前页分配和弦、音头和符干对象。
+    for id in index.events_in(bars) {
         let at = index.event(*id)?;
         let e = at.event;
         let t = &timing.events[id];

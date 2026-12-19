@@ -6,7 +6,7 @@
 
 ## 安装
 
-在仓库中运行 `pnpm pack:audio` 生成音频包，再根据乐谱来源选择接入方式。
+在仓库中运行 `pnpm pack:audio` 生成音频包，再根据乐谱来源选择接入方式。需要本机资源库或外部音源时，用 `pnpm pack:audio-resources`、`pnpm pack:polyphone` 分别打包。标签构建会为三个包分别上传同版本的 GitHub Actions 构件。
 
 - **已有 Vue 编辑器**　直接[绑定编辑会话](#绑定编辑器与多个视图)，播放器就能沿用当前选区和事件 ID。
 - **只有谱码或 NotaScore**　用 `@notakit/core` 生成时间轴。项目已使用 Vue 包时，也可以直接用它提供的同名函数。
@@ -102,13 +102,23 @@ onUnmounted(() => { off(); player.dispose() })
 
 ## 自定义音源与本地部署
 
-节拍器使用 MS Basic 的高、低木鱼采样。分发音频包或含节拍声的录音时请保留 `licenses/MS-Basic.txt` 中的署名、致谢和 MIT 许可。
+节奏使用 MS Basic 的 Clap 拍手采样，节拍器使用同库的高、低木鱼采样。分发音频包或含这些采样的录音时请保留 `licenses/MS-Basic.txt` 中的署名、致谢和 MIT 许可。
 
 默认钢琴音色来自 Frank Wen 的 FluidR3 GM Acoustic Grand Piano，由 Benjamin Gleitzman 的 [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) 预渲染，采用 [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/) 许可。包中只改了原始文件名，播放时才对解码副本调整增益，并对长音尾部做交叉淡化。
 
 - **部署默认音色**　构建器需要支持 Vite 的 `?url` 动态导入。部署时请带上构建后的静态资源和 `licenses/FluidR3.txt`，无需外部 CDN。离线应用可以提前缓存音色文件。
 - **指定本地文件**　用 `createPlayer({ instrument: fluidPiano('/assets/piano.txt') })` 加载同格式文件。包内资源也可以从 `@notakit/audio/piano` 取得。每个播放器只请求一次音色库，按音高缓存的解码结果可供播放和录入试听共用。
 - **接入其他音源**　实现 `Instrument.prepare(ctx, tones)`、`create(ctx, sound)` 和可选的 `dispose()`。`create` 应返回尚未启动和连接的 `AudioScheduledSourceNode`，由播放器负责包络、混音、调度和取消。传入 `destination` 时，请同时提供它所属的 `context`。
+
+## 多乐器与本机资源
+
+时间轴的 `voices[].instrument` 是声部实际使用的乐器标识，已处理分部继承。宿主可通过 `instruments` 读取乐器目录，用 `matchPreset(id, bank.presets)` 从 General MIDI 音源查找 bank 0 中的对应预设。未匹配时返回 `undefined`，宿主可指定其他映射或沿用内置声音。
+
+默认使用内置钢琴、拍手和节拍器。通过 `player.setInstrument(voiceId, instrument)` 给声部分配音源，省略第二个参数恢复内置。切换音源时暂停当前播放。编辑器试听使用被选音符所属的声部。混音、循环和离线导出沿用同一组路由。换谱会清除声部分配。借用的音源由宿主在完成播放与导出后释放。
+
+`player.setMetronomeSound('woodblock')` 和 `player.setMetronomeSound('clap')` 分别使用高低木鱼和拍手。第三方音色用 `player.setMetronomeSound({ instrument, strong: 76, weak: 77 })`，两个 MIDI 键均为 0 至 127。调用 `player.auditionMetronome()` 可试听两拍。正常播放按拍号区分强弱，导出可以单独指定模式。
+
+`SoundEngine.open(entry, files)` 返回具有 presets、instrument 和 dispose 的 SoundBank。宿主可按文件格式注入不同引擎。基础包不依赖存储或 Polyphone。可选包 `@notakit/audio-resources` 管理浏览器中的音源，`@notakit/polyphone` 提供 GPL-3.0-or-later 的 Worker 实现。
 
 ## 演奏范围
 
@@ -120,7 +130,7 @@ onUnmounted(() => { off(); player.dispose() })
 - 倚音从主音两端借用时长，延音则按相邻单音的 ID 合并。
 - 原位重复沿用来源音高和奏法，速度取重复位置当时的全谱速度。
 
-**音色**　普通旋律使用钢琴，节奏事件、单线原谱和打击乐谱表使用合成木鱼。曲中切换打击乐谱号时，同一谱表的声部会在对应拍位一起切换。单纯改变显示模式不会改变音高。
+**音色**　普通旋律使用钢琴，节奏事件、单线原谱和打击乐谱表使用拍手声。曲中切换打击乐谱号时，同一谱表的声部会在对应拍位一起切换。单纯改变显示模式不会改变音高。
 
 超出钢琴 88 键范围的音会用最近的端点采样变速播放。长音靠尾部循环和衰减近似，采样没有真实踏板共鸣或多力度分层。
 

@@ -76,7 +76,7 @@ export async function render(data: PlaybackTimeline, source: Output, rate: numbe
   catch { throw Error('浏览器无法创建离线音频，请缩小导出范围后重试') }
   const output = source.forRender(context, options.metronome, options.metronomeMode)
   try {
-    await output.prepare(data.notes.filter(n => n.start < to && n.end > from && (voice === undefined || n.voice === voice)))
+    await output.prepare(data.notes.filter(n => n.start < to && n.end > from && (voice === undefined || n.voice === voice)), intro.duration > 0)
     signal?.throwIfAborted()
     intro.schedule(output, 0)
     schedule(output, data, rate, from, to, intro.duration, to, true, voice)

@@ -19,8 +19,6 @@ export interface MeasureBackend {
   positions(text: string, family: string, size: number, weight: FontWeight, features: FeatureList): { xs: number[]; width: number };
   /** 字体全局 ascent（负，基线以上）/ descent（正）。 */
   fontMetrics(family: string, size: number, weight: FontWeight, style: FontStyle): { ascent: number; descent: number };
-  /** SVG path `d` 的紧包围盒。 */
-  pathBounds(d: string): Rect;
 }
 
 export function featureSettings(features?: FeatureList): string {

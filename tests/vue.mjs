@@ -487,7 +487,9 @@ test('符号浮窗可拖动调整大小，重新打开保留尺寸，双击恢�
 
 test('分页拖音后每页打印与完整排版一致，后页可继续改音，撤销和重做同步导出', async t => {
   const { page } = await open(t, 'composition')
-  await page.evaluate(() => fixture.a.load('[nota paper=A4,time=4/4] C4/1 | !pageBreak E4/1 | !pageBreak G4/1'))
+  await page.addStyleTag({ content: '#target .nk-canvas { max-height: 360px; overflow: auto }' })
+  await page.evaluate(() => fixture.a.load('[nota paper=A4,time=4/4] C4/1 | !lineBreak D4/1 | !lineBreak B4/1' +
+    ' | !pageBreak !lyric("春") E4/1 | !pageBreak G4/1'))
   const printed = page.locator('#target .print svg')
   await expect(printed).toHaveCount(3)
   const snapshot = async () => {
@@ -497,7 +499,7 @@ test('分页拖音后每页打印与完整排版一致，后页可继续改音�
       const fresh = pages('#mirror .paper svg')
       const actual = pages('#target .print svg')
       return { matches: fresh.length === 3 && fresh.every((svg, i) => svg === actual[i]),
-        svg: await fixture.view.value.exportSvg(), last: await fixture.view.value.exportPageSvg(3) }
+        source: fixture.a.getSource(), svg: await fixture.view.value.exportSvg(), last: await fixture.view.value.exportPageSvg(3) }
     })
     assert.ok(result.matches)
     return result
@@ -505,6 +507,7 @@ test('分页拖音后每页打印与完整排版一致，后页可继续改音�
   const drag = async index => {
     const target = page.locator(staff).nth(index)
     await target.scrollIntoViewIfNeeded()
+    await expect(page.locator('#target .screen .staff-chord[data-note]').nth(index)).toBeVisible()
     const box = await target.boundingBox()
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
@@ -518,16 +521,79 @@ test('分页拖音后每页打印与完整排版一致，后页可继续改音�
   const first = await snapshot()
   assert.notEqual(first.svg, before.svg)
   assert.equal(first.last, before.last)
+  // 首行改音后继续拖动同页末行，检查谱行移动后的命中坐标，再滚动到末页并返回。
   await drag(2)
+  const third = await snapshot()
+  assert.notEqual(third.svg, first.svg)
+  assert.equal(third.last, first.last)
+  await drag(4)
   const last = await snapshot()
-  assert.notEqual(last.last, first.last)
+  assert.notEqual(last.last, third.last)
   await page.evaluate(() => fixture.a.undo())
-  assert.deepEqual(await snapshot(), first)
+  assert.deepEqual(await snapshot(), third)
   await page.evaluate(() => fixture.a.redo())
   assert.deepEqual(await snapshot(), last)
+  // 首尾两页反复变化后，中间页的歌词仍能在原来的音符上进入编辑。
+  const lyric = page.locator('#target .screen [data-lyric]')
+  await lyric.scrollIntoViewIfNeeded()
+  await lyric.click()
+  await expect(page.locator('#target .nk-inline-lyric')).toHaveValue('春')
+  // 解绑后仍展示全部已提交的谱页。
+  await page.evaluate(() => { fixture.ui.detached = true })
+  await expect(page.locator('#target .screen .staff-chord')).toHaveCount(5)
+  await expect(page.locator('#target .screen ' + decorations)).toHaveCount(0)
+  assert.equal(await page.evaluate(() => fixture.view.value.exportSvg()), last.svg)
 })
 
-test('跨页圆滑线和高音导致的谱行回流与完整排版一致', async t => {
+test('四种谱式缩短音符、补休止和撤销后复用同页其他谱行，打印与完整排版一致', async t => {
+  const { page } = await open(t, 'composition')
+  for (const mode of ['staff', 'mixed', 'jianpu', 'single']) {
+    const note = mode === 'single' ? 'X' : 'C4'
+    await page.evaluate(source => fixture.a.load(source),
+      '[nota paper=A4,view=' + mode + ',time=4/4] ' + [note, note + '/1 | !lineBreak ' + note, note].join('/1 | !pageBreak ') + '/1')
+    const printed = page.locator('#target .print svg')
+    await expect(printed).toHaveCount(3)
+    const before = await printed.evaluateAll(pages => {
+      window.unchanged = [pages[0].firstElementChild, pages[2].firstElementChild]
+      window.otherLine = pages[1].querySelectorAll('.staff-system, .system')[1]
+      return pages[1].innerHTML
+    })
+    await page.evaluate(() => {
+      fixture.a.select(1)
+      fixture.a.setDuration('half', false)
+    })
+    const compare = () => page.evaluate(() => {
+      const pages = document.querySelectorAll('#target .print svg')
+      return {
+        reused: window.otherLine?.isConnected && window.unchanged.every((node, i) => pages[i * 2].firstElementChild === node),
+        matches: document.querySelector('#target .print').innerHTML === document.querySelector('#mirror .paper').innerHTML,
+        middle: pages[1].innerHTML,
+      }
+    })
+    const edited = await compare()
+    assert.notEqual(edited.middle, before, mode)
+    assert.deepEqual(edited, { reused: true, matches: true, middle: edited.middle }, mode)
+    await page.evaluate(() => fixture.a.undo())
+    assert.deepEqual(await compare(), { reused: true, matches: true, middle: before }, mode)
+  }
+})
+
+test('简谱行首标点改变连谱号缩进时，各页均与完整排版一致', async t => {
+  const { page } = await open(t, 'composition')
+  const printed = page.locator('#target .print svg')
+  for (const word of ['春', '（春', '春']) {
+    const score = '[nota view=jianpu,paper=A4,time=4/4] !group(brace){' +
+      '!staff(a,treble){!lyric("' + word + '") C5/1 | !pageBreak D5/1} ' +
+      '!staff(b,treble){E4/1 | !pageBreak F4/1}}'
+    await page.evaluate(source => fixture.a.load(source), score)
+    await expect(printed).toHaveCount(2)
+    await expect(printed.first()).toContainText(word)
+    assert.ok(await page.evaluate(() => document.querySelector('#target .print').innerHTML ===
+      document.querySelector('#mirror .paper').innerHTML))
+  }
+})
+
+test('跨页圆滑线、换页和页内重新分行都与完整排版一致', async t => {
   const { page } = await open(t, 'composition')
   const compare = async (score, count) => {
     await page.evaluate(score => fixture.a.load(score), score)
@@ -538,10 +604,33 @@ test('跨页圆滑线和高音导致的谱行回流与完整排版一致', async
   const slur = '[nota paper=A4] !start(slur,a) C5/1 | !pageBreak D5/1 !end(a)'
   await compare(slur, 2)
   await compare(slur.replace('C5', 'G6'), 2)
-  const tight = '[nota paper=A5,margins=(10mm,10mm,75mm,10mm)] C5/1' + ' | !lineBreak G4/1'.repeat(10)
+
+  // 两条圆滑线共用第二行。反复跨页编辑，检查先前改过的谱行和被推移的相邻行。
+  let linked = '[nota paper=A4] !start(slur,a) C5/1 | !lineBreak D5/2 !end(a) !start(slur,b) E5/2' +
+    ' | !lineBreak F5/1 !end(b) | !lineBreak A4/1 | !pageBreak B4/1 | !lineBreak G4/1'
+  await compare(linked, 2)
+  for (const [before, after] of [['C5', 'C7'], ['B4', 'B6'], ['A4/1', 'A5/1'], ['F5', 'D4'], ['G4', 'G3']]) {
+    linked = linked.replace(before, after)
+    await compare(linked, 2)
+  }
+  const tight = '[nota paper=A5,margins=(10mm,10mm,84mm,10mm)] C5/1' + ' | !lineBreak G4/1'.repeat(13)
   await compare(tight, 2)
   await compare(tight.replace('C5', 'C8'), 3)
   await compare(tight, 2)
+
+  // 第二页继承前页 G 大调和 6/8。添加临时降号挤出一行，页数没有变化。
+  const bar = 'F#4/8 E4/8 D4/8 C4/8 D4/8 E4/8'
+  const middle = '[nota time=4/4,paper=A5,margins=(10mm,29mm,10mm,10mm)] ' +
+    'C4/1 | !toTime(6/8) !toKey(G) G4/2. | !pageBreak ' + Array(4).fill(bar).join(' | ') + ' | !pageBreak A4/2.'
+  const lines = page.locator('#target .print svg').nth(1).locator('.staff-system')
+  await compare(middle, 3)
+  await compare(middle.replace('E4', 'A4'), 3)
+  await expect(lines).toHaveCount(1)
+  await compare(middle, 3)
+  await compare(middle.replace('F#4', 'Fb4'), 3)
+  await expect(lines).toHaveCount(2)
+  await compare(middle, 3)
+  await expect(lines).toHaveCount(1)
 })
 
 test('同一会话可同时按原稿分页和按试卷连续排版，修改音符后仍能恢复原分页', async t => {

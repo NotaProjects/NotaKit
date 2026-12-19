@@ -170,6 +170,14 @@ pub enum Command {
         group: GroupId,
         bracket: Option<bool>,
     },
+    SetPartInstrument {
+        part: PartId,
+        instrument: Option<String>,
+    },
+    SetVoiceInstrument {
+        voice: VoiceId,
+        instrument: Option<String>,
+    },
     RenamePart {
         part: PartId,
         name: String,

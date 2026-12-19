@@ -8,7 +8,16 @@ use crate::view::LSong;
 use nota_projection::rhythm::system_starts;
 use std::collections::BTreeSet;
 
-pub fn reflow(song: &LSong, m: &JianpuGrid, ink: &Ink, plan: &nota_projection::phrase::LinePlan) -> BTreeSet<usize> {
+pub type Widths =
+    std::collections::BTreeMap<usize, (Vec<usize>, Vec<nota_projection::rhythm::MeasureWidth>)>;
+
+pub fn reflow(
+    widths: &mut Widths,
+    song: &LSong,
+    m: &JianpuGrid,
+    ink: &Ink,
+    plan: &nota_projection::phrase::LinePlan,
+) -> BTreeSet<usize> {
     let width = content_width(m);
     let mut cuts = BTreeSet::new();
     if width <= 0.0 {
@@ -33,7 +42,13 @@ pub fn reflow(song: &LSong, m: &JianpuGrid, ink: &Ink, plan: &nota_projection::p
             .map(|line| SpacedLine::main(&line.items, &line.pad))
             .collect();
         let (measures, bars): (Vec<_>, Vec<_>) = measure_widths(&lines, m, ink).into_iter().unzip();
-        for i in system_starts(&bars, width, &measures, plan).into_iter().skip(1) {
+        widths.insert(group.first, (measures, bars));
+    }
+    for (measures, bars) in widths.values() {
+        for i in system_starts(bars, width, measures, plan)
+            .into_iter()
+            .skip(1)
+        {
             cuts.insert(measures[i]);
         }
     }

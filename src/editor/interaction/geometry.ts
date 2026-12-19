@@ -1,3 +1,4 @@
+import type { HitLayer } from './pageLayers'
 import type { Score } from '../../core/score'
 import { contextAt } from '../../notation/context'
 import { inKey, staffStep } from '../../core/pitch'
@@ -42,8 +43,7 @@ export function emptyCaret(hits: Hit[], ptPerUnit: number, view: View) {
   return { x: Math.min(start + 15 / ptPerUnit, system.ink[2] - 2 / ptPerUnit), y: top + 20 * scale }
 }
 
-export function mapNotes(svg: SVGSVGElement, hits: Hit[], view: View) {
-  const groups = Array.from(svg.querySelectorAll<SVGElement>('*'))
+export function mapNotes({ svg, node }: HitLayer, hits: Hit[], view: View) {
   const targets: Target[] = []
   for (const hit of hits) {
     if (hit.id?.kind !== 'note' || !hit.id.id || !hit.ink || hit.el < 0) continue
@@ -58,10 +58,11 @@ export function mapNotes(svg: SVGSVGElement, hits: Hit[], view: View) {
       width: r - l + pad * 2,
       height: b - t + pad * 2,
       rx: pad,
-      fill: 'transparent',
+      // 只参与命中，悬停、选中和空小节的填色由样式指定。
+      fill: 'none', 'pointer-events': 'visibleFill',
       'data-layer': numeric ? 'number' : 'staff',
     })
-    const group = groups[hit.el]
+    const group = node(hit.el)
     if (group.classList.contains('blank-position')) box.classList.add('blank-position')
     const measure = hit.data?.measureId
     if (measure) {
@@ -93,6 +94,11 @@ export function point(svg: SVGSVGElement, event: PointerEvent) {
 // 从中线到最外侧谱线为 4 步，再向外允许 6 条加线。
 export const entryRadius = 4 + 6 * 2
 
+export function isRest(score: Score, target: Target) {
+  const note = score.timeline.byId.get(target.id)?.note
+  return !target.numeric && !target.measure && note && !note.pitches.length && (!note.kind || note.kind === 'barRest')
+}
+
 export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint, drag?: Target) {
   let best = Infinity
   let result
@@ -121,9 +127,15 @@ export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint
         return p.x >= bounds.x && p.x <= bounds.x + bounds.width
       }) ?? (row.length === 1 && row[0].measure ? row[0] : undefined)
       const next = row.find(n => !n.measure && n.x > p.x)
-      const anchor = drag ?? empty ?? next ?? row.at(-1)
+      // 在休止符的横向命中范围内，上下移动只改变音高。
+      const rest = !drag && !empty ? row.find(n => {
+        if (!isRest(score, n)) return false
+        const bounds = n.box.getBBox()
+        return p.x >= bounds.x && p.x <= bounds.x + bounds.width
+      }) : undefined
+      const anchor = drag ?? empty ?? rest ?? next ?? row.at(-1)
       const ref = anchor?.continuation ?? (anchor ? score.timeline.byId.get(anchor.id)?.index ?? -1 : -1)
-      const before = !!next && !empty
+      const before = !!rest || (!!next && !empty)
       const index = before ? ref : ref + 1
       const line = Math.round((p.y - top) / step)
       const measure = empty?.continuation === undefined ? empty?.measure : undefined
@@ -131,7 +143,7 @@ export function locate(score: Score, hits: Hit[], targets: Target[], p: DOMPoint
       const pitch = inKey(active.top - line, active.fifths)
       if (pitch.octave < 0 || pitch.octave > 8) continue
       best = dist
-      result = { measure, voice: empty?.voice, x: drag?.x ?? p.x, y: top + line * step, pitch, index, step, line, before }
+      result = { measure, rest: rest?.id, voice: empty?.voice, x: drag?.x ?? rest?.x ?? p.x, y: top + line * step, pitch, index, step, line, before }
     }
   }
   return result

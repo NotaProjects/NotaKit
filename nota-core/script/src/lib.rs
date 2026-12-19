@@ -7,4 +7,4 @@ mod write;
 
 pub use lex::{equivalent, ParseError};
 pub use read::parse;
-pub use write::{write, write_with_header};
+pub use write::{write, write_validated, write_with_header};

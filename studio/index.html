@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#232932">
+    <script>
+      // 限定官网，保留本地示例、旧站恢复、离线应用和同源文件交接。
+      if (['notakit.tonyliu.net', 'visotc.github.io'].includes(location.hostname)
+          && navigator.onLine && matchMedia('(display-mode: browser)').matches
+          && !['#recover', '#open-file'].includes(location.hash)) {
+        const sample = ['#first-steps', '#cypresses-5', '#mozart-k265'].includes(location.hash)
+        location.replace('https://nota.tonyliu.net/' + (sample ? location.hash : ''))
+      }
+    </script>
     <link rel="manifest" href="./manifest.webmanifest" vite-ignore>
     <link rel="icon" type="image/svg+xml" href="./pwa/icon.svg" vite-ignore>
     <link rel="apple-touch-icon" href="./pwa/icon-192.png" vite-ignore>

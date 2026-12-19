@@ -96,7 +96,8 @@ pub fn symbol(name: &str) -> bool {
         )
 }
 pub fn quoted(name: &str, i: usize) -> bool {
-    matches!(name, "lyric" | "figures" | "part" | "barNumber")
+    matches!(name, "lyric" | "figures" | "barNumber")
+        || (name == "part" && i == 0)
         || (i == 0
             && matches!(
                 name,
@@ -182,7 +183,11 @@ pub fn valid(name: &str, args: &[String], block: bool) -> bool {
         "toKey" => matches!(a,[k]|[k,"cancel=true"|"cancel=false"] if valid_key(k)),
         "space" => matches!(a,[s] if valid_length(s)),
         "end" => matches!(a,[s] if identifier(s)),
-        "part" | "voice" | "barNumber" => a.len() == 1,
+        "part" | "voice" => {
+            a.len() == 1
+                || matches!(a, [_, arg] if arg.strip_prefix("instrument=").is_some_and(valid_instrument))
+        }
+        "barNumber" => a.len() == 1,
         "voiceOrder" => !a.is_empty() && a.iter().all(|n| positive(n).is_some()),
         "onStaff" => matches!(a,[s] if !s.is_empty()),
         "staff" => matches!(a,[_,c] if parse_clef(c).is_some()),

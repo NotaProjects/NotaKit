@@ -147,6 +147,7 @@ dependencies = [
  "nota-score",
  "serde",
  "serde_json",
+ "zmij",
 ]
 
 [[package]]
@@ -155,6 +156,7 @@ version = "0.1.0"
 dependencies = [
  "indexmap",
  "nota-projection",
+ "nota-score",
  "serde",
  "serde_json",
  "ttf-parser",

@@ -26,6 +26,7 @@ fn score(meter: Meter, bars: Vec<Vec<Node>>) -> NotaScore {
     let music = score.music_mut().unwrap();
     music.meter = meter;
     music.parts[0].voices.push(Voice {
+        instrument: None,
         id: W,
         staff: StaffId(1),
         name: "b".into(),

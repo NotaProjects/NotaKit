@@ -1,3 +1,4 @@
+import type { HitLayer } from '../interaction/pageLayers'
 import { element } from '../../engine/svg'
 import type { Fragment, Hit } from '../../engine/layout'
 import type { Signature, ToolPage } from '../controls/toolbar/toolPage'
@@ -6,9 +7,8 @@ type Ink = NonNullable<Hit['ink']>
 const labels = { key: '调号', time: '拍号', clef: '谱号' }
 
 // 谱首与转调记号直接使用引擎量出的墨迹边界。只给屏幕副本加点击区。
-export function bindSignatures(svg: SVGSVGElement, fragment: Fragment, open: (page: ToolPage) => void) {
+export function bindSignatures({ svg, node }: HitLayer, fragment: Fragment, open: (page: ToolPage) => void) {
   const { hits, timeline, ptPerUnit } = fragment
-  const nodes = svg.querySelectorAll<SVGElement>('*')
   const pad = 1.6 / ptPerUnit
   function picker(field: Signature, [x, y, right, bottom]: Ink, target: Partial<ToolPage> = {}) {
     const box = element('rect', {
@@ -45,7 +45,7 @@ export function bindSignatures(svg: SVGSVGElement, fragment: Fragment, open: (pa
   }
   for (const hit of hits) {
     if (hit.hdr !== 'signature' || !hit.ink || hit.el < 0) continue
-    const classes = nodes[hit.el].getAttribute('class') ?? ''
+    const classes = node(hit.el).getAttribute('class') ?? ''
     const change = classes.match(/\bnk-clef-mark-(\d+)/)
     if (change) {
       const ref = timeline.clefs.find(c => c.id === Number(change[1]))

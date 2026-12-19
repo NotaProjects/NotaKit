@@ -1,3 +1,4 @@
+import type { HitLayer } from '../interaction/pageLayers'
 import type { Editor } from '../../core/edit'
 import type { Fragment, View } from '../../engine/layout'
 import { element } from '../../engine/svg'
@@ -6,11 +7,8 @@ import type { NotaEditorOptions } from '../useNotaEditor'
 const fields = { title: '标题', subtitle: '副标题', lyricist: '作词', composer: '作曲', arranger: '编曲', credit: '署名' }
 
 // 只给交互副本增加命中区，打印与导出仍使用原场景。
-export function bindText(svg: SVGSVGElement, fragment: Fragment, editor: Editor, view: View,
+export function bindText({ svg, node }: HitLayer, fragment: Fragment, editor: Editor, view: View,
   lyrics: (index: number, verse: number) => void, edit?: NotaEditorOptions['onEditText']) {
-  const nodes = svg.querySelectorAll('*')
-  const indices = new Map(fragment.timeline.items.filter(t => !editor.state.lane || t.lane === editor.state.lane)
-    .map(t => [t.note.id, t.index]))
   const header = editor.score.snapshot.score
   const keys = new Set(Object.keys(fields) as (keyof typeof fields)[])
   for (const { id, el, hdr, ink } of fragment.hits) {
@@ -19,17 +17,18 @@ export function bindText(svg: SVGSVGElement, fragment: Fragment, editor: Editor,
     let label: string
     let lyric: string | undefined
     if (id?.kind === 'syllable' && id.id !== undefined) {
-      const index = indices.get(id.id)
-      if (index === undefined) continue
+      const item = fragment.timeline.byId.get(id.id)
+      if (!item || (editor.state.lane && item.lane !== editor.state.lane)) continue
+      const index = item.index
       // 简谱场景从 0 编段，五线谱与对照谱从 1 编段。
       const verse = (id.verse ?? 0) + Number(view === 'original')
       label = '编辑歌词第 ' + verse + ' 段'
       lyric = id.id + '-' + verse
-      if (!fragment.timeline.items[index].note.lyrics[verse - 1]) nodes[el]?.setAttribute('visibility', 'hidden')
+      if (!item.note.lyrics[verse - 1]) node(el)?.setAttribute('visibility', 'hidden')
       activate = () => lyrics(index, verse)
     } else if (id?.kind === 'header' || hdr === 'hdr') {
       if (!edit) continue
-      const text = nodes[el]?.textContent?.trim()
+      const text = node(el)?.textContent?.trim()
       const field = [...keys].find(key => header[key] && (text === header[key] || text === fields[key] + '：' + header[key]))
       if (!field) continue
       keys.delete(field)

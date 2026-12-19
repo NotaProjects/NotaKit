@@ -33,7 +33,7 @@ C4 D4 E4 F4 | G4/2 G4/4. R/8 |]
 }
 ```
 
-曲中用 `!toTime(none)` 取消拍号。复合指法可写 `!finger("1-3") C4`。分部名写在 `!part`，谱表名写在 `!staff`，同一谱表的独立声部用 `!voice`。歌词用双引号，多段可写 `!lyric("春","山")`。只有需要强制排版时才在小节线后加 `!lineBreak` 或 `!pageBreak`。
+曲中用 `!toTime(none)` 取消拍号。复合指法可写 `!finger("1-3") C4`。分部或声部有明确乐器时可写 `!part("弦乐",instrument=violin)` 或 `!voice(low,instrument=cello)`。声部省略乐器时跟随分部。保留已有的乐器标识。分部名写在 `!part`，谱表名写在 `!staff`，同一谱表的独立声部用 `!voice`。歌词用双引号，多段可写 `!lyric("春","山")`。只有需要强制排版时才在小节线后加 `!lineBreak` 或 `!pageBreak`。
 
 ## 检查并修正
 

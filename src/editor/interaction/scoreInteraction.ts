@@ -1,8 +1,7 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, watchEffect } from 'vue'
-import { PageLayout } from '@engine/nota_wasm'
 import type { Editor } from '../../core/edit'
 import { value } from '../../core/snapshot'
-import { layout, type View } from '../../engine/layout'
+import { layout, PagedLayout, type View } from '../../engine/layout'
 import { pageGap } from '../view/pageArrangement'
 import { element } from '../../engine/svg'
 import type { InteractionContext } from '../useNotaEditor'
@@ -13,7 +12,8 @@ import { activeVoice } from '../voices/voices'
 import { voiceActions } from '../voices/voiceActions'
 import { inlineLyrics } from './inlineLyrics'
 import { bindText } from '../commands/text'
-import { bindAnnotations } from '../commands/annotations'
+import { PageLayers } from './pageLayers'
+import { annotationIndex, bindAnnotations } from '../commands/annotations'
 import { bindBarlines } from '../commands/barlines'
 import { bindSignatures } from '../commands/signatures'
 import { bindPointer } from './pointer'
@@ -39,13 +39,15 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
     else ctx.panels.open(tool)
   }
   const drag = usePitchDrag(editor)
-  let pages: PageLayout | undefined
+  const layers = new PageLayers()
+  let pages: PagedLayout | undefined
   function discardPages() {
-    pages?.free()
+    layers.clear()
+    pages?.engine.free()
     pages = undefined
   }
   onScopeDispose(discardPages)
-  watch([() => editor.state.lane, () => host.pageArrangement], discardPages)
+  watch([() => editor.state.lane, () => host.pageArrangement, () => host.showBreaks], discardPages)
   const voiceMenu = voiceActions(host, editor, ctx.api)
   const { notice, update, jump } = useBeatIssues(editor)
   const scene = shallowRef<{ svg: SVGSVGElement; targets: Target[]; scale: number; across: number; start?: { x: number; y: number } }>()
@@ -58,7 +60,7 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
   watchEffect(() => {
     if (notice.value) area.setAttribute('aria-description', notice.value)
     else area.removeAttribute('aria-description')
-    screen.dataset.view = view.value
+    if (screen.dataset.view !== view.value) screen.dataset.view = view.value
     screen.classList.toggle('zoomed', zoom.value > 100)
     screen.classList.toggle('entering', !!editor.state.entering && !!editor.state.pencil && !picking() && view.value !== 'original')
   })
@@ -83,9 +85,9 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
       // 临时小节只参与屏幕排版。一次替换谱面，避免中间布局改变视口。
       const placeholder = lyrics.preview()
       // 缓存随可编辑视图释放。连续排版和临时录入层不能共用已提交的分页。
-      if (!tail && !placeholder && (view.value === 'staff' || view.value === 'mixed') &&
+      if (!tail && !placeholder &&
         editor.score.snapshot.score.print.paper && options.layoutOptions?.pagination !== 'continuous') {
-        pages ??= new PageLayout()
+        pages ??= new PagedLayout()
       } else discardPages()
       const scoreLayout = layout(editor.session, editor.score, view.value, options, undefined, pages)
       const fragment = placeholder ? layout(editor.session, editor.score, view.value, options, placeholder) : tail ? layout(editor.session, editor.score, view.value, options, {
@@ -93,7 +95,22 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
       }) : scoreLayout
       const svg = host.present(fragment, scoreLayout)
       if (view.value === 'staff' || view.value === 'mixed') screen.append(drag.layer)
-      const { targets, issues } = activeVoice(fragment, mapNotes(svg, fragment.hits, view.value), editor.state.lane)
+      const annotations = annotationIndex(editor)
+      const notes = layers.update(svg, fragment, (layer, part) => {
+        const mapped = mapNotes(layer, part.hits, view.value)
+        bindBarlines(layer, part, tool => {
+          editor.select(-1)
+          open(tool)
+        }, editor.state.lane, host.showBreaks ? bar => {
+          ctx.api.selectBreak(bar)
+          host.focus()
+        } : undefined)
+        bindSignatures(layer, part, open)
+        bindAnnotations(layer.svg, part, editor, annotations, open, !!ctx.api.onEditText)
+        bindText(layer, part, editor, view.value, lyrics.go, ctx.api.onEditText)
+        return mapped
+      })
+      const { targets, issues } = activeVoice(fragment, notes, editor.state.lane)
       if (tail) {
         const measures = new Set(fragment.timeline.bars.map(bar => bar.id))
         for (let i = targets.length - 1; i >= 0; i--) {
@@ -110,17 +127,7 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
           target.box.setAttribute('aria-label', '下一小节')
         }
       }
-      bindBarlines(svg, fragment, tool => {
-        editor.select(-1)
-        open(tool)
-      }, editor.state.lane, host.showBreaks ? bar => {
-        ctx.api.selectBreak(bar)
-        host.focus()
-      } : undefined)
       bindPointer(svg, editor, view.value, fragment.hits, targets, value => { numeric.value = value }, drag, picking, signal, voiceMenu)
-      bindSignatures(svg, fragment, open)
-      bindAnnotations(svg, fragment, editor, open, !!ctx.api.onEditText)
-      bindText(svg, fragment, editor, view.value, lyrics.go, ctx.api.onEditText)
       lyrics.locate(svg)
       const emptyStart = editor.emptyStart
       svg.classList.toggle('empty-start', emptyStart)
@@ -143,29 +150,50 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
   watch([() => lyrics.current.value, continuation, () => editor.score, () => editor.state.lane, view, width,
     () => host.layoutOptions, () => host.showBreaks, () => host.pageArrangement], draw, { immediate: true })
 
+  // 谱行可能沿用旧节点，也可能只重建点击区。按节点差集更新样式，避免每次改音写整谱。
+  let selectedNodes = new Set<Element>()
+  let activeLines = new Set<Element>()
+  let activeBreaks = new Set<Element>()
+  function highlight(previous: Set<Element>, next: Set<Element>, name: string) {
+    for (const node of previous) if (!next.has(node)) node.classList.remove(name)
+    for (const node of next) if (!previous.has(node)) node.classList.add(name)
+    return next
+  }
   watchEffect(() => {
-    if (!scene.value) return
+    if (!scene.value) {
+      selectedNodes.clear()
+      activeLines.clear()
+      activeBreaks.clear()
+      return
+    }
     const { svg, scale, targets, across, start } = scene.value
     const box = svg.viewBox.baseVal
     const base = Math.min(box.width * scale * 2.55, available.value * across)
     svg.style.width = base * zoom.value / 100 + 'px'
     svg.style.height = 'auto'
-    const active = editor.note?.id ?? editor.state.measure
-    const selected = new Set(editor.selection.indices.map(i=>editor.score.notes[i].id))
+    const note = editor.note
+    const { measure, voice } = editor.state
+    const active = note?.id ?? measure
+    const selected = new Set(editor.selection.indices.map(i => editor.score.notes[i].id))
+    const nodes = new Set<Element>()
     for (const n of targets) {
-      const empty = n.measure && !editor.note && n.id===editor.state.measure && n.voice===editor.state.voice
-      const picked = selected.has(n.id) || !!n.shared?.some(id => selected.has(id))
-      n.box.classList.toggle('selected', !!empty || picked)
-      n.group.classList.toggle('selected', picked)
+      if (selected.has(n.id) || n.shared?.some(id => selected.has(id))) {
+        nodes.add(n.box)
+        nodes.add(n.group)
+      } else if (n.measure && !note && n.id === measure && n.voice === voice) nodes.add(n.box)
     }
-    for(const group of svg.querySelectorAll<SVGElement>('[data-line]')){
-      group.classList.toggle('line-active',group.dataset.line===barline.value)
+    selectedNodes = highlight(selectedNodes, nodes, 'selected')
+    const line = barline.value
+    const lines = new Set(line ? svg.querySelectorAll(`[data-line="${line}"]`) : [])
+    activeLines = highlight(activeLines, lines, 'line-active')
+    const bar = ctx.api.state.selectedBreak
+    const marks = new Set(bar == null ? [] : svg.querySelectorAll(`[data-break-after="${bar}"]`))
+    for (const mark of activeBreaks) if (!marks.has(mark)) mark.setAttribute('aria-pressed', 'false')
+    for (const mark of marks) if (!activeBreaks.has(mark)) mark.setAttribute('aria-pressed', 'true')
+    activeBreaks = marks
+    for (const overlay of Array.from(svg.children)) {
+      if (overlay.matches('.caret, .note-preview')) overlay.remove()
     }
-    for (const mark of svg.querySelectorAll<SVGElement>('[data-break-after]')) {
-      mark.setAttribute('aria-pressed', String(Number(mark.dataset.breakAfter) === ctx.api.state.selectedBreak))
-    }
-    svg.querySelector('.caret')?.remove()
-    svg.querySelector('.note-preview')?.remove()
     if (!editor.state.entering) return
     const caret = targets.find(n => n.continuation !== undefined && !n.numeric)
       ?? targets.find(n => (n.id === active || (active && n.shared?.includes(active))) && n.numeric === isNumeric.value)

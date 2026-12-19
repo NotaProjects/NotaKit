@@ -2,18 +2,17 @@ use crate::Selection;
 use nota_score::*;
 
 impl Selection {
-    pub(crate) fn cleaned(&self, score: &NotaScore) -> Result<Self> {
+    pub(crate) fn cleaned(&self, score: &NotaScore, index: &Index) -> Self {
         let mut out = self.clone();
         let music = match &score.body {
             Body::Symbols(symbols) => {
-                return Ok(Selection {
+                return Selection {
                     mark: out.mark.filter(|id| symbols.iter().any(|s| s.id == *id)),
                     ..Self::default()
-                })
+                };
             }
             Body::Music(music) => music,
         };
-        let index = music.index()?;
         out.events.retain(|id| index.events.contains_key(id));
         out.note = out.note.filter(|id| index.notes.contains_key(id));
         out.group = out.group.filter(|id| {
@@ -31,7 +30,7 @@ impl Selection {
         out.boundary = out
             .boundary
             .filter(|id| music.boundaries.iter().any(|b| b.id == *id));
-        Ok(out)
+        out
     }
 }
 

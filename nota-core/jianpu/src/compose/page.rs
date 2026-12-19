@@ -95,9 +95,7 @@ pub fn system_left(c: &Ctx, page: &PlacedPage) -> f64 {
     left
 }
 
-pub fn paint_page(c: &mut Ctx, page: &PlacedPage, page_index: usize) -> Node {
-    let m = c.m;
-    let env = c.env;
+pub fn paint_page(c: &mut Ctx, page: &PlacedPage, page_index: usize, prepared: &mut impl Iterator<Item=(Node, f64)>) -> Node {
     let mut root = Node::group();
     if page.first_of_song {
         let sl = system_left(c, page);
@@ -111,53 +109,67 @@ pub fn paint_page(c: &mut Ctx, page: &PlacedPage, page_index: usize) -> Node {
         root.push(hg);
     }
     for group in &page.groups {
-        let mut sys = Node::group();
-        sys.add_class("system");
-        sys.id = Some(ident(IdentityKind::System));
-        if let Some(row) = group.group.voices.first() {
-            if let (Some(first), Some(last)) = (row.slots.first(), row.slots.last()) {
-                let data = sys.data.get_or_insert_with(Default::default);
-                data.insert("firstBar".into(), (first.measure+1).into());
-                data.insert("lastBar".into(), (last.measure+1).into());
-            }
-        }
-        let texts = &group.group.texts;
-        if !texts.is_empty() {
-            let f = crate::grid::expression_font(&m.style);
-            for (i, t) in texts.iter().enumerate() {
-                sys.push(text(&t.text, m.page.margin.left, group.text_y + i as f64 * words_lead(m), f.clone(), c.ink, env));
-            }
-        }
-        let sm = system_metrics(c, group, page);
-        let brace_at = match group.brace_from_x {
-            Some(bx) => sm.notes_left + bx - m.ink.note_height * 1.41,
-            None => sm.brace_x,
-        };
-        for voice in &group.voices {
-            if let Some(name) = &voice.voice.line.caption {
-                let size = m.style.size.note * 0.75;
-                let font = m.style.font.text.at(size);
-                let width = font.measure_text(env.mc, name);
-                let right = (sm.notes_left - m.style.size.note * 2.25).min(sm.label_left - 4.).max(1.);
-                let factor = (right / width).min(1.);
-                sys.push(text(name, right-width*factor, voice.y+size*factor*0.32, font.with_size(size*factor), c.ink, env));
-            }
-            paint_voice(c, &mut sys, &VoiceArgs::of(voice), page_index, true);
-        }
-        for block in group.voices.chunk_by(|a,b| a.voice.bar_group==b.voice.bar_group) {
-            let first=&block[0];
-            let last = block.iter().rfind(|v| v.voice.local.is_empty()).unwrap_or(first);
-            if first.y != last.y {
-                paint_brace(c, &mut sys, brace_at, first.y, last.y, first.voice.brace);
-            }
-            super::barline::paint_row(c, &mut sys, &first.items, first.y, |measure| {
-                block.iter().rfind(|v| v.voice.local.is_empty() || v.voice.local.contains(&measure))
-                    .map_or(0., |v| v.y - first.y)
-            });
+        let (mut sys, text_y) = prepared.next().expect("每个谱组已测量一次");
+        // 连谱号随同页最宽段号左移；只有这种组合需要在分页确定后重新定位。
+        if group.has_brace && page.groups.iter().any(|g| g.voices.iter().any(|v|
+            v.voice.line.lyrics.iter().any(|l| l.annotation.is_some()))) {
+            sys = paint_group(c, group, page, page_index);
+        } else {
+            sys.shift(0., group.text_y - text_y);
         }
         root.push(sys);
     }
     root
+}
+
+pub(super) fn paint_group(c: &mut Ctx, group: &PlacedGroup, page: &PlacedPage, page_index: usize) -> Node {
+    let m = c.m;
+    let env = c.env;
+    let mut sys = Node::group();
+    sys.add_class("system");
+    sys.id = Some(ident(IdentityKind::System));
+    if let Some(row) = group.group.voices.first() {
+        if let (Some(first), Some(last)) = (row.slots.first(), row.slots.last()) {
+            let data = sys.data.get_or_insert_with(Default::default);
+            data.insert("firstBar".into(), (first.measure+1).into());
+            data.insert("lastBar".into(), (last.measure+1).into());
+        }
+    }
+    let texts = &group.group.texts;
+    if !texts.is_empty() {
+        let f = crate::grid::expression_font(&m.style);
+        for (i, t) in texts.iter().enumerate() {
+            sys.push(text(&t.text, m.page.margin.left, group.text_y + i as f64 * words_lead(m), f.clone(), c.ink, env));
+        }
+    }
+    let sm = system_metrics(c, group, page);
+    let brace_at = match group.brace_from_x {
+        Some(bx) => sm.notes_left + bx - m.ink.note_height * 1.41,
+        None => sm.brace_x,
+    };
+    for voice in &group.voices {
+        if let Some(name) = &voice.voice.line.caption {
+            let size = m.style.size.note * 0.75;
+            let font = m.style.font.text.at(size);
+            let width = font.measure_text(env.mc, name);
+            let right = (sm.notes_left - m.style.size.note * 2.25).min(sm.label_left - 4.).max(1.);
+            let factor = (right / width).min(1.);
+            sys.push(text(name, right-width*factor, voice.y+size*factor*0.32, font.with_size(size*factor), c.ink, env));
+        }
+        paint_voice(c, &mut sys, &VoiceArgs::of(voice), page_index, true);
+    }
+    for block in group.voices.chunk_by(|a,b| a.voice.bar_group==b.voice.bar_group) {
+        let first=&block[0];
+        let last = block.iter().rfind(|v| v.voice.local.is_empty()).unwrap_or(first);
+        if first.y != last.y {
+            paint_brace(c, &mut sys, brace_at, first.y, last.y, first.voice.brace);
+        }
+        super::barline::paint_row(c, &mut sys, &first.items, first.y, |measure| {
+            block.iter().rfind(|v| v.voice.local.is_empty() || v.voice.local.contains(&measure))
+                .map_or(0., |v| v.y - first.y)
+        });
+    }
+    sys
 }
 
 /// 画一个声部要的那几样（取自 `PlacedVoice`；并排块上行借这套画法时另拼一份）

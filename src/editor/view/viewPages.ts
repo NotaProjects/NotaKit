@@ -44,7 +44,7 @@ export function useViewPages(area: Ref<HTMLElement | undefined>, screen: Ref<HTM
     const gutter = gap * scale
     const strideX = (bounds.width + gutter) / columns
     const strideY = (bounds.height + gutter) / rows
-    return { host, top, left, scale, y: box.y, rows, strideX, strideY, width: strideX - gutter, height: strideY - gutter }
+    return { host, svg, top, left, scale, y: box.y, rows, strideX, strideY, width: strideX - gutter, height: strideY - gutter }
   }
   function measure() {
     if (count.value <= 1) {
@@ -54,6 +54,20 @@ export function useViewPages(area: Ref<HTMLElement | undefined>, screen: Ref<HTM
     }
     const g = geometry()
     if (!g || !g.scale) return
+    // 只裁减编辑器的屏幕图形，点击层仍可聚焦、测量和滚到选区。四周多画四分之一视口。
+    // 用各页排版尺寸计算可见性，不逐页读取 DOM 边界。滚动、翻页与缩放共用这次测量。
+    const { host, svg, left, top, strideX, strideY } = g
+    const width = host.clientWidth, height = host.clientHeight
+    const pages = svg.firstElementChild?.children
+    if (width && height && host.classList.contains('nk-canvas') && pages?.length === offsets.length) {
+      for (let i = 0; i < pages.length; i++) {
+        const x = left + (i % columns) * strideX
+        const y = top + Math.floor(i / columns) * strideY
+        const outside = x + g.width < -width / 4 || x > width * 1.25 ||
+          y + g.height < -height / 4 || y > height * 1.25
+        pages[i].toggleAttribute('data-offscreen', outside)
+      }
+    }
     paired.value = spread && g.left >= -1 && g.left + g.strideX + g.width <= g.host.clientWidth + 1
     if (columns > 1) {
       // 同时看得到多页时，保留点选或跳转到的那一页。

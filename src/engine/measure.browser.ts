@@ -13,7 +13,6 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 let measureSvg: SVGSVGElement | null = null;
 let measureText: SVGTextElement | null = null;
-let measurePath: SVGPathElement | null = null;
 
 function ensureMeasureSvg(): SVGSVGElement {
   if (measureSvg && measureSvg.isConnected) return measureSvg;
@@ -30,7 +29,6 @@ function ensureMeasureSvg(): SVGSVGElement {
     document.body.appendChild(measureSvg);
   }
   measureText = null;
-  measurePath = null;
   return measureSvg;
 }
 
@@ -257,15 +255,4 @@ function fontMetrics(
   return res;
 }
 
-function pathBounds(d: string): Rect {
-  const svg = ensureMeasureSvg();
-  if (!measurePath || !measurePath.isConnected) {
-    measurePath = document.createElementNS(SVG_NS, "path");
-    svg.appendChild(measurePath);
-  }
-  measurePath.setAttribute("d", d);
-  const b = measurePath.getBBox();
-  return new Rect(b.x, b.y, b.x + b.width, b.y + b.height);
-}
-
-export const browserMeasure: MeasureBackend = { glyph, positions, fontMetrics, pathBounds };
+export const browserMeasure: MeasureBackend = { glyph, positions, fontMetrics };

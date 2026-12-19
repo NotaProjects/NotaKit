@@ -65,7 +65,7 @@ watch([playback.countIn, playback.metronome], ([intro, click], [oldIntro, oldCli
   if (click !== oldClick) metronome.value = click
 })
 watch([scope, bars, countIn, metronome, () => props.format, () => sound.value.rate, () => sound.value.loop,
-  playback.volume, playback.metronomeVolume, metronomeMode, playback.mix], () => {
+  playback.volume, playback.metronomeVolume, metronomeMode, playback.mix, playback.sounds.choices], () => {
   if ((scope.value === 'selection' && !bars.value) || (scope.value === 'loop' && !sound.value.loop)) scope.value = 'all'
   invalidate()
 })
@@ -78,7 +78,10 @@ async function recording(signal: AbortSignal, voice?: number) {
     scope.value === 'loop' ? sound.value.loop! : undefined
   const buffer = await player.render({ range, voice, countIn: countIn.value, metronome: metronome.value,
     metronomeMode: metronomeMode.value, signal })
-  const blob = await encodeAudio(buffer, props.format, signal, metronome.value || countIn.value > 0)
+  const hasClap = player.timeline.notes.some(n => n.percussion && !playback.sounds.choices.has(n.voice) && (voice === undefined || n.voice === voice)
+    && (!range || (n.start >= range.from && n.start < range.to)))
+  const hasClick = !playback.sounds.choices.has(0) && (metronome.value || countIn.value > 0)
+  const blob = await encodeAudio(buffer, props.format, signal, hasClap || hasClick)
   signal.throwIfAborted()
   cache.set(voice, blob)
   return blob

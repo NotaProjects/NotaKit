@@ -75,6 +75,26 @@ impl Positions {
             }
         }
     }
+    /// 仅在能证明选中的事件和音头都存在时跳过全谱查找。
+    pub(crate) fn covers(&self, music: &Music, selected: &crate::Selection) -> bool {
+        let mut found = selected.note.is_none();
+        for id in &selected.events {
+            let Some(pos) = self.items.get(id) else {
+                return false;
+            };
+            if let Some(note) = selected.note.filter(|_| !found) {
+                let node = &pos.slot.nodes(music)[pos.slot.index];
+                found = crate::locate::events(node).iter().any(|main| {
+                    main.before
+                        .iter()
+                        .chain(std::iter::once(main))
+                        .chain(&main.after)
+                        .any(|event| event.id == *id && event.notes().iter().any(|n| n.id == note))
+                });
+            }
+        }
+        found
+    }
     pub(super) fn event(&self, id: EventId) -> Result<&Position> {
         self.items.get(&id).ok_or_else(|| "找不到所选事件".into())
     }

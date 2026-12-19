@@ -5,13 +5,14 @@
 
 use std::collections::HashMap;
 use std::rc::Rc;
+use nota_scene::incremental::PagePlan;
 
 use nota_projection::view::ast::{LayerRole, Meter, MusicElement};
 
 use crate::grid::{content_width, JianpuGrid};
 use crate::ink::Ink;
 use crate::model::{InkTextRole, PlacedGroup, PlacedPage, PlacedScore, PlacedVoice};
-use crate::paginate::{paginate, PaginateSpec, SystemBlock};
+use nota_projection::vertical::{paginate, PaginateSpec, Profile, SystemBlock};
 use crate::place::band::place_band;
 use crate::place::layers::{below_layer_lines, place_layers};
 use crate::place::marks::{below_arcs_bottom, place_marks};
@@ -79,13 +80,31 @@ struct Pre {
     split_drop: f64,
 }
 
+pub(crate) struct Row {
+    input: BeatCtx,
+    meter: Option<Meter>,
+    carry: f64,
+    pub group: PlacedGroup,
+    pub block: SystemBlock,
+}
+
 struct Block {
     group: PlacedGroup,
     sb: SystemBlock,
 }
 
 /// 把一首曲子排成若干页
-pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_bottom: f64, ink: &Ink, expanded: bool) -> Vec<PlacedPage> {
+fn layout_song(
+    plan: &PagePlan,
+    cache: &mut crate::compose::NumericCache,
+    song: &LSong,
+    m: &JianpuGrid,
+    song_index: usize,
+    header_bottom: f64,
+    ink: &Ink,
+    expanded: bool,
+    profile: &mut impl FnMut(&PlacedGroup) -> Profile,
+) -> Option<Vec<PlacedPage>> {
     let width = content_width(m);
     // 本首的谱组（按页），可改的一份
     let mut pages_src: Vec<Vec<LGroup>> = song.pages.iter().map(|p| p.groups.iter().map(|g| (**g).clone()).collect()).collect();
@@ -110,6 +129,15 @@ pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_botto
                 song_end: last_group == Some((page_idx, group_idx)),
             };
             at_song_start = false;
+            if plan.reusable(group.index).is_some() {
+                let row = cache.rows.get(group.index)?;
+                // 时值变化可能改变下一行的起拍，不能沿用旧减时线。
+                if row.input != beat_ctx { return None; }
+                meter_cursor = row.meter.clone();
+                carry_cursor = row.carry;
+                blocks.push(Block { group: row.group.clone(), sb: row.block.clone() });
+                continue;
+            }
             if let Some(v0) = group.voices.first() {
                 for el in &v0.line.elements {
                     if let MusicElement::Barline(b) = el {
@@ -272,7 +300,22 @@ pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_botto
             }
             let (top, bottom) = if expanded { slide_block(&voices, &ink_bottoms, ink) } else { (0.0, y) };
             let placed_group = PlacedGroup { group: group.clone(), voices, text_y, brace_top, brace_bottom, has_brace, brace_from_x: sbf, song: song_index };
-            blocks.push(Block { group: placed_group, sb: SystemBlock { top, bottom, break_before: group_idx == 0 && page_idx > 0 } });
+            let sb = SystemBlock {
+                top, bottom, break_before: group_idx == 0 && page_idx > 0,
+                ink: Rc::new(profile(&placed_group)),
+            };
+            if plan.enabled {
+                // 只有首页首行及歌词/段号定位还需要声部明细。保存连谱号让位前的尺寸。
+                let summary = if group.index == 0 || cache.has_lyrics {
+                    placed_group.clone()
+                } else {
+                    PlacedGroup { group: group.clone(), voices: vec![], ..placed_group }
+                };
+                let row = Row { input: beat_ctx, meter: meter_cursor.clone(), carry: carry_cursor,
+                    group: summary, block: sb.clone() };
+                if plan.updated.is_some() { cache.rows[group.index] = row; } else { cache.rows.push(row); }
+            }
+            blocks.push(Block { group: placed_group, sb });
         }
     }
     // 连谱号的上下花头：只在真会相压时把上一块往下撑
@@ -296,30 +339,30 @@ pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_botto
             if let Some(t0) = g0.group.texts.first() {
                 ink_top = min(ink_top, g0.text_y + ink.text(&t0.text, InkTextRole::Words).ink.top);
             }
-            first_top = header_bottom + m.style.size.lyric - ink_top;
+            // 分页器会为负的墨迹上沿再让位，谱头处只补足尚未计入的部分。
+            let reserved = blocks[0].sb.ink.top.min(0.);
+            first_top = header_bottom + m.style.size.lyric + (reserved - ink_top).max(0.);
         }
     }
     let other_top = m.page.margin.top + m.page.first_system_top * 0.35;
-    let sbs: Vec<SystemBlock> = blocks.iter().map(|b| b.sb).collect();
-    let laid = if expanded {
-        let top = m.page.margin.top;
-        paginate(&sbs, &PaginateSpec { page_top: &move |_| top, bottom: bottom_limit, gap: m.style.vertical.staff_dist, spread: Some(m.style.vertical.system_spread) })
-    } else {
-        paginate(
-            &sbs,
-            &PaginateSpec {
-                page_top: &|i| if i == 0 { first_top } else { other_top },
-                bottom: if m.page.long_image { f64::INFINITY } else { bottom_limit },
-                gap: 0.0,
-                spread: None,
-            },
-        )
+    let sbs: Vec<_> = blocks.iter().map(|b| b.sb.clone()).collect();
+    let spec = PaginateSpec {
+        // 普通简谱在声部布局时已计入 system_gap。
+        gap: if expanded { m.style.vertical.staff_dist } else { 0. },
+        clearance: m.ink.note_height * 0.15,
+        spread: expanded.then_some(m.style.vertical.system_spread),
     };
+    let laid = paginate(&sbs, &spec, |i| {
+        let top = if expanded { m.page.margin.top } else if i == 0 { first_top } else { other_top };
+        let bottom = if !expanded && m.page.long_image { f64::INFINITY } else { bottom_limit };
+        (top, bottom)
+    });
+    if plan.enabled { cache.positions = nota_projection::vertical::placements(&laid).collect(); }
     if laid.is_empty() {
-        return vec![PlacedPage { groups: vec![], song: song_index, first_of_song: true, ..PlacedPage::default() }];
+        return Some(vec![PlacedPage { groups: vec![], song: song_index, first_of_song: true, ..PlacedPage::default() }]);
     }
     let mut slots: Vec<Option<Block>> = blocks.into_iter().map(Some).collect();
-    laid.into_iter()
+    Some(laid.into_iter()
         .enumerate()
         .map(|(i, pg)| {
             let natural = if expanded {
@@ -341,7 +384,7 @@ pub fn layout_song(song: &LSong, m: &JianpuGrid, song_index: usize, header_botto
                 .collect();
             PlacedPage { song: song_index, first_of_song: i == 0, natural, groups, ..PlacedPage::default() }
         })
-        .collect()
+        .collect())
 }
 
 /// 投影档的谱行占位盒（相对组原点）
@@ -367,10 +410,20 @@ fn slide_block(voices: &[PlacedVoice], ink_bottoms: &[f64], ink: &Ink) -> (f64, 
 }
 
 /// 排一整份文档（`layoutDocument`）。`expanded` = 投影档 / 成书（slide）
-pub fn layout_document(songs: &[LSong], m: &JianpuGrid, header_bottoms: &[f64], ink: &Ink, footer_spans: &[f64], expanded: bool) -> PlacedScore {
+pub(crate) fn layout_document(
+    plan: &PagePlan,
+    cache: &mut crate::compose::NumericCache,
+    songs: &[LSong],
+    m: &JianpuGrid,
+    header_bottoms: &[f64],
+    ink: &Ink,
+    footer_spans: &[f64],
+    expanded: bool,
+    mut profile: impl FnMut(&PlacedGroup) -> Profile,
+) -> Option<PlacedScore> {
     let mut pages: Vec<PlacedPage> = vec![];
     for (i, song) in songs.iter().enumerate() {
-        pages.extend(layout_song(song, m, i, header_bottoms.get(i).copied().unwrap_or(0.0), ink, expanded));
+        pages.extend(layout_song(plan, cache, song, m, i, header_bottoms.get(i).copied().unwrap_or(0.0), ink, expanded, &mut profile)?);
     }
     if m.page.long_image && pages.len() > 1 {
         let mut merged = PlacedPage { groups: vec![], song: pages[0].song, first_of_song: pages[0].first_of_song, headers: Some(vec![]), ..PlacedPage::default() };
@@ -408,7 +461,7 @@ pub fn layout_document(songs: &[LSong], m: &JianpuGrid, header_bottoms: &[f64], 
     }
     let content_bottom = pages.iter().fold(0.0, |b, p| max(b, lowest_of(p)));
     let content_right = pages.iter().fold(0.0, |r, p| max(r, rightmost_of(p)));
-    PlacedScore { pages, metrics: m.clone(), content_bottom, content_right }
+    Some(PlacedScore { pages, metrics: m.clone(), content_bottom, content_right })
 }
 
 /// 一页里最右沿的 x（行内坐标）

@@ -33,8 +33,8 @@ pub struct EditResult {
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub(crate) struct State {
-    pub score: NotaScore,
+pub(crate) struct State<S = NotaScore> {
+    pub score: S,
     pub selection: Selection,
 }
 
@@ -44,22 +44,23 @@ pub(crate) struct Transaction {
     pub warnings: Vec<String>,
 }
 
+type Committed = State<CheckedDocument>;
+
 pub struct EditorSession {
-    state: State,
+    state: Committed,
     // 编号进度不参与撤销。撤销后输入新音不能复用此前发给宿主的编号。
     ids: Ids,
-    past: VecDeque<State>,
-    future: Vec<State>,
+    past: VecDeque<Committed>,
+    future: Vec<Committed>,
     pub(crate) positions: std::sync::OnceLock<crate::intents::Positions>,
 }
 
 impl EditorSession {
     pub fn new(score: NotaScore) -> Result<Self> {
-        score.validate()?;
-        Ok(Self::init(score.ids(), score))
+        Ok(Self::init(score.ids(), CheckedDocument::new(score)?))
     }
 
-    fn init(ids: Ids, score: NotaScore) -> Self {
+    fn init(ids: Ids, score: CheckedDocument) -> Self {
         Self {
             state: State {
                 score,
@@ -73,14 +74,18 @@ impl EditorSession {
     }
 
     pub fn score(&self) -> &NotaScore {
+        self.state.score.score()
+    }
+
+    pub fn document(&self) -> &CheckedDocument {
         &self.state.score
     }
 
     /// 临时切换查看层与乐谱编辑分开。撤销改音时仍留在当前视图。
     pub fn display(&mut self, view: View) {
-        self.state.score.view = view;
+        self.state.score.display(view);
         for state in self.past.iter_mut().chain(&mut self.future) {
-            state.score.view = view;
+            state.score.display(view);
         }
     }
 
@@ -91,7 +96,22 @@ impl EditorSession {
     pub fn select(&mut self, mut selection: Selection) -> Result<()> {
         let mut seen = std::collections::BTreeSet::new();
         selection.events.retain(|e| seen.insert(*e));
-        if selection.cleaned(self.score())? != selection {
+        let known = match (&self.score().body, self.positions.get(), &selection) {
+            (
+                Body::Music(music),
+                Some(positions),
+                Selection {
+                    group: None,
+                    measure: None,
+                    boundary: None,
+                    mark: None,
+                    voice: None,
+                    ..
+                },
+            ) => positions.covers(music, &selection),
+            _ => false,
+        };
+        if !known && selection.cleaned(self.score(), &self.score().event_index()?) != selection {
             return Err("选区引用的对象不存在".into());
         }
         self.state.selection = selection;
@@ -101,7 +121,7 @@ impl EditorSession {
     pub fn draft(&self) -> Draft {
         Draft {
             version: DRAFT_VERSION,
-            score: self.state.score.clone(),
+            score: self.score().clone(),
             ids: self.ids.clone(),
         }
     }
@@ -110,11 +130,11 @@ impl EditorSession {
         if draft.version != DRAFT_VERSION {
             return Err("不支持的草稿版本".into());
         }
-        draft.score.validate()?;
-        if draft.ids.0 < draft.score.ids().0 || draft.ids.0 >= u32::MAX / 2 {
+        let doc = CheckedDocument::new(draft.score)?;
+        if draft.ids.0 < doc.score().ids().0 || draft.ids.0 >= u32::MAX / 2 {
             return Err("草稿编号进度无效".into());
         }
-        Ok(Self::init(draft.ids, draft.score))
+        Ok(Self::init(draft.ids, doc))
     }
 
     pub fn apply(&mut self, command: Command) -> Result<EditResult> {
@@ -127,18 +147,39 @@ impl EditorSession {
         command: Command,
         check: impl FnOnce(&NotaScore) -> Result<()>,
     ) -> Result<EditResult> {
-        let mut tx = self.prepare(command)?;
-        let changed = tx.state.score != self.state.score;
+        self.apply_indexed(command, |score| check(score.into_parts().0))
+    }
+
+    /// 允许文本适配器在事务提交前使用同一次校验的索引。写回失败时保持会话不变。
+    pub fn apply_indexed(
+        &mut self,
+        command: Command,
+        check: impl FnOnce(ValidatedScore<'_>) -> Result<()>,
+    ) -> Result<EditResult> {
+        let mut tx = self.transaction(command)?;
+        let changed = &tx.state.score != self.score();
+        let score = CheckedDocument::check(tx.state.score, |checked| {
+            tx.state.selection = tx.state.selection.cleaned(checked.score(), checked.index());
+            if changed {
+                check(checked)?;
+            }
+            Ok(())
+        })?;
         if changed {
-            check(&tx.state.score)?;
+            self.state.score.discard_timing();
             self.positions.take();
             self.ids = tx.ids;
             self.future.clear();
             if self.past.len() == HISTORY_LIMIT {
                 self.past.pop_front();
             }
-            self.past
-                .push_back(std::mem::replace(&mut self.state, tx.state));
+            self.past.push_back(std::mem::replace(
+                &mut self.state,
+                State {
+                    score,
+                    selection: tx.state.selection,
+                },
+            ));
         } else {
             self.state.selection = std::mem::take(&mut tx.state.selection);
         }
@@ -151,18 +192,21 @@ impl EditorSession {
 
     /// 连续拖动的每一帧都基于未修改的会话生成，结束后只提交一次。
     pub fn preview(&self, command: Command) -> Result<NotaScore> {
-        Ok(self.prepare(command)?.state.score)
+        let tx = self.transaction(command)?;
+        tx.state.score.validate()?;
+        Ok(tx.state.score)
     }
 
-    fn prepare(&self, command: Command) -> Result<Transaction> {
+    fn transaction(&self, command: Command) -> Result<Transaction> {
         let mut tx = Transaction {
-            state: self.state.clone(),
+            state: State {
+                score: self.score().clone(),
+                selection: self.state.selection.clone(),
+            },
             ids: self.ids.clone(),
             warnings: vec![],
         };
-        tx.run(command, self.score())?;
-        tx.state.score.validate()?;
-        tx.state.selection = tx.state.selection.cleaned(&tx.state.score)?;
+        tx.run_edit(command, self.score())?;
         Ok(tx)
     }
 
@@ -179,6 +223,7 @@ impl EditorSession {
             return false;
         };
         self.positions.take();
+        self.state.score.discard_timing();
         self.future
             .push(std::mem::replace(&mut self.state, previous));
         true
@@ -189,6 +234,7 @@ impl EditorSession {
             return false;
         };
         self.positions.take();
+        self.state.score.discard_timing();
         self.past
             .push_back(std::mem::replace(&mut self.state, next));
         true

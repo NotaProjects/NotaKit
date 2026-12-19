@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useViewPages } from './view/viewPages'
-import { arrangePages, placePage, translateHits, pageColumns, pageNumbers, type PageArrangement } from './view/pageArrangement'
+import { arrangePages, updatePage, translateHits, pageColumns, pageNumbers, type PageArrangement } from './view/pageArrangement'
 import ScoreAlert from './view/ScoreAlert.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { playhead } from './view/playhead'
@@ -9,7 +9,7 @@ import type { LayoutResult, LayoutSize } from '../engine/layout'
 import { encodeInput, type EncodedInput, type LayoutOptions, type RenderInput } from '../engine/input'
 import { loadEngine } from '../engine/host'
 import { renderFragment } from '../engine/render'
-import { printPages } from '../engine/pages'
+import { preparePrint } from '../engine/pages'
 import { scoreSvg, standalone } from '../engine/svg'
 import { SourceError } from '../notation/reader'
 import type { Display } from '../notation/types'
@@ -86,8 +86,7 @@ const layoutOptions = computed<LayoutOptions>(previous => {
   return { showHeader, pagination, columnWidthMm }
 })
 const editing = computed(() => !!props.editor && !props.readonly)
-let committed: SVGSVGElement | undefined
-let committedPages: SVGSVGElement[] = []
+let committed: ReturnType<typeof preparePrint> | undefined
 let arrangedView: { display: SVGSVGElement; root: Element; layout: ReturnType<typeof arrangePages> } | undefined
 let retryLayout: (() => void) | undefined
 
@@ -112,7 +111,6 @@ function clear(message = '', retry?: () => void) {
   overflow.value = ''
   arrangedView = undefined
   committed = undefined
-  committedPages = []
   pageNav.update()
   setPrintPage()
   screen.value?.replaceChildren()
@@ -142,18 +140,15 @@ function present(fragment: LayoutResult, output = fragment) {
   if (page !== undefined) {
     // 本视图从完整排版开始并独占分页缓存。单页更新带整谱命中表和一个原始纸张组。
     const group = svg.firstElementChild?.firstElementChild
-    const original = committed?.firstElementChild?.children[page]
-    if (!old || !group || !original || !committedPages[page]) throw Error('谱页已失效，请重新排版')
-    original.replaceWith(group)
-    committedPages[page].replaceChildren(group.cloneNode(true))
+    const printed = committed?.pages[page]?.firstElementChild
+    if (!old || !group || !printed) throw Error('谱页已失效，请重新排版')
     const { display, root, layout } = old
-    const copy = group.cloneNode(true) as SVGGElement
-    placePage(copy, layout.translations[page])
-    root.children[page].replaceWith(copy)
+    updatePage(root.children[page], printed, group, layout.translations[page])
     translateHits(fragment, layout.pageHeight, layout.translations)
-    // 清理旧命中框、选区与拍数提示，保留未改变的谱页。
-    while (root.nextSibling) root.nextSibling.remove()
-    while (root.previousSibling) root.previousSibling.remove()
+    // 各页点击区由交互层分别更新，选区和拍数提示仍按整谱刷新。
+    for (const child of Array.from(display.children)) {
+      if (child !== root && !child.classList.contains('nk-hit-layer')) child.remove()
+    }
     resetCursor()
     finishLayout(display, fragment, output)
     return display
@@ -162,7 +157,7 @@ function present(fragment: LayoutResult, output = fragment) {
   const count = fragment.pages?.length || 1
   const columns = svg.dataset.paper ? pageColumns(props.pageArrangement, count) : 1
   const multiPaper = !!svg.dataset.paper && count > 1
-  const display = (editing.value || multiPaper) && output === fragment ? svg.cloneNode(true) as SVGSVGElement : svg
+  const display = (editing.value || count > 1) && output === fragment ? svg.cloneNode(true) as SVGSVGElement : svg
   const sheet = screen.value!
   // 页码测量会触发布局。沿用当前缩放宽度，避免浏览器按 SVG 原始宽度截断滚动位置。
   const previous = sheet.querySelector('svg')
@@ -179,12 +174,12 @@ function present(fragment: LayoutResult, output = fragment) {
   sheet.style.setProperty('--nk-grid-gap', arranged?.gridGap ?? null)
   if (arranged) sheet.append(arranged.sheets)
   retryLayout = undefined
-  committed = output === fragment ? svg : scoreSvg(output)
+  committed = preparePrint(output === fragment ? svg : scoreSvg(output), output.pages)
   const starts = arranged?.offsets ?? (fragment.pages?.length ? fragment.pages : [0])
   pageNav.update(starts, columns, arranged?.gap, props.pageArrangement === 'spread')
-  committedPages = printPages(committed, output.pages)
-  setPrintPage(committedPages[0])
-  paper.value!.replaceChildren(...(editing.value || committedPages.length > 1 ? committedPages : []))
+  const { pages } = committed
+  setPrintPage(pages[0])
+  paper.value!.replaceChildren(...(editing.value || pages.length > 1 ? pages : []))
   finishLayout(display, fragment, output)
   if (props.showPageNumbers) updatePageNumbers()
   return display
@@ -209,14 +204,14 @@ function focus() {
 async function exportSvg() {
   if (props.editor?.error) throw Error(props.editor.error)
   if (!committed) throw Error('请等待谱面完成排版')
-  return standalone(committed)
+  return standalone(committed.snapshot())
 }
 /** 取当前排版的单页，页码从 1 起算。与打印共用干净的页面副本。 */
 async function exportPageSvg(page: number) {
   if (props.editor?.error) throw Error(props.editor.error)
   if (!committed) throw Error('请等待谱面完成排版')
-  if (!Number.isInteger(page) || page < 1 || page > committedPages.length) throw RangeError('页码超出范围')
-  return standalone(committedPages[page - 1])
+  if (!Number.isInteger(page) || page < 1 || page > committed.pages.length) throw RangeError('页码超出范围')
+  return standalone(committed.pages[page - 1].cloneNode(true) as SVGSVGElement)
 }
 const pageNav = useViewPages(area, screen, () => !!props.scrollPastEnds && editing.value)
 /** 调整编辑视图比例，让指定的视口坐标尽量停留在原来的谱面位置。 */
@@ -282,7 +277,7 @@ watch([
     resetCursor()
     // 未提供独立谱源时只保留已提交的 SVG。单页原件从打印容器移回屏幕，多页保留分页副本。
     if (!committed) return clear()
-    screen.value.replaceChildren(committed)
+    screen.value.replaceChildren(committed.pages.length === 1 ? committed.pages[0] : committed.snapshot())
     emit('ready', true)
     return
   }

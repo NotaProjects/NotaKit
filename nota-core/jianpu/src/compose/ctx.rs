@@ -16,7 +16,7 @@ use nota_scene::style::ss::Region;
 use nota_scene::text::Font;
 
 use crate::grid::JianpuGrid;
-use crate::model::{PlacedScore, PlacedText};
+use crate::model::{PlacedText};
 use crate::place::header::PlacedHeader;
 use crate::view::LDoc;
 
@@ -32,7 +32,6 @@ pub struct Ctx<'a> {
     pub m: &'a JianpuGrid,
     pub env: &'a Env<'a>,
     pub doc: &'a LDoc,
-    pub placed: &'a PlacedScore,
     pub digit_font: Font,
     /// 正在画的这一行的上方带（按挂在第几个符号上分好）与它来自哪串 items
     pub band: Option<(ItemsKey, HashMap<usize, Vec<PlacedText>>)>,

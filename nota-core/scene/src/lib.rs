@@ -8,6 +8,7 @@ pub use crate::scene::build::Env;
 
 // 并入的排版底座（原各自一个 crate）：量字、页面场景、样式
 pub mod scene;
+pub mod incremental;
 pub mod style;
 pub mod text;
 

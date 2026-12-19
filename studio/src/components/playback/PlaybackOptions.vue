@@ -6,7 +6,7 @@ import ChordIcon from '../ChordIcon.vue'
 import VolumeControl from './VolumeControl.vue'
 import Transport from './Transport.vue'
 
-defineEmits<{ export: [] }>()
+defineEmits<{ export: []; sounds: [] }>()
 const { playback, run } = useStudio()
 const { state, player, follow, chord, toggleChord, countIn } = playback
 // 打开播放台即可定位。没有可用时间轴时仍可修改设置。
@@ -45,6 +45,7 @@ function value(e: Event) { return Number((e.target as HTMLInputElement).value) }
         <ChordIcon preview />
       </button>
     </div>
+    <button @click="$emit('sounds')">音源与混音</button>
     <button class="export" @click="$emit('export')"><AudioLines />导出音频</button>
   </div>
 </template>

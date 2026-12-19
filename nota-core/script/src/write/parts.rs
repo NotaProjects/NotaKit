@@ -1,5 +1,11 @@
 use super::*;
 
+fn instrument(id: &Option<String>) -> String {
+    id.as_ref()
+        .map(|s| format!(",instrument={s}"))
+        .unwrap_or_default()
+}
+
 fn voice_order(part: &Part) -> Vec<usize> {
     let mut grouped = part.voices.iter().enumerate().collect::<Vec<_>>();
     grouped.sort_by_key(|(_, voice)| part.staves.iter().position(|s| s.id == voice.staff));
@@ -86,7 +92,8 @@ impl Writer<'_> {
                 .last()
                 .filter(|(_, _, g)| g.brace)
                 .map_or(staff.id.0, |(_, _, g)| g.id.0);
-            if !p.name.is_empty()
+            if p.instrument.is_some()
+                || !p.name.is_empty()
                 || ownership
                     .insert(owner, p.id)
                     .is_some_and(|prev| prev != p.id)
@@ -139,7 +146,12 @@ impl Writer<'_> {
                     .join(",");
                 lines.insert(0, format!("!voiceOrder({order})"));
             }
-            out.push(format!("!part({}){{{}}}", quote(&p.name), lines.join(" ")));
+            out.push(format!(
+                "!part({}{}){{{}}}",
+                quote(&p.name),
+                instrument(&p.instrument),
+                lines.join(" ")
+            ));
         }
         Ok(out.join(" "))
     }
@@ -160,10 +172,14 @@ impl Writer<'_> {
         let mut lines = vec![];
         for v in &voices {
             let body = self.lane(v)?;
-            if voices.len() == 1 && v.name.is_empty() {
+            if voices.len() == 1 && v.name.is_empty() && v.instrument.is_none() {
                 lines.push(body);
             } else {
-                lines.push(format!("!voice({}){{{body}}}", label(&v.name)));
+                lines.push(format!(
+                    "!voice({}{}){{{body}}}",
+                    label(&v.name),
+                    instrument(&v.instrument)
+                ));
             }
         }
         let body = lines.join(" ");

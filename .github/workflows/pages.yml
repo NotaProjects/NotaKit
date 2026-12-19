@@ -33,8 +33,9 @@ jobs:
         id: build
         run: |
           node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
-          import { buildId } from './scripts/version.ts'
+          import { buildId, packageVersion } from './scripts/version.ts'
           console.log(`id=${buildId}`)
+          console.log(`version=${packageVersion.version}`)
           JS
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
@@ -58,6 +59,8 @@ jobs:
       - run: pnpm pack:vue
       - run: node --test tests/vue.mjs
       - run: pnpm pack:audio
+      - run: pnpm pack:audio-resources
+      - run: pnpm pack:polyphone
       - run: pnpm test
       - run: pnpm pack:formats
       - run: node --test tests/formats.mjs
@@ -65,25 +68,37 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: notakit-core-${{ steps.build.outputs.id }}
-          path: .generated/notakit-core-*.tgz
+          path: .generated/notakit-core-${{ steps.build.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: notakit-vue-${{ steps.build.outputs.id }}
-          path: .generated/notakit-vue-*.tgz
+          path: .generated/notakit-vue-${{ steps.build.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: notakit-audio-${{ steps.build.outputs.id }}
-          path: .generated/notakit-audio-*.tgz
+          path: .generated/notakit-audio-${{ steps.build.outputs.version }}.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notakit-audio-resources-${{ steps.build.outputs.id }}
+          path: .generated/notakit-audio-resources-${{ steps.build.outputs.version }}.tgz
+          include-hidden-files: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notakit-polyphone-${{ steps.build.outputs.id }}
+          path: .generated/notakit-polyphone-${{ steps.build.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: notakit-formats-${{ steps.build.outputs.id }}
-          path: .generated/notakit-formats-*.tgz
+          path: .generated/notakit-formats-${{ steps.build.outputs.version }}.tgz
           include-hidden-files: true
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

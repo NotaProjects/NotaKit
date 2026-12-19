@@ -7,7 +7,7 @@
 //!   `isIdentity` 只看前 6 元，`toSvg` 按 `a b c d e f` 次序写、数按 JS `String(number)`；
 //! - 颜色是 ARGB 整数，按 `>>>` 取各分量（负数、超 2^32 的都按 ToUint32 回绕）。
 
-use crate::base::js::{num_to_string, to_fixed};
+use crate::base::js::{push_number, to_fixed};
 use serde::{Deserialize, Serialize};
 
 mod pathbounds;
@@ -161,15 +161,15 @@ impl Matrix33 {
     /// SVG `transform="matrix(a b c d e f)"`（a c e / b d f）。
     pub fn to_svg(&self) -> String {
         let m = &self.mat;
-        format!(
-            "matrix({} {} {} {} {} {})",
-            num_to_string(m[0]),
-            num_to_string(m[3]),
-            num_to_string(m[1]),
-            num_to_string(m[4]),
-            num_to_string(m[2]),
-            num_to_string(m[5])
-        )
+        let mut out = String::with_capacity(64);
+        out.push_str("matrix(");
+        push_number(&mut out, m[0]);
+        for i in [3, 1, 4, 2, 5] {
+            out.push(' ');
+            push_number(&mut out, m[i]);
+        }
+        out.push(')');
+        out
     }
     /// `self × other`（先施 `other` 再施 `self`）：子级坐标系换到父级。只算仿射部分。
     pub fn concat(&self, o: &Matrix33) -> Matrix33 {

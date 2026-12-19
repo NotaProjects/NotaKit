@@ -72,7 +72,14 @@ mod rests;
 
 pub fn derive<'a>(score: &'a NotaScore, timing: &Timing) -> Result<Notation<'a>> {
     let music = score.music()?;
-    let index = music.index()?;
+    derive_indexed(score, timing, music.index()?, 0..music.measures.len())
+}
+
+/// 保留全谱编号、谱表和休止折叠信息。变音状态和符杠按小节推导。
+pub fn derive_indexed<'a>(
+    score: &'a NotaScore, timing: &Timing, index: Index<'a>, bars: std::ops::Range<usize>,
+) -> Result<Notation<'a>> {
+    let music = score.music()?;
     let voices: BTreeMap<_, _> = music.voices().map(|v| (v.id, v.staff)).collect();
     let mut out = Notation { numbers: bar_numbers(music, score.print.bar_numbers), ..Default::default() };
     for (&id, loc) in &index.events {
@@ -94,8 +101,8 @@ pub fn derive<'a>(score: &'a NotaScore, timing: &Timing) -> Result<Notation<'a>>
             }
         }
     }
-    pitch::assign(music, &index, timing, &mut out)?;
-    beams::assign(music, &index, timing, &mut out)?;
+    pitch::assign(music, &index, timing, &mut out, &bars)?;
+    beams::assign(music, &index, timing, &mut out, &bars)?;
     out.rests = rests::runs(music, &index)?;
     out.index = index;
     Ok(out)

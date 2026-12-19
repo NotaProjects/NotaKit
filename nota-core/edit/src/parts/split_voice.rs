@@ -33,6 +33,7 @@ impl Transaction {
                 } else {
                     let id = self.ids.alloc();
                     music.parts.push(Part {
+                        instrument: None,
                         id,
                         name: String::new(),
                         staves: vec![],

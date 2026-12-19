@@ -70,7 +70,7 @@ export interface NotaEditorInstance extends ViewEditor, EditorCommands, Playback
 type EditorContext = ReturnType<typeof createContext>
 
 function createContext(options: NotaEditorOptions, api: NotaEditorInstance) {
-  const source = useSource(options, s => options.onSourceChange?.(s), e => options.onSourceError?.(e),
+  const source = useSource(options, options.onSourceChange, e => options.onSourceError?.(e),
     mode => options.onModeChange?.(mode))
   const { editor, mode, numeric, error, forgetInactive } = source
   const pitches = createPitchKeys(editor, numeric, computed(() => options.pitchInput !== 'nearby'))

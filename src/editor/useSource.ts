@@ -9,7 +9,7 @@ export type EditorMode = Display | 'symbols'
 
 export function useSource(
   props: { source?: string; mode?: EditorMode; continuousEntry?: boolean },
-  publish: (value: string) => void,
+  publish: ((value: string) => void) | undefined,
   invalid: (e: SourceError) => void,
   modeChanged: (mode: EditorMode) => void
 ) {
@@ -101,7 +101,7 @@ export function useSource(
     numeric.value = view.value === 'original'
     if ((recovering || last !== source) && !applying) {
       last = source
-      publish(source)
+      publish?.(source)
     }
   }
   watch(
@@ -128,7 +128,8 @@ export function useSource(
     () => {
       if (applying || error.value) return
       const doc = editor.value
-      const script = doc.score.sourceError ? undefined : doc.session.source()
+      // 结构化模型和无文本订阅的工作台无需在每次改音时同步写出整谱。
+      const script = (publish || requiresText.value) && !doc.score.sourceError ? doc.session.source() : undefined
       let score: string | undefined
       for (const [model, input] of models) {
         // 整谱直接取本次提交的快照，保留谱码无法表示的字段，也不把内部对象交给宿主修改。
@@ -139,7 +140,7 @@ export function useSource(
       }
       if (script === undefined || last === script) return
       last = script
-      publish(script)
+      publish?.(script)
     },
     { flush: 'sync' }
   )

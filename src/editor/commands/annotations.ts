@@ -1,6 +1,7 @@
 import { element } from '../../engine/svg'
 import type { Fragment, Hit } from '../../engine/layout'
 import type { ToolPage } from '../controls/toolbar/toolPage'
+import type { Music } from '../../core/snapshot'
 import type { Editor } from '../../core/edit'
 import { pitchName } from '../../core/pitch'
 import { labels } from '../marks/catalog'
@@ -23,21 +24,31 @@ function markTargets(hits: Hit[]) {
   return targets.values()
 }
 
+interface AnnotationIndex {
+  marks: Map<number, Music['marks'][number]['kind']>
+  tones: Map<number, { index: number; name: string }>
+}
+
+export function annotationIndex(editor: Editor): AnnotationIndex {
+  const marks = new Map(editor.score.snapshot.score.body.Music?.marks.map(m => [m.id, m.kind]))
+  const tones = new Map<number, { index: number; name: string }>()
+  if ([...marks.values()].some(kind => kind.Finger)) {
+    for (const item of editor.score.timeline.items) {
+      if (editor.state.lane && editor.state.lane !== item.lane) continue
+      for (const pitch of item.note.pitches) tones.set(pitch.id!, { index: item.index, name: pitchName(pitch) })
+    }
+  }
+  return { marks, tones }
+}
+
 export function bindAnnotations(
-  svg: SVGSVGElement,
+  svg: SVGElement,
   fragment: Fragment,
   editor: Editor,
+  { marks, tones }: AnnotationIndex,
   show: (p: ToolPage) => void,
   editableText = false,
 ) {
-  const music = editor.score.snapshot.score.body.Music
-  if (!music) return
-  const marks = new Map(music.marks.map((m) => [m.id, m.kind]))
-  const tones = new Map<number, { index: number; name: string }>()
-  for (const item of fragment.timeline.items) {
-    if (editor.state.lane && editor.state.lane !== item.lane) continue
-    for (const pitch of item.note.pitches) tones.set(pitch.id!, { index: item.index, name: pitchName(pitch) })
-  }
   for (const { mark, ink } of markTargets(fragment.hits)) {
     const k = marks.get(mark)
     const point = k?.Point ?? k?.Navigation
@@ -51,12 +62,13 @@ export function bindAnnotations(
         editor.select(tone.index, false, finger.note)
         show({ kind: 'finger', mark })
       } else if (tempo) {
-        const index = fragment.timeline.items.findIndex(item => item.note.id === point?.anchor.Before)
+        const before = point?.anchor.Before
+        const index = before ? editor.score.timeline.byId.get(before)?.index ?? -1 : -1
         if (index >= 0) editor.select(index)
         show({ kind: 'metronome', mark: index < 0 ? mark : undefined })
       } else {
         const anchor = point?.anchor.Before ?? point?.anchor.After
-        const index = anchor && fragment.timeline.items.findIndex(item => item.note.id === anchor)
+        const index = anchor && editor.score.timeline.byId.get(anchor)?.index
         if (index !== undefined && index >= 0) editor.select(index)
         show({ kind: 'annotation', mark })
       }

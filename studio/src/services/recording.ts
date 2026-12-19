@@ -6,7 +6,7 @@ export type AudioFormat = 'mp3' | 'wav'
 
 // 将采样署名随录音保留。MP3 使用 ID3v2.3 TCOP，WAV 在 PCM 之后追加 LIST/INFO。
 function sampleNotice(format: AudioFormat) {
-  const text = new TextEncoder().encode('MS Basic - High Woodblock & Low Woodblock\n' + blockLicense)
+  const text = new TextEncoder().encode('MS Basic - Percussion\n' + blockLicense)
   const mp3 = format === 'mp3'
   const tag = new Uint8Array(21 + text.length + (!mp3 && text.length % 2 === 0 ? 1 : 0))
   const view = new DataView(tag.buffer)
@@ -53,8 +53,8 @@ function pcm(sample: number) {
 }
 
 // 两个格式都保留播放器的增益，不单独归一化各声部。
-export async function encodeAudio(audio: AudioBuffer, format: AudioFormat, signal: AbortSignal, withClicks: boolean) {
-  const notice = withClicks ? sampleNotice(format) : undefined
+export async function encodeAudio(audio: AudioBuffer, format: AudioFormat, signal: AbortSignal, withPercussion: boolean) {
+  const notice = withPercussion ? sampleNotice(format) : undefined
   const parts: BlobPart[] = []
   let encoder: Mp3Encoder | undefined
   if (format === 'mp3') {

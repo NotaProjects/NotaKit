@@ -9,6 +9,8 @@
       "@engine/*": ["./.generated/*"],
       "@notakit/core": ["./src/browser.ts"],
       "@notakit/vue": ["./src/index.ts"],
+      "@notakit/polyphone": ["./polyphone/index.ts"],
+      "@notakit/audio-resources": ["./audio-resources/index.ts"],
       "@notakit/audio": ["./src/audio/index.ts"],
       "@notakit/vue/style.css": ["./src/editor/styles/editor.css"],
       "@notakit/formats": ["./formats/index.ts"],

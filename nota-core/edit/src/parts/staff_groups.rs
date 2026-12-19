@@ -37,7 +37,8 @@ impl DerivedParts {
         let mut owners = BTreeSet::new();
         for part in &music.parts {
             let first = owner(music, part.staves[0].id);
-            if !part.name.is_empty()
+            if part.instrument.is_some()
+                || !part.name.is_empty()
                 || !owners.insert(first)
                 || part.staves.iter().any(|s| owner(music, s.id) != first)
             {
@@ -73,6 +74,7 @@ impl DerivedParts {
             let i = *parts.entry(key).or_insert_with(|| {
                 let i = music.parts.len();
                 music.parts.push(Part {
+                    instrument: None,
                     id: if used.insert(original) {
                         original
                     } else {

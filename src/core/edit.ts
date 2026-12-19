@@ -1,6 +1,6 @@
 import { Session } from '@engine/nota_wasm'
 import { native, readSession } from '../notation'
-import { type Command } from './snapshot'
+import type { Command, EditResult } from './snapshot'
 import { dynamic, syllables, relation, plain } from './commands'
 import { capabilities, selection, pickNotes, between, selectedRhythm } from './selection'
 import { nearby } from './pitch'
@@ -50,7 +50,7 @@ export class Editor {
       const tones: PlaybackTone[] = JSON.parse(this.session.audition(beat.id, preview && JSON.stringify(preview)))
       const pitch = (tones.find(t => t.note === note) ?? tones[0])?.pitch
       if (pitch !== undefined && pitch !== previousPitch)
-        this.onPreview({ type: 'preview', event: beat.id, note, tones })
+        this.onPreview({ type: 'preview', event: beat.id, voice: this.score.timeline.items[this.state.selected]?.voice, note, tones })
       return pitch
     } catch (e) {
       console.warn('无法试听这个音符', e)
@@ -193,8 +193,10 @@ export class Editor {
     this.state = initial(readSession(this.session))
     this.notice = ''
   }
-  private refresh(history = false) {
-    const score = readSession(this.session)
+  private refresh(history = false, deferSource = false) {
+    // 改音高不改变谱头。已有写谱错误时立即重试，避免沿用过期的错误。
+    const deferred = deferSource && !this.score.sourceError ? { explicit: this.score.notation.explicit } : undefined
+    const score = readSession(this.session, deferred)
     const s = score.snapshot.selection
     const indices = s.events.map((id) => score.timeline.byId.get(id)?.index ?? -1).filter((i) => i >= 0)
     const index = indices[0] ?? -1
@@ -227,7 +229,7 @@ export class Editor {
       const mark = this.state.symbolCursor ? this.score.notation.tail[this.state.symbolCursor - 1].id : undefined
       this.session.select(JSON.stringify({ events: ids, note: tone, measure, group, voice, mark }))
       const before = this.note
-      const result = JSON.parse(this.session.apply(JSON.stringify(command)))
+      const result: EditResult = JSON.parse(this.session.apply(JSON.stringify(command)))
       // 核心没有写入时会返回下一小节的首事件。工作台保留原光标和本次输入直至用户决定。
       const entry = command.type === 'write' ? (command.intent as { input: ReturnType<typeof inputEvent> }) : command
       if (this.continuousEntry && (command.type === 'insert' || command.type === 'write') && !result.changed && result.warnings.length && before) {
@@ -238,7 +240,7 @@ export class Editor {
         }
       }
       this.notice = result.warnings.join('。')
-      this.refresh(!result.changed && result.warnings.length > 0)
+      this.refresh(!result.changed && result.warnings.length > 0, command.type === 'setPitch')
       if (this.onPreview && audition && result.changed && this.note &&
           (Array.isArray(commands) ? commands : [commands]).some(c =>
             ['insert', 'replace', 'write', 'setPitch', 'addNote', 'deleteNote'].includes(c.type))) {
@@ -375,6 +377,9 @@ export class Editor {
       events: this.eventIds, note: this.state.tone, input: inputEvent(pitch, this.state),
       natural: !!pitch && pitch !== 'rhythm' && !!pitch.natural,
     } })
+  }
+  overwriteRest(event: number, pitch: NoteInput) {
+    return this.apply({ type: 'write', intent: { mode: 'overwrite', event, input: inputEvent(pitch, this.state) } })
   }
   replacePitch(pitch: Pitch, index?: number) {
     if (!this.note) return

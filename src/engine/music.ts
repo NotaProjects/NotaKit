@@ -13,6 +13,7 @@ export interface Boundary {
   flow: 'Auto' | 'Line' | 'Page'
 }
 export interface Voice {
+  instrument?: string
   id: number
   name: string
   staff: number
@@ -23,12 +24,13 @@ interface Staff {
   clef: string
 }
 interface Part {
+  instrument?: string
   name: string
   id: number
   staves: Staff[]
   voices: Voice[]
 }
-interface Tone {
+export interface Tone {
   id: number
   pitch: Pitch
   head: Notehead

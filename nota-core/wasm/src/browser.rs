@@ -75,7 +75,7 @@ impl PageLayout {
     pub fn layout(&mut self, engine: &Engine, session: &Session, settings: &str) -> Result<String, String> {
         let mc = MeasureCtx::new(&engine.backend);
         let env = Env { mc: &mc, meta: Some(&engine.meta) };
-        let result = self.cache.render(session.editor.score(), crate::options(settings)?, &env)?;
+        let result = self.cache.render(session.editor.document(), crate::options(settings)?, &env)?;
         serde_json::to_string(&result).map_err(|e| e.to_string())
     }
 }

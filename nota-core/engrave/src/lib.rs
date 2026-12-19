@@ -15,6 +15,8 @@ pub struct Fragment {
     pt_per_unit: f64,
     required_width_pt: f64,
     pages: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    page_offsets: Vec<sheets::PageOffset>,
 }
 
 impl Fragment {
@@ -56,7 +58,7 @@ pub fn render_sheets(
     let mut svg = paper.header(starts.len())?;
     svg::draw(page, &mut svg);
     svg.push_str("</svg>");
-    Ok(Fragment { svg, hits, pt_per_unit: scale, required_width_pt: required, pages: starts })
+    Ok(Fragment { svg, hits, pt_per_unit: scale, required_width_pt: required, pages: starts, page_offsets: Vec::new() })
 }
 
 pub fn render(mut pages: Vec<Page>, scale: f64, env: &Env, width: Option<f64>) -> Result<Fragment, &'static str> {
@@ -112,5 +114,6 @@ pub fn render(mut pages: Vec<Page>, scale: f64, env: &Env, width: Option<f64>) -
         pt_per_unit: scale,
         required_width_pt: required * scale,
         pages: starts,
+        page_offsets: Vec::new(),
     })
 }

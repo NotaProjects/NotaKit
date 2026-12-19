@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { ChevronLeft, Plus, Trash2 } from '@lucide/vue'
 import { useNotaPanels, type NotaEditorInstance } from '../../api'
 import { clefNames } from '../../marks/catalog'
+import InstrumentSelect from './InstrumentSelect.vue'
 import SelectionTools from './SelectionTools.vue'
 import FixedMark from '../panels/FixedMark.vue'
 
@@ -13,12 +14,13 @@ const state = computed(() => props.editor.state)
 const panels = useNotaPanels(props.editor)
 const levels = { voice: '声部', staff: '谱表', part: '分部' }
 const actions = {
-  add: '新增', rename: '重命名', remove: '删除', attendance: '小节参与', move: '移入声部', copy: '复制到…',
+  instrument: '选择乐器', add: '新增', rename: '重命名', remove: '删除', attendance: '小节参与', move: '移入声部', copy: '复制到…',
   voice: '分出声部', staff: '分出谱表', group: '谱表组', cross: '跨谱表', fixed: '固定拍位记号',
 }
 type Action = keyof typeof actions
 const action = ref<Action>()
 const level = ref<keyof typeof levels>('voice')
+const instrument = ref('')
 const name = ref('')
 const clef = ref('treble')
 const brace = ref(true)
@@ -38,7 +40,7 @@ const confirm = ref(false)
 const options = computed(() => staves.value.filter(s => !s.current || state.value.selection.count > 1))
 const staffName = computed(() => action.value === 'staff' || (action.value === 'add' && level.value !== 'voice'))
 const targetLevel = computed(() => {
-  if (action.value === 'remove' || action.value === 'rename') return level.value
+  if (action.value === 'instrument' || action.value === 'remove' || action.value === 'rename') return level.value
   if (action.value === 'add') return level.value === 'voice' ? 'staff' : 'part'
   return 'voice'
 })
@@ -106,6 +108,7 @@ function open(next?: Action) {
   if (next === 'add' || splitting.value) name.value = suggested.value
 }
 watch([action, target, level], () => {
+  if (action.value === 'instrument') instrument.value = (level.value === 'part' ? target.value?.partInstrument : target.value?.voiceInstrument) ?? ''
   if (action.value === 'rename') name.value = target.value?.names[level.value] ?? ''
 })
 watch(suggested, (next, prev) => { if (name.value === prev) name.value = next })
@@ -121,6 +124,7 @@ function apply() {
   const label = name.value.trim() || suggested.value
   try {
     const changed = key === 'add' ? ed.addStructure(level.value, t, label, clef.value)
+      : key === 'instrument' && level.value !== 'staff' ? ed.setInstrument(level.value, t, instrument.value)
       : key === 'rename' ? ed.renameStructure(level.value, t, name.value.trim())
       : key === 'remove' ? ed.deleteStructure(level.value, t)
       : key === 'attendance' ? ed.setAbsent(bar.value, t.voice, !t.absent)
@@ -145,6 +149,7 @@ function apply() {
             <button v-for="(label, key) in levels" :key="key" :aria-pressed="level === key" @click="level = key">{{ label }}</button>
           </div>
           <button class="add" @click="open('add')"><Plus />新增{{ levels[level] }}</button>
+          <button v-if="level !== 'staff'" @click="open('instrument')">选择乐器</button>
           <button @click="open('rename')">重命名</button>
           <button class="remove" @click="open('remove')" :disabled="level !== 'voice' && new Set(rows.map(v => v[level])).size < 2">
             <Trash2 />删除{{ levels[level] }}
@@ -164,7 +169,7 @@ function apply() {
         <small v-if="needsNotes && state.selection.count">已选 {{ state.selection.count }} 音</small>
       </div>
       <div class="fields">
-        <label v-if="action === 'remove' || action === 'rename' || (destinations.length > 1 && ((action === 'add' && level !== 'part') || ['attendance','move','copy','fixed'].includes(action))) || action === 'move'">
+        <label v-if="action === 'instrument' || action === 'remove' || action === 'rename' || (destinations.length > 1 && ((action === 'add' && level !== 'part') || ['attendance','move','copy','fixed'].includes(action))) || action === 'move'">
           {{ action === 'add' ? '添加到' : '目标' }}
           <select :value="target.voice" :aria-label="'目标' + levels[targetLevel]" @change="voice = Number(($event.target as HTMLSelectElement).value)">
             <option v-for="v in destinations" :key="v.voice" :value="v.voice">{{ targetName(v) }}</option>
@@ -172,6 +177,9 @@ function apply() {
         </label>
         <label v-if="['fixed','attendance','copy'].includes(action) && state.barCount > 1">小节
           <select aria-label="目标小节" v-model="bar"><option v-for="n in state.barCount" :key="n" :value="n-1">第 {{ n }} 小节</option></select>
+        </label>
+        <label v-if="action === 'instrument'">乐器
+          <InstrumentSelect :value="instrument" :fallback="level === 'part' ? '播放器默认' : '跟随分部'" @choose="instrument = $event" />
         </label>
         <label v-if="action === 'rename'">名称<input v-model="name" :aria-label="levels[level] + '名称'" placeholder="自动命名" @keydown.enter.prevent="!$event.isComposing && apply()" /></label>
         <template v-if="action === 'add' || splitting">

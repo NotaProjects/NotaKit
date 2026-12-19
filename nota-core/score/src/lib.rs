@@ -17,5 +17,5 @@ pub use music::*;
 pub use score::*;
 pub use time::*;
 pub type Result<T> = std::result::Result<T, String>;
-pub use validate::{millimeters, valid_tempo};
+pub use validate::{millimeters, valid_tempo, CheckedDocument, ValidatedScore};
 pub mod mark_rules;

@@ -52,20 +52,41 @@ export function arrangePages(svg: SVGSVGElement, fragment: LayoutResult, columns
   return { sheets, offsets, gap, gridGap: gap / totalHeight * 100 + '% ' + gap / totalWidth * 100 + '%', translations, pageHeight }
 }
 
-export function placePage(group: Element, { x, y }: { x: number; y: number }) {
+function placePage(group: Element, { x, y }: { x: number; y: number }) {
   group.setAttribute('transform', 'translate(' + x + ' ' + y + ') ' + (group.getAttribute('transform') || ''))
 }
 
 export function translateHits(fragment: LayoutResult, pageHeight: number, translations: { x: number; y: number }[]) {
-  for (const hit of fragment.hits ?? []) {
-    if (!hit.ink) continue
+  if (!fragment.hits) return
+  fragment.hits = fragment.hits.map(hit => {
+    if (!hit.ink) return hit
     const [l, t, r, b] = hit.ink
     const page = Math.floor((t + b) / 2 / pageHeight)
     const { x, y } = translations[Math.min(translations.length - 1, Math.max(0, page))]
-    hit.ink = [l + x, t + y, r + x, b + y]
-    if (hit.m) {
-      hit.m[2] += x
-      hit.m[5] += y
+    if (!x && !y) return hit
+    const m = hit.m
+    return {
+      ...hit,
+      ink: [l + x, t + y, r + x, b + y],
+      m: m && [m[0], m[1], m[2] + x, m[3], m[4], m[5] + y],
     }
+  })
+}
+
+// 打印页保存原始图形，对照新页保留未变化的节点。屏幕页独有平移和交互标记。
+export function updatePage(shown: Element, printed: Element, next: Element, offset: { x: number; y: number }) {
+  if (printed.children.length !== next.children.length || !printed.cloneNode().isEqualNode(next.cloneNode())) {
+    const copy = next.cloneNode(true) as Element
+    copy.toggleAttribute('data-offscreen', shown.hasAttribute('data-offscreen'))
+    placePage(copy, offset)
+    shown.replaceWith(copy)
+    printed.replaceWith(next)
+    return
+  }
+  for (const [i, child] of Array.from(next.children).entries()) {
+    const before = printed.children[i]
+    if (before.isEqualNode(child)) continue
+    shown.children[i].replaceWith(child.cloneNode(true))
+    before.replaceWith(child)
   }
 }

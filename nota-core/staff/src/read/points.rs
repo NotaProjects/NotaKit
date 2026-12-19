@@ -12,6 +12,7 @@ pub(super) fn attach(
     loc: &Locations,
     time: &ns::Timing,
     derived: &Derived,
+    bars: &std::ops::Range<usize>,
 ) -> ns::Result<()> {
     for mark in &m.marks {
         let (scope, anchor, name, args) = match &mark.kind {
@@ -75,6 +76,7 @@ pub(super) fn attach(
                 (p, mid, tick)
             }
         };
+        if !bars.contains(&sl[mid].ordinal) { continue; }
         let md = sl[part].measures[mid.0];
         if name == "space" && matches!(anchor, Anchor::End(_)) {
             let mut ch = ChordLayout::new(md, mark.id.0, None, 0);

@@ -1,8 +1,86 @@
 use crate::*;
 use std::collections::BTreeSet;
-mod relations;
 mod projection;
+mod relations;
 pub use projection::valid_tempo;
+
+/// 将校验过的原谱和本次校验生成的事件索引绑定，写回时不会传入另一份谱的索引。
+pub struct ValidatedScore<'a> {
+    score: &'a NotaScore,
+    index: Index<'a>,
+}
+
+impl<'a> ValidatedScore<'a> {
+    pub fn new(score: &'a NotaScore) -> Result<Self> {
+        let (_, index) = score.validated_parts()?;
+        Ok(Self { score, index })
+    }
+
+    pub fn score(&self) -> &'a NotaScore {
+        self.score
+    }
+
+    pub fn index(&self) -> &Index<'a> {
+        &self.index
+    }
+
+    pub fn into_parts(self) -> (&'a NotaScore, Index<'a>) {
+        (self.score, self.index)
+    }
+}
+
+/// 已提交的原谱和计时不能分开替换。历史记录只保存原谱，避免每次编辑多保留一整份计时表。
+pub struct CheckedDocument {
+    score: NotaScore,
+    timing: Option<Timing>,
+}
+
+impl CheckedDocument {
+    pub fn new(score: NotaScore) -> Result<Self> {
+        Self::check(score, |_| Ok(()))
+    }
+
+    pub fn check(
+        score: NotaScore,
+        check: impl FnOnce(ValidatedScore<'_>) -> Result<()>,
+    ) -> Result<Self> {
+        let (timing, index) = score.validated_parts()?;
+        check(ValidatedScore {
+            score: &score,
+            index,
+        })?;
+        Ok(Self {
+            score,
+            timing: Some(timing),
+        })
+    }
+
+    pub fn score(&self) -> &NotaScore {
+        &self.score
+    }
+
+    pub fn display(&mut self, view: View) {
+        self.score.view = view;
+    }
+
+    pub fn discard_timing(&mut self) {
+        self.timing = None;
+    }
+
+    /// 快照和排版共用提交时的计时表。撤销或重做恢复的历史记录按需重新计拍。
+    pub fn timing(&self) -> Result<std::borrow::Cow<'_, Timing>> {
+        use std::borrow::Cow;
+        match &self.timing {
+            Some(t) => Ok(Cow::Borrowed(t)),
+            None => timing(&self.score).map(Cow::Owned),
+        }
+    }
+
+    /// 索引中有对事件的借用，在最终存储位置重新绑定。对象编号已在提交时校验。
+    pub fn layout_parts(&self) -> Result<(std::borrow::Cow<'_, Timing>, Index<'_>)> {
+        Ok((self.timing()?, Index::for_document(&self.score)))
+    }
+}
 
 impl NotaScore {
     /// 结构矛盾阻止编辑，缺拍、重复来源不足等只由 timing 给出提示。
@@ -12,6 +90,11 @@ impl NotaScore {
 
     /// 从外部读入的整谱在校验时已计拍，排版可直接复用。
     pub fn validated_timing(&self) -> Result<Timing> {
+        self.validated_parts().map(|(time, _)| time)
+    }
+
+    /// 在同一次只读操作中复用校验产生的拍位和事件索引。独立符号没有音乐事件。
+    pub fn validated_parts(&self) -> Result<(Timing, Index<'_>)> {
         self.print.width_pt()?;
         self.print.line_gap_mm()?;
         self.print.page_mm()?;
@@ -20,12 +103,15 @@ impl NotaScore {
         }
         let mut hide = BTreeSet::new();
         for name in &self.print.hide {
-            if !matches!(name.as_str(), "clef" | "time" | "key" | "barlines" | "header") || !hide.insert(name)
+            if !matches!(
+                name.as_str(),
+                "clef" | "time" | "key" | "barlines" | "header"
+            ) || !hide.insert(name)
             {
                 return Err("隐藏项无效或重复".into());
             }
         }
-        match &self.body {
+        let index = match &self.body {
             Body::Symbols(symbols) => {
                 let mut ids = BTreeSet::new();
                 if symbols.is_empty()
@@ -39,15 +125,17 @@ impl NotaScore {
                 {
                     return Err("独立符号序列为空或无效".into());
                 }
+                Index::default()
             }
             Body::Music(m) => {
                 structure(m)?;
                 let index = m.index()?;
                 relations::check(m, &index)?;
                 projection::check(m)?;
+                index
             }
-        }
-        timing(self)
+        };
+        Ok((timing(self)?, index))
     }
 }
 
@@ -65,6 +153,15 @@ fn structure(m: &Music) -> Result<()> {
     let mut names = BTreeSet::new();
     let mut voices = BTreeSet::new();
     for p in &m.parts {
+        for id in p
+            .instrument
+            .iter()
+            .chain(p.voices.iter().filter_map(|v| v.instrument.as_ref()))
+        {
+            if !valid_instrument(id) {
+                return Err("乐器标识无效".into());
+            }
+        }
         if p.staves.is_empty() {
             return Err("分部缺少谱表".into());
         }

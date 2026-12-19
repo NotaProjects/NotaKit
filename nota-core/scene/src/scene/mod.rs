@@ -110,11 +110,18 @@ impl PathShape {
                 PathOp::L => 'L',
                 _ => 'C',
             });
-            let pts: Vec<String> = seg.pts.iter().map(|&v| nota_projection::base::js::num_to_string(v)).collect();
-            s.push_str(&pts.join(" "));
+            for (i, &v) in seg.pts.iter().enumerate() {
+                if i > 0 {
+                    s.push(' ');
+                }
+                nota_projection::base::js::push_number(&mut s, v);
+            }
             s.push(' ');
         }
-        nota_projection::base::js::trim(&s).to_string()
+        if s.ends_with(' ') {
+            s.pop();
+        }
+        s
     }
 }
 

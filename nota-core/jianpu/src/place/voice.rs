@@ -59,7 +59,7 @@ pub fn assign_lyrics(items: &mut [PlacedItem], lyrics: &[LyricLine], owners: &[V
 }
 
 /// 一行的拍组上下文
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct BeatCtx {
     pub meter: Option<Meter>,
     pub carry_in: Option<f64>,

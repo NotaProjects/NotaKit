@@ -5,7 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type Line = (StaffId, char, i8);
 
-pub fn assign(music: &Music, idx: &Index, timing: &Timing, out: &mut Notation) -> Result<()> {
+pub fn assign(
+    music: &Music, idx: &Index, timing: &Timing, out: &mut Notation,
+    bars: &std::ops::Range<usize>,
+) -> Result<()> {
     let tied: BTreeSet<_> = music
         .marks
         .iter()
@@ -15,10 +18,13 @@ pub fn assign(music: &Music, idx: &Index, timing: &Timing, out: &mut Notation) -
         })
         .collect();
     let mut key = fifths(&music.key)?;
-    let mut seq = idx.sequence.as_slice();
-    for (i, bar) in music.measures.iter().enumerate() {
+    let mut seq = idx.events_in(bars);
+    for (i, bar) in music.measures.iter().take(bars.end).enumerate() {
         if let Some(name) = &bar.key {
             key = fifths(name)?;
+        }
+        if i < bars.start {
+            continue;
         }
         let len = seq.partition_point(|e| idx.events[e].measure == i);
         let mut ids = seq[..len].to_vec();

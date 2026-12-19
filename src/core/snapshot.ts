@@ -1,6 +1,6 @@
 // 快照只用于读取。草稿保留 WASM 输出的原始 JSON，避免大分数经 JS 舍入。
 import type { Fraction, Music } from '../engine/music'
-export type { Fraction, Meter, Line, Boundary, Voice, EventData, Bar, Anchor, Music } from '../engine/music'
+export type { Fraction, Tone, Meter, Line, Boundary, Voice, EventData, Bar, Anchor, Music } from '../engine/music'
 export const value = (f?: Fraction | null) => (f ? f.num / f.den : 0)
 interface Signatures {
   key?: number
@@ -39,4 +39,10 @@ export interface Snapshot {
   undo: boolean
   redo: boolean
 }
+export interface EditResult {
+  changed: boolean
+  warnings: string[]
+  selection: Snapshot['selection']
+}
+
 export type Command = { type: string; [k: string]: unknown }

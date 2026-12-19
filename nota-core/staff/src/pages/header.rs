@@ -114,7 +114,7 @@ pub(super) fn header_lines(
 pub(super) fn draw_frames(
     score: &StaffLayout,
     items: Vec<FrameItem>,
-    lf: &[LayoutFrame],
+    lf: &[Placement],
     left_margin: f64,
     top_margin: f64,
     page_height: f64,
@@ -124,7 +124,7 @@ pub(super) fn draw_frames(
     let mut pages: Vec<Node> = Vec::new();
     for (data, it) in items.into_iter().zip(lf) {
         let s = data.system;
-        if it.new_page || pages.is_empty() {
+        if it.page == pages.len() {
             pages.push(Node::group());
         }
         let page = pages.last_mut().expect("刚建");
@@ -139,7 +139,7 @@ pub(super) fn draw_frames(
             0.0,
             1.0,
             left_margin + score[s].left_margin,
-            top_margin + it.ypos + data.top_y + data.music_y_offset,
+            top_margin + it.y,
         ]);
         page.push(sys_grp);
     }

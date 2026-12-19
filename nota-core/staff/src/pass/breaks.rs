@@ -1,24 +1,33 @@
 use super::*;
 
 /// 按小节宽度动态规划断行，谱码指定的换行和换页都不可跨越。
-pub(super) fn auto_layout_widths(score: &mut StaffLayout, input: &[Flow], plan: &nota_projection::phrase::LinePlan) -> BTreeSet<usize> {
+pub(super) fn auto_layout_widths(
+    score: &mut StaffLayout, input: &[Flow],
+    plan: &nota_projection::phrase::LinePlan, pages: &mut crate::pages::PagePlan,
+) -> BTreeSet<usize> {
     use nota_projection::rhythm::{system_starts, MeasureWidth};
-    let mut bars = Vec::with_capacity(score.measures.len());
+    // 局部编辑已确认小节顺序和多小节休止不变。先复用其他谱行的量宽，再用全谱重新决定断点。
+    let bars = &mut pages.widths;
+    bars.resize_with(score.measures.len(), MeasureWidth::default);
     for i in 0..score.measures.len() {
+        if pages.updated.is_some() && !pages.bars.contains(&score.measures[i].ordinal) {
+            score.measures[i].width = bars[i].natural;
+            continue;
+        }
         let natural = auto_natural_width(score, i);
         score.measures[i].width = natural;
-        bars.push(MeasureWidth {
+        bars[i] = MeasureWidth {
             natural,
             minimum: justify::squeezed_width(score, i, Squeeze { mode: 1, s: 0.0 }),
             lead: auto_lead(score, i),
             inline: mid_attr_width(score, i),
             courtesy: signatures::courtesy_space(score, i + 1),
             force_before: input[i] != Flow::Auto,
-        });
+        };
     }
     let d = &score.defaults;
     let ordinals: Vec<_> = score.measures.iter().map(|m| m.ordinal).collect();
-    system_starts(&bars, d.page_width - d.left_margin - d.right_margin, &ordinals, plan)
+    system_starts(bars, d.page_width - d.left_margin - d.right_margin, &ordinals, plan)
 }
 
 /// 小节的自然宽（折行与断句量宽同一把尺子）。

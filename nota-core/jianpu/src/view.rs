@@ -41,6 +41,7 @@ pub struct LPage {
 /// 一个系统（一组同时排的声部）
 #[derive(Clone, Debug)]
 pub struct LGroup {
+    pub first: usize,
     pub index: usize,
     pub system: f64,
     pub texts: Vec<TextLine>,

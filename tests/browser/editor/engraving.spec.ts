@@ -128,3 +128,29 @@ test('连续录入在谱外预览加线，填满后仅在下一小节落音时�
   await button(page, '撤销').click()
   await expect(source(page)).toHaveValue(full)
 })
+
+test('铅笔点击休止符及其下方时原位录入，后续小节不移位', async ({ page }) => {
+  const original = '[nota time=4/4] Fb5/2 R R | D5/8 B4/8 G4/8 D4/8 R/2'
+  await apply(page, original)
+  await button(page, '连续录入').click()
+  const notes = page.locator('.screen rect[data-layer=staff]')
+  await notes.nth(1).click()
+  await expect(source(page)).toHaveValue(original.replace('R R', 'B4 R'))
+  await expect(button(page, '连续录入')).toHaveAttribute('aria-pressed', 'true')
+  const rest = await notes.nth(2).boundingBox()
+  await page.mouse.click(rest!.x + rest!.width / 2 + 2, rest!.y + rest!.height + 5)
+  await expect(source(page)).toHaveValue(/Fb5\/2 B4 [A-G]4 \| D5\/8 B4\/8 G4\/8 D4\/8 R\/2$/)
+  await expect(page.locator('.screen .beat-issue')).toHaveCount(0)
+  await button(page, '撤销').click()
+  await expect(source(page)).toHaveValue(original.replace('R R', 'B4 R'))
+})
+
+test('组合删除连同时值移除休止符，撤销恢复原谱', async ({ page }) => {
+  const original = '[nota time=4/4] C4/2 R D4 R | G4/1'
+  await apply(page, original)
+  await page.locator('.screen rect[data-layer=staff]').nth(1).click()
+  await page.keyboard.press('Meta+Backspace')
+  await expect(source(page)).toHaveValue('[nota time=4/4] C4/2 D4 R | G4/1')
+  await page.keyboard.press('Meta+z')
+  await expect(source(page)).toHaveValue(original)
+})

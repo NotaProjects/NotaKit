@@ -2,7 +2,7 @@ import { type Beat, type Score, allDurations } from '../core/score'
 import { type Sign, type Clef, type Header, meter, type Display } from './types'
 import { resolveClefs, type ClefChange } from './staffClefs'
 import { annotate } from './annotations'
-import { type Meter, type Snapshot, type EventData, type Boundary, value } from '../core/snapshot'
+import { type Tone, type Meter, type Snapshot, type EventData, type Boundary, value } from '../core/snapshot'
 import { readIssues } from './beatIssues'
 import type { BeatIssue } from '../engine/layout'
 
@@ -66,20 +66,14 @@ export const timeline = (s: Score) => s.timeline
 const timeName = (m?: Meter) =>
   !m || m === 'none' ? undefined : m === 'free' ? m : m.fixed.groups.join('+') + '/' + m.fixed.unit
 const toClef = (name: string) => name.toLowerCase() as Clef
+function readPitch({ id, pitch, accidental, head }: Tone) {
+  return { ...pitch, id, accidental, head, natural: accidental === 'Force' && !pitch.alter }
+}
 function beat(e: EventData): Beat {
   const kind = e.kind
   const dots = e.duration?.dots ?? 0
   const unit = e.duration?.unit ?? 1
-  const pitches =
-    typeof kind === 'string'
-      ? []
-      : kind.Chord.map(({ id, pitch, accidental, head }) => ({
-          ...pitch,
-          id,
-          accidental,
-          head,
-          natural: accidental === 'Force' && !pitch.alter,
-        }))
+  const pitches = typeof kind === 'string' ? [] : kind.Chord.map(readPitch)
   return {
     id: e.id,
     pitches,
@@ -98,7 +92,7 @@ function beat(e: EventData): Beat {
 }
 
 // 只按声部顺序建立供命中与面板读取的索引。拍位、诊断和连音容量来自 Rust。
-export function project(snapshot: Snapshot, source: string, order: number[]): Score {
+export function project(snapshot: Snapshot): Score {
   const { score, timing, contexts } = snapshot
   const { Music: m, Symbols: symbols } = score.body
   const staves = m?.parts.flatMap((p) => p.staves) ?? []
@@ -213,12 +207,12 @@ export function project(snapshot: Snapshot, source: string, order: number[]): Sc
     timeline: tl,
     notation: {
       header,
-      explicit: source.startsWith('['),
+      explicit: false,
       tail: symbols?.map((s) => ({ name: 'symbol', args: s.args, id: s.id })) ?? [],
     },
     notes: items.map((t) => t.note),
-    source,
-    order,
+    source: '',
+    order: [],
     clef: header.clef === 'bass' ? 'F' : 'G',
     fifths: contexts.header.fifths,
     beats: meter(header.time)?.beats ?? 4,

@@ -233,7 +233,10 @@ fn graces_of(score: &StaffLayout, md: PmId, ch: ChordId, after: bool) -> Vec<Cho
 }
 
 /// 拍位与跨事件端点已在读入时确定。此处计算谱表顺序和几何。
-pub fn finish_mixed_score(score: &mut StaffLayout, input: &[Flow], part_groups: Vec<PartGroup>, plan: &nota_projection::phrase::LinePlan) -> nota_score::Result<()> {
+pub fn finish_mixed_score(
+    score: &mut StaffLayout, input: &[Flow], part_groups: Vec<PartGroup>,
+    plan: &nota_projection::phrase::LinePlan, pages: &mut crate::pages::PagePlan,
+) -> nota_score::Result<()> {
     // Staff order
     let mut ord = 0;
     for part in score.parts.iter_mut() {
@@ -254,7 +257,7 @@ pub fn finish_mixed_score(score: &mut StaffLayout, input: &[Flow], part_groups: 
     // 各谱表组共用行首空间。断行和两端对齐都要扣除括号宽度，署名仍靠版心右缘。
     score.defaults.left_margin += part_groups.iter().map(|g| g.symbol.inset()).fold(0.0, f64::max);
     auto_layout_header(score);
-    let breaks = auto_layout_widths(score, input, plan);
+    let breaks = auto_layout_widths(score, input, plan, pages);
     build_systems_and_pages(score, input, &breaks);
     default_distances(score);
     auto_justify_systems(score);

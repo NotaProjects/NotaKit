@@ -1,11 +1,18 @@
-//! 分页编辑时只保留各页命中表和尺寸。页内命中序号在合并时统一平移。
+//! 分页编辑只缓存尺寸与计数。各页的命中数据由持有屏幕副本的视图保存。
 use super::*;
 use nota_scene::scene::index::{indexed_page, subtree_ink};
 
 struct Sheet {
     width: f64,
-    hits: Vec<Hit>,
+    hits: usize,
     elements: i32,
+}
+
+/// 纸张组在整谱中的起始序号。页内图元数量和命中记录数量可以独立变化。
+#[derive(Serialize)]
+pub(super) struct PageOffset {
+    hit: usize,
+    el: i32,
 }
 
 #[derive(Default)]
@@ -51,7 +58,7 @@ impl Paper<'_> {
 }
 
 impl Sheets {
-    /// 只有页序未变的单页更新才返回一组图元。命中表始终覆盖全谱，包含重新编号后的父节点。
+    /// 局部更新只返回该页的图元和命中记录，序号仍按完整谱面计算。
     pub fn render(
         &mut self,
         pages: Vec<Page>,
@@ -69,40 +76,41 @@ impl Sheets {
         }
         let mut svg = paper.header(pages.len())?;
         svg.push_str("<g>");
-        for (i, mut page) in pages.into_iter().enumerate() {
-            if updated.is_some_and(|p| p != i) {
-                continue;
-            }
-            let (width, _) = paper.place(&mut page, env, i)?.ok_or("没有可绘制的谱面")?;
-            let (hits, elements) = indexed_page(&page, env);
-            svg::draw(&page, &mut svg);
-            let sheet = Sheet { width, hits, elements };
-            if updated.is_some() {
-                self.0[i] = sheet;
-            } else {
-                self.0.push(sheet);
-            }
-        }
         let mut required: f64 = 0.;
         let mut hits = Vec::new();
-        let mut offset = 1; // 包住所有纸张的根组
-        let mut starts = Vec::new();
-        for (i, sheet) in self.0.iter().enumerate() {
+        let mut starts = Vec::with_capacity(pages.len());
+        let mut page_offsets = Vec::with_capacity(pages.len());
+        let mut el = 1; // 包住所有纸张的根组
+        let mut hit = 0;
+        for (i, mut page) in pages.into_iter().enumerate() {
             starts.push(i as f64 * height / scale);
+            page_offsets.push(PageOffset { hit, el });
+            if updated.is_none() || updated == Some(i) {
+                let (width, _) = paper.place(&mut page, env, i)?.ok_or("没有可绘制的谱面")?;
+                let (mut local, elements) = indexed_page(&page, env);
+                svg::draw(&page, &mut svg);
+                let sheet = Sheet { width, hits: local.len(), elements };
+                if updated.is_some() {
+                    self.0[i] = sheet;
+                } else {
+                    self.0.push(sheet);
+                }
+                for h in &mut local {
+                    if h.el >= 0 {
+                        h.el += el;
+                    }
+                    if h.up >= 0 {
+                        h.up += hit as i32;
+                    }
+                }
+                hits.append(&mut local);
+            }
+            let sheet = &self.0[i];
             required = required.max(sheet.width);
-            let parent = hits.len() as i32;
-            hits.extend(sheet.hits.iter().cloned().map(|mut h| {
-                if h.el >= 0 {
-                    h.el += offset;
-                }
-                if h.up >= 0 {
-                    h.up += parent;
-                }
-                h
-            }));
-            offset += sheet.elements;
+            el += sheet.elements;
+            hit += sheet.hits;
         }
         svg.push_str("</g></svg>");
-        Ok(Fragment { svg, hits, pt_per_unit: scale, required_width_pt: required, pages: starts })
+        Ok(Fragment { svg, hits, pt_per_unit: scale, required_width_pt: required, pages: starts, page_offsets })
     }
 }

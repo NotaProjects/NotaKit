@@ -10,6 +10,7 @@ export function keydown(event: KeyboardEvent, editor: NotaEditorInstance, numeri
 
   if (modifier && key === 'z') event.shiftKey ? editor.redo() : editor.undo()
   else if (modifier && key === 'y') editor.redo()
+  else if (modifier && !event.shiftKey && (key === 'backspace' || key === 'delete')) editor.remove('remove')
   else if (editor.state.single && (key === 'arrowup' || key === 'arrowdown' || /^[a-g1-7]$/.test(key))) return
   else if (key === 'arrowup' || key === 'arrowdown') {
     if (!pitch) return

@@ -3,6 +3,7 @@ const base = self.registration.scope
 const prefix = 'nota-studio:' + base + ':'
 const cacheName = prefix + revision
 const urls = new Set(assets.map(path => new URL(path, base).href))
+const optional = new Set(sounds.map(path => new URL(path, base).href))
 const index = base + 'index.html'
 const bundles = new URL('../assets/', base).href
 
@@ -49,6 +50,15 @@ self.addEventListener('fetch', event => {
   const key = navigation ? index : url.href
   if (urls.has(key)) {
     event.respondWith(caches.match(key, { cacheName }).then(response => response || fetch(request)))
+  } else if (optional.has(key)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(cacheName)
+      const hit = await cache.match(key)
+      if (hit) return hit
+      const response = await previousAsset(request)
+      if (response.ok) await cache.put(key, response.clone()).catch(() => {})
+      return response
+    })())
   } else if (url.href.startsWith(bundles)) {
     event.respondWith(previousAsset(request))
   }

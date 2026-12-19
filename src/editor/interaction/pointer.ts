@@ -1,7 +1,7 @@
 import type { Editor } from '../../core/edit'
 import type { Hit, View } from '../../engine/layout'
 import { element } from '../../engine/svg'
-import { closestPitch, entryRadius, locate, noteAt, point, type Target } from './geometry'
+import { closestPitch, entryRadius, isRest, locate, noteAt, point, type Target } from './geometry'
 import type { usePitchDrag } from './pitchDrag'
 import { ledgerLines } from './pitchPreview'
 import { selectionDrag } from './selectionDrag'
@@ -28,7 +28,14 @@ export function bindPointer(
     }
   }
   const ghost = element('g', { class: 'note-preview', opacity: 0.65, 'pointer-events': 'none' })
-  const spot = (e: PointerEvent) => locate(editor.score, hits, targets, point(svg, e))
+  const spot = (e: PointerEvent, target?: Target) => {
+    if (target && !target.measure) {
+      if (!isRest(editor.score, target)) return
+      const pos = locate(editor.score, hits, targets, point(svg, e), target)
+      return pos && { ...pos, rest: target.id }
+    }
+    return locate(editor.score, hits, targets, point(svg, e))
+  }
   // 键盘写入首音会继续接收按键，只有显式开启铅笔才允许点击空白落音。
   const pencil = () => editor.state.entering && editor.state.pencil
   const pickVoice = voicePicker(editor, svg, targets)
@@ -63,12 +70,14 @@ export function bindPointer(
       return
     }
     const extend = picking() || e.shiftKey
-    if ((!target || target.measure) && pencil() && !extend) {
+    if (pencil() && !extend && (!target || target.measure || isRest(editor.score, target))) {
       if (view === 'original') return
-      const pos = spot(e)
+      const pos = spot(e, target)
       if (pos) {
         selectLayer(false)
-        editor.insert(view === 'single' ? 'rhythm' : pos.pitch, pos.index, pos.before, pos.measure ? { measure: pos.measure, voice: pos.voice } : undefined)
+        const pitch = view === 'single' ? 'rhythm' : pos.pitch
+        if (pos.rest !== undefined) editor.overwriteRest(pos.rest, pitch)
+        else editor.insert(pitch, pos.index, pos.before, pos.measure ? { measure: pos.measure, voice: pos.voice } : undefined)
       }
       return
     }
@@ -98,11 +107,10 @@ export function bindPointer(
       (e.target as Element).closest('.signature,.nk-barline,.nk-break') ||
       view === 'original' || view === 'single' ||
       !e.isPrimary ||
-      e.buttons ||
-      (target && !target.measure)
+      e.buttons
     )
       return
-    const pos = spot(e)
+    const pos = spot(e, target)
     if (!pos) return
     const { x, y, step, line } = pos
     ghost.setAttribute('transform', `translate(${x} ${y}) scale(${step})`)

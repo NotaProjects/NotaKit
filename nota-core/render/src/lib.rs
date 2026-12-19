@@ -124,7 +124,7 @@ pub struct Layout {
     #[serde(flatten)]
     pub fragment: Fragment,
     pub available_width_pt: f64,
-    /// 有值时 SVG 只含该页，页码从 0 起算。
+    /// 有值时 SVG 和命中记录只含该页，页码从 0 起算。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub updated_page: Option<usize>,
 }
@@ -142,24 +142,38 @@ pub struct PageCache {
 }
 
 impl PageCache {
-    pub fn render(&mut self, score: &NotaScore, options: RenderOptions, env: &Env) -> Result<Layout> {
+    pub fn render(
+        &mut self, document: &nota_score::CheckedDocument, options: RenderOptions, env: &Env,
+    ) -> Result<Layout> {
         if self.options != Some(options) {
             *self = Self::default();
             self.options = Some(options);
         }
-        let result = render_inner(score, options, env, Some(self));
+        let result = render_inner(document.score(), options, env, Some((self, document)));
         if result.is_err() { *self = Self::default(); }
         result
     }
 }
 
-fn render_inner(score: &NotaScore, options: RenderOptions, env: &Env, cache: Option<&mut PageCache>) -> Result<Layout> {
+fn render_inner(
+    score: &NotaScore,
+    options: RenderOptions,
+    env: &Env,
+    cache: Option<(&mut PageCache, &nota_score::CheckedDocument)>,
+) -> Result<Layout> {
     if !options.width.is_finite() || options.width <= 0. {
         return Err("排版宽度应为正数".into());
     }
     let effective = options.effective_score(score)?;
+    // 临时显示选项改写了谱面时仍按完整输入验证，不沿用原文档的计时。
+    let (exact, index) = match (&effective, &cache) {
+        (Cow::Borrowed(_), Some((_, doc))) => doc.layout_parts()?,
+        _ => {
+            let (timing, index) = effective.validated_parts()?;
+            (Cow::Owned(timing), index)
+        }
+    };
     let score = effective.as_ref();
-    let exact = score.validated_timing()?;
     let view = match options.mode.unwrap_or(score.view) {
         View::Staff => "staff",
         View::Jianpu => "original",
@@ -173,14 +187,14 @@ fn render_inner(score: &NotaScore, options: RenderOptions, env: &Env, cache: Opt
         None => fixed.unwrap_or(options.width),
     };
     let width = notation_width_pt(available_width_pt)?;
-    if let Some(cache) = cache {
-        if let (Some(s), "staff" | "mixed") = (&sheet, view) {
+    if let Some((cache, _)) = cache {
+        if let Some(s) = &sheet {
             let music = score.music()?;
             // 弱起切分可能生成新的显示小节和命中身份，沿用完整排版。
             if music.measures.len() > 1 && !music.measures[0].pickup {
-                cache.plan.track_pages();
-                let (pages, scale) = nota_layout::layout_pages(score, &exact, view, width, env, &mut cache.plan)?;
-                let updated_page = cache.plan.updated;
+                cache.plan.lines.track_pages();
+                let (pages, scale) = nota_layout::layout_pages(score, &exact, index, view, width, env, &mut cache.plan)?;
+                let updated_page = cache.plan.lines.updated;
                 let fragment = if pages.len() > 1 {
                     let paper = nota_engrave::Paper { name: s.name, width: s.width, height: s.height, margins: s.margins, scale };
                     cache.sheets.render(pages, env, paper, updated_page)?
@@ -193,7 +207,7 @@ fn render_inner(score: &NotaScore, options: RenderOptions, env: &Env, cache: Opt
         }
         *cache = PageCache::default();
     }
-    let (pages, scale) = nota_layout::layout(score, &exact, view, width, env)?;
+    let (pages, scale) = nota_layout::layout_pages(score, &exact, index, view, width, env, &mut Default::default())?;
     let fragment = if let Some(s) = sheet {
         nota_engrave::render_sheets(pages, scale, env, s.name, s.width, s.height, s.margins)?
     } else {

@@ -1,5 +1,9 @@
 use super::*;
 
+fn instrument(args: &[String]) -> Option<String> {
+    args.get(1)?.strip_prefix("instrument=").map(str::to_owned)
+}
+
 type Lines = Vec<(Voice, Vec<Item>)>;
 
 pub(super) fn collect(m: &mut Music, ids: &mut Ids, list: Vec<Item>) -> Parsed<Lines> {
@@ -27,6 +31,7 @@ pub(super) fn collect(m: &mut Music, ids: &mut Ids, list: Vec<Item>) -> Parsed<L
                 return Err((cmd.at, "请把所有谱表放在分部内".into()));
             }
             let index = parts.part();
+            parts.m.parts[index].instrument = instrument(&cmd.args);
             parts.m.parts[index].name = cmd.args[0].clone();
             let mut body = cmd.block.unwrap();
             let voice_order = if body.first().is_some_and(|i| i.name() == "voiceOrder") {
@@ -106,6 +111,7 @@ impl Parts<'_> {
     fn part(&mut self) -> usize {
         let i = self.m.parts.len();
         self.m.parts.push(Part {
+            instrument: None,
             id: self.ids.alloc(),
             name: String::new(),
             staves: vec![],
@@ -176,15 +182,23 @@ impl Parts<'_> {
                 }
                 let cmd = item.command()?;
                 let name = cmd.args[0].clone();
-                self.line(i, staff, name, cmd.block.unwrap());
+                self.line(i, staff, name, instrument(&cmd.args), cmd.block.unwrap());
             }
         } else {
-            self.line(i, staff, String::new(), list);
+            self.line(i, staff, String::new(), None, list);
         }
         Ok(())
     }
-    fn line(&mut self, i: usize, staff: StaffId, name: String, items: Vec<Item>) {
+    fn line(
+        &mut self,
+        i: usize,
+        staff: StaffId,
+        name: String,
+        instrument: Option<String>,
+        items: Vec<Item>,
+    ) {
         let voice = Voice {
+            instrument,
             id: self.ids.alloc(),
             staff,
             name,

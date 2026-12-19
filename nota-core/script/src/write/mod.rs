@@ -14,7 +14,11 @@ pub fn write(score: &NotaScore) -> Result<String> {
 
 /// The original header spelling belongs to the text adapter, not the score.
 pub fn write_with_header(score: &NotaScore, explicit: bool) -> Result<String> {
-    score.validate()?;
+    write_validated(ValidatedScore::new(score)?, explicit)
+}
+
+pub fn write_validated(checked: ValidatedScore<'_>, explicit: bool) -> Result<String> {
+    let (score, index) = checked.into_parts();
     for length in [&score.print.width, &score.print.line_gap]
         .into_iter()
         .flatten()
@@ -24,7 +28,7 @@ pub fn write_with_header(score: &NotaScore, explicit: bool) -> Result<String> {
         }
     }
     let body = match &score.body {
-        Body::Music(m) => Writer::new(m)?.render()?,
+        Body::Music(m) => Writer::new(m, index).render()?,
         Body::Symbols(symbols) => symbols
             .iter()
             .map(|s| call("symbol", &s.args))
@@ -107,7 +111,7 @@ struct Writer<'a> {
     groups: BTreeMap<u32, Decoration>,
 }
 impl<'a> Writer<'a> {
-    fn new(m: &'a Music) -> Result<Self> {
+    fn new(m: &'a Music, idx: Index<'a>) -> Self {
         let ids = m
             .measures
             .iter()
@@ -115,9 +119,9 @@ impl<'a> Writer<'a> {
             .map(|(i, b)| (b.id, i))
             .collect();
         let staff = m.staves().map(|s| (s.id, s.name.as_str())).collect();
-        Ok(Self {
+        Self {
             m,
-            idx: m.index()?,
+            idx,
             ids,
             staff,
             bars: BTreeMap::new(),
@@ -128,7 +132,7 @@ impl<'a> Writer<'a> {
             order: BTreeMap::new(),
             ties: BTreeMap::new(),
             groups: BTreeMap::new(),
-        })
+        }
     }
     fn render(mut self) -> Result<String> {
         self.boundaries()?;

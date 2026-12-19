@@ -15,6 +15,7 @@
 //! `ink` 子树墨迹的并（文字按字形实量、SMuFL 字按元数据紧盒、线与路径同 `bound`），都是页面坐标。
 
 use nota_projection::base::geom::{Matrix33, Rect};
+use nota_projection::vertical::Profile;
 use serde::Serialize;
 
 use crate::scene::build::{bound, Env};
@@ -143,6 +144,7 @@ fn own_boxes(n: &Node, env: &Env) -> (Option<Rect>, Option<Rect>) {
 }
 
 struct Walk<'e> {
+    profile: Option<Profile>,
     next: i32,
     hits: Vec<Hit>,
     dialect: Dialect,
@@ -200,6 +202,12 @@ impl Walk<'_> {
             }
             _ => (None, None),
         };
+        if let (Some(profile), Some(rect)) = (&mut self.profile, ink) {
+            // 编辑器的空位命中框不含可见笔画。
+            if !n.has_class("blank-position") {
+                profile.include(rect);
+            }
+        }
         for c in &n.k {
             let (cb, ci) = self.visit::<RECORD>(c, up_here, kids_shown, &m);
             // 叶子底下的子级不画（混排方言），几何不并
@@ -218,9 +226,18 @@ impl Walk<'_> {
     }
 }
 
+/// 只收集图元自身的墨迹。组的外接矩形会抹掉左右错开的空间。
+pub fn system_profile(root: &Node, dialect: Dialect, env: &Env, step: f64, offset: f64) -> Profile {
+    let mut w = Walk {
+        profile: Some(Profile::new(step, offset)), next: 0, hits: Vec::new(), dialect, env: Some(env),
+    };
+    w.visit::<false>(root, -1, true, &Matrix33::IDENTITY);
+    w.profile.unwrap()
+}
+
 /// 分页前测量谱组，沿用最终输出的文字、路径和变换口径，不生成交互命中表。
 pub fn subtree_ink(root: &Node, dialect: Dialect, env: &Env) -> Option<Rect> {
-    let mut w = Walk { next: 0, hits: Vec::new(), dialect, env: Some(env) };
+    let mut w = Walk { profile: None, next: 0, hits: Vec::new(), dialect, env: Some(env) };
     w.visit::<false>(root, -1, true, &Matrix33::IDENTITY).1
 }
 
@@ -246,7 +263,7 @@ fn hits_of(page: &Page, env: Option<&Env>) -> (Vec<Hit>, Option<Rect>) {
 }
 
 fn walk_page(page: &Page, env: Option<&Env>) -> (Vec<Hit>, Option<Rect>, i32) {
-    let mut w = Walk { next: 0, hits: Vec::new(), dialect: page.dialect, env };
+    let mut w = Walk { profile: None, next: 0, hits: Vec::new(), dialect: page.dialect, env };
     let ink = page.root.as_ref().and_then(|root| w.visit::<true>(root, -1, true, &Matrix33::IDENTITY).1);
     (w.hits, ink, w.next)
 }

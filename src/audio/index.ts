@@ -1,9 +1,13 @@
 import type { PlaybackPosition, PlaybackSession, PlaybackTarget, PlaybackTimeline, PlaybackTone } from '../engine/performance.js'
-import { level, Output, type MetronomeMode, type AudioOptions, type VoiceMix } from './output.js'
+import type { Instrument } from './piano.js'
+import { COUNT_IN, level, Output, type MetronomeSound, type MetronomeMode, type AudioOptions, type VoiceMix } from './output.js'
 import { leadIn, lower, render, schedule, type CountIn, type RenderOptions } from './schedule.js'
 export type { CountIn, RenderOptions }
-export { fluidPiano, type Instrument, type SoundRequest } from './piano.js'
-export type { MetronomeMode, AudioOptions, VoiceMix }
+export type * from './bank.js'
+export { instruments } from '../engine/instruments.js'
+export { matchPreset } from './bank.js'
+export { fluidPiano, type InstrumentTone, type Instrument, type SoundRequest } from './piano.js'
+export type { MetronomeSound, MetronomeMode, AudioOptions, VoiceMix }
 export { voiceLevel } from './output.js'
 export type * from '../engine/performance.js'
 
@@ -169,7 +173,7 @@ export function createPlayer(options: AudioOptions = {}) {
     notify()
     if (id !== generation) return
     try {
-      await output.prepare(data.notes)
+      await output.prepare(data.notes, withCountIn && countIn > 0)
       if (id === generation) begin(withCountIn)
     } catch (e) {
       if (id !== generation) return
@@ -223,20 +227,21 @@ export function createPlayer(options: AudioOptions = {}) {
       output.silence()
     }
   }
-  async function previewTones(tones: PlaybackTone[], note?: number) {
-    if (disposed || !preview.enabled || !tones.length || status === 'playing' || status === 'loading') return
+  async function previewTones(tones: PlaybackTone[], note?: number, voice = -1, explicit = false) {
+    if (disposed || (!explicit && !preview.enabled) || !tones.length || status === 'playing' || status === 'loading') return
     const current = ++audition
     const requested = performance.now()
     const chord = preview.chord ? tones : [tones.find(t => t.note === note) ?? tones[0]]
     try {
-      await output.prepare(chord)
-      if (current !== audition || performance.now() - requested > 500) return
+      await output.prepare(chord.map(t => ({ ...t, voice, velocity: 92 })))
+      if (current !== audition || (!explicit && !output.hasInstrument(voice) && performance.now() - requested > 500)) return
       output.silence()
       const when = output.now
       for (const tone of chord) output.schedule({
-        ...tone, when, duration: preview.duration, offset: 0, velocity: 92, voice: -1,
-      }, preview.volume)
+        ...tone, when, duration: explicit ? 0.85 : preview.duration, offset: 0, velocity: 92, voice,
+      }, explicit ? 1 : preview.volume)
     } catch (error) {
+      if (current === audition && explicit) throw error
       if (current === audition) report(error)
     }
   }
@@ -272,7 +277,7 @@ export function createPlayer(options: AudioOptions = {}) {
         timeline = undefined
         loop = null
         stop()
-      } else if (event.type === 'preview' && !suppress) void previewTones(event.tones, event.note)
+      } else if (event.type === 'preview' && !suppress) void previewTones(event.tones, event.note, event.voice)
     })
     notify()
     const binding = detach
@@ -289,14 +294,55 @@ export function createPlayer(options: AudioOptions = {}) {
   return {
     get state() { return snapshot() },
     get timeline() { return material() },
-    load, bindEditor, subscribe, play, pause, stop, seek, setRate, setLoop, setPreview, previewTones, dispose,
+    load, bindEditor, subscribe, play, pause, stop, seek, setRate, setLoop, setPreview, dispose,
+    previewTones: (tones: PlaybackTone[], note?: number, voice?: number) => previewTones(tones, note, voice),
+    audition(voice: number, tone: PlaybackTone) {
+      if (status === 'playing' || status === 'loading') pause()
+      return previewTones([tone], undefined, voice, true)
+    },
     playSelection: () => play(session?.getPlaybackTarget() ?? 0),
     prepare: () => output.prepare(material().notes),
     setVolume: (value: number) => output.setVolume(value),
     setCountIn: (bars: CountIn) => { countIn = bars },
     setMetronomeVolume: (value: number) => output.setMetronomeVolume(value),
     render: (options: RenderOptions = {}) => render(material(), output, rate, { countIn, ...options }),
-    setMetronome: (enabled: boolean) => output.metronome(enabled),
+    setMetronome(enabled: boolean) {
+      if (output.metronome(enabled) && (status === 'playing' || status === 'loading')) {
+        const id = generation
+        void output.prepareClicks().then(() => {
+          if (id === generation && status === 'playing' && output.now >= started) {
+            origin = position()
+            begin()
+          }
+        }).catch(report)
+      }
+    },
+    setMetronomeSound(sound: MetronomeSound) {
+      check()
+      if (status === 'playing' || status === 'loading') pause()
+      audition++
+      output.silence()
+      output.setMetronomeSound(sound)
+    },
+    async auditionMetronome() {
+      check()
+      if (status === 'playing' || status === 'loading') pause()
+      const current = ++audition
+      await output.prepare([], true)
+      if (current !== audition) return
+      output.silence()
+      const start = output.now + 0.015
+      output.scheduleClick(COUNT_IN, true, start, 0.45)
+      output.scheduleClick(COUNT_IN, false, start + 0.45, 0.45)
+    },
+    // 声部借用外部音源，释放由拥有音源的宿主负责。
+    setInstrument(id: number, instrument?: Instrument) {
+      check()
+      if (status === 'playing' || status === 'loading') pause()
+      audition++
+      output.silence()
+      output.setInstrument(id, instrument)
+    },
     setVoice: (id: number, mix: VoiceMix) => output.setMix(id, mix),
   }
 }

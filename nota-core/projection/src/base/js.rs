@@ -185,61 +185,56 @@ pub fn trim(s: &str) -> &str {
     s.trim_matches(is_space)
 }
 
-/// 有限正数的最短往返十进制：数字串（不含前导零）与 ECMAScript 的 `n`（值 = 0.digits × 10^n）。
-fn shortest_digits(x: f64) -> (String, i32) {
-    // Rust 的 `{:e}` 给最短往返的有效数字（与 JS 的 Number::toString 取同一组数字）
-    let e = format!("{:e}", x);
-    let (mant, exp) = e.split_once('e').expect("{:e} 必有 e");
-    let digits: String = mant.chars().filter(|c| *c != '.').collect();
-    let n = exp.parse::<i32>().expect("指数") + 1;
-    // 两个同样短的候选离精确值一样近时，ECMAScript（V8）取末位为偶的那个，Rust 取大的：按精确展开看是不是恰在中间
-    let k = digits.len();
-    let exact = format!("{:.80e}", x);
-    let (em, ee) = exact.split_once('e').expect("{:.80e} 必有 e");
-    if ee.parse::<i32>().expect("指数") + 1 == n {
-        let ed: String = em.chars().filter(|c| *c != '.').collect();
-        let (head, tail) = ed.split_at(k);
-        if tail.starts_with('5') && tail[1..].bytes().all(|b| b == b'0') && head != digits && (head.as_bytes()[k - 1] - b'0').is_multiple_of(2) {
-            let cand = format!("{}.{}e{}", &head[..1], &head[1..], n - 1);
-            if cand.parse::<f64>() == Ok(x) {
-                return (head.trim_end_matches('0').to_string(), n);
-            }
-        }
-    }
-    (digits, n)
-}
-
 /// `String(x)`：ECMAScript Number::toString（基数 10）。
 pub fn num_to_string(x: f64) -> String {
-    if x.is_nan() {
-        return "NaN".into();
-    }
+    let mut out = String::new();
+    push_number(&mut out, x);
+    out
+}
+
+/// 用与 JSON 相同的最短往返数字，等距时取偶。SVG 路径和矩阵直接写入同一个缓冲区。
+pub fn push_number(out: &mut String, x: f64) {
     if x == 0.0 {
-        return "0".into(); // -0 也写 "0"
+        out.push('0'); // -0 也写 "0"
+        return;
     }
-    if x.is_infinite() {
-        return if x > 0.0 { "Infinity" } else { "-Infinity" }.into();
+    if x.is_nan() {
+        out.push_str("NaN");
+        return;
     }
     if x < 0.0 {
-        return format!("-{}", num_to_string(-x));
+        out.push('-');
     }
-    let (d, n) = shortest_digits(x);
-    let k = d.len() as i32;
-    if k <= n && n <= 21 {
-        let mut s = d;
-        s.push_str(&"0".repeat((n - k) as usize));
-        s
-    } else if 0 < n && n <= 21 {
-        format!("{}.{}", &d[..n as usize], &d[n as usize..])
-    } else if -6 < n && n <= 0 {
-        format!("0.{}{}", "0".repeat((-n) as usize), d)
+    if x.is_infinite() {
+        out.push_str("Infinity");
+        return;
+    }
+    let mut buf = zmij::Buffer::new();
+    let text = buf.format_finite(x.abs());
+    let Some((mantissa, exponent)) = text.split_once('e') else {
+        out.push_str(text.strip_suffix(".0").unwrap_or(text));
+        return;
+    };
+    // JS 在 [1e-6, 1e21) 使用普通十进制，JSON 格式化器可能已切到科学记数法。
+    let exp: i32 = exponent.parse().expect("浮点指数");
+    if !(-6..21).contains(&exp) {
+        out.push_str(text);
+        return;
+    }
+    let digits = mantissa.replace('.', "");
+    if exp < 0 {
+        out.push_str("0.");
+        out.extend(std::iter::repeat_n('0', (-exp - 1) as usize));
+        out.push_str(&digits);
     } else {
-        let e = n - 1;
-        let sign = if e < 0 { '-' } else { '+' };
-        if k == 1 {
-            format!("{}e{}{}", d, sign, e.abs())
+        let point = exp as usize + 1;
+        if point < digits.len() {
+            out.push_str(&digits[..point]);
+            out.push('.');
+            out.push_str(&digits[point..]);
         } else {
-            format!("{}.{}e{}{}", &d[..1], &d[1..], sign, e.abs())
+            out.push_str(&digits);
+            out.extend(std::iter::repeat_n('0', point - digits.len()));
         }
     }
 }
@@ -480,6 +475,7 @@ mod tests {
             (0.900_001_525_878_906_3, "0.9000015258789062"), (516.998_840_332_031_3, "516.9988403320312"),
             (214.341_583_251_953_13, "214.34158325195312"),
             (1e21, "1e+21"), (1.5e21, "1.5e+21"), (123456789012345680000.0, "123456789012345680000"),
+            (-1.23e-6, "-0.00000123"), (-1e16, "-10000000000000000"),
             (1e-6, "0.000001"), (1e-7, "1e-7"), (1.25e-7, "1.25e-7"), (100.0, "100"), (12.5, "12.5"),
             (f64::NAN, "NaN"), (f64::INFINITY, "Infinity"), (f64::NEG_INFINITY, "-Infinity"),
             (5e-324, "5e-324"), (1.7976931348623157e308, "1.7976931348623157e+308"),

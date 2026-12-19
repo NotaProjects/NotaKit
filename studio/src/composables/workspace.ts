@@ -109,6 +109,11 @@ export function createWorkspace(onSymbolContextMenu: (name: string, event: Mouse
   const tone = computed(() => state.note?.pitches.find(p => p.id === state.tone) ?? state.note?.pitches.at(-1))
   const scoreFile = useScoreFile(editor, notify)
   const playback = usePlayback(editor, notify)
+  watch(voices, rows => {
+    const ids = new Set(rows.map(row => row.voice))
+    playback.sounds.sync(rows)
+    for (const id of playback.mix.keys()) if (!ids.has(id)) playback.mix.delete(id)
+  })
   const { title } = scoreFile
   watch([scoreFile.generation, () => settings.defaultPreview], () => {
     const mode = settings.defaultPreview
@@ -120,6 +125,7 @@ export function createWorkspace(onSymbolContextMenu: (name: string, event: Mouse
     side.value = undefined
     library.value = undefined
     playback.reset()
+    if (scoreFile.opened.value) playback.sounds.sync(voices.value)
     panels.closeAll()
     popup.value = undefined
     section.value = undefined

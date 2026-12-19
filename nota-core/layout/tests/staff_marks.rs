@@ -271,12 +271,29 @@ fn ending_brackets_clear_lyrics_on_the_preceding_system() {
     let score = nota_script::parse(
         r#"|: !lyric("春") C4 | !lineBreak [1 !lyric("风") D4 | !lineBreak E4] :| [2 F4] |]"#,
     ).unwrap();
-    for view in ["staff", "mixed", "single"] {
-        let systems: Vec<_> = hits(&score, view).into_iter()
-            .filter(|h| kind(h, IdentityKind::System))
-            .map(|h| h.ink.unwrap())
-            .collect();
-        assert_eq!(systems.len(), 3);
-        ordered(&systems, view);
+    // 逐个检查下一行落在歌词下方的图元。左端的小节号可以和右侧歌词等高。
+    fn mark_shapes(n: &mut nota_scene::scene::Node) {
+        if !n.is_group() && n.id.is_none() {
+            n.id = Some(nota_jianpu::compose::ctx::ident(IdentityKind::Symbol));
+        }
+        for child in &mut n.k {
+            mark_shapes(child);
+        }
+    }
+    for view in ["staff", "mixed", "single", "original"] {
+        let hits = support::with_env(|env| {
+            let (mut pages, _) = nota_layout::layout(&score, &timing(&score).unwrap(), view, 320., env).unwrap();
+            mark_shapes(pages[0].root.as_mut().unwrap());
+            page_hits_geom(&pages[0], env).0
+        });
+        let rows: Vec<_> = hits.split(|h| kind(h, IdentityKind::System)).skip(1).collect();
+        assert_eq!(rows.len(), 3);
+        for pair in rows.windows(2) {
+            let lyric = pair[0].iter().find(|h| kind(h, IdentityKind::Syllable)).unwrap().ink.unwrap();
+            let below: Vec<_> = pair[1].iter().filter_map(|h| h.ink)
+                .filter(|r| r.left < lyric.right && r.right > lyric.left).collect();
+            assert!(!below.is_empty());
+            assert!(below.iter().all(|r| r.top > lyric.bottom), "{view} {lyric:?} {below:?}");
+        }
     }
 }

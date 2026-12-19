@@ -204,7 +204,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    pub fn read(&self, cuts: &BTreeSet<usize>) -> Result<LDoc> {
+    pub fn read(&self, cuts: &BTreeSet<usize>, active: std::ops::Range<usize>, cached: &[Rc<LGroup>]) -> Result<LDoc> {
         let mut pages = vec![LPage {
             index: 0,
             groups: vec![],
@@ -223,28 +223,36 @@ impl<'a> Reader<'a> {
             if i < self.music.measures.len() && flow == Flow::Auto && !cuts.contains(&i) {
                 continue;
             }
-            let lanes: Vec<_> = self
-                .lanes
-                .iter()
-                .copied()
-                .filter(|lane| self.present(*lane, first..i))
-                .collect();
-            let mut voices = vec![];
-            for (num, lane) in lanes.iter().copied().enumerate() {
-                let row = Row::new(lane, num);
-                let mut built = row.build(self, first..i, &lanes)?;
-                if num > 0 && lane.home && lanes[num-1].home && lanes[num-1].staff == lane.staff {
-                    let parent: &Rc<LRow> = &voices[num-1];
-                    built.local = row::local_measures(parent, &built, first..i);
+            if !active.contains(&first) {
+                // 量宽时整段跳过，构造最终谱行时复用已核对断点的原始行。
+                if let Some(row) = cached.get(group) {
+                    pages.last_mut().unwrap().groups.push(row.clone());
                 }
-                voices.push(Rc::new(built));
+            } else {
+                let lanes: Vec<_> = self
+                    .lanes
+                    .iter()
+                    .copied()
+                    .filter(|lane| self.present(*lane, first..i))
+                    .collect();
+                let mut voices = vec![];
+                for (num, lane) in lanes.iter().copied().enumerate() {
+                    let row = Row::new(lane, num);
+                    let mut built = row.build(self, first..i, &lanes)?;
+                    if num > 0 && lane.home && lanes[num-1].home && lanes[num-1].staff == lane.staff {
+                        let parent: &Rc<LRow> = &voices[num-1];
+                        built.local = row::local_measures(parent, &built, first..i);
+                    }
+                    voices.push(Rc::new(built));
+                }
+                pages.last_mut().unwrap().groups.push(Rc::new(LGroup {
+                    first,
+                    index: group,
+                    system: group as f64,
+                    texts: vec![],
+                    voices,
+                }));
             }
-            pages.last_mut().unwrap().groups.push(Rc::new(LGroup {
-                index: group,
-                system: group as f64,
-                texts: vec![],
-                voices,
-            }));
             first = i;
             group += 1;
             if flow == Flow::Page && i < self.music.measures.len() {

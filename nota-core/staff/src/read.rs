@@ -50,6 +50,7 @@ pub fn layout_score<'d>(
     meta: &'d MetaData,
     mc: &'d MeasureCtx<'d>,
     mixed: bool,
+    pages: &mut crate::pages::PagePlan,
 ) -> ns::Result<StaffLayout<'d>> {
     let music = score.music()?;
     let index = &notation.index;
@@ -81,8 +82,8 @@ pub fn layout_score<'d>(
         }
         signatures::apply(&mut sl, part, staff, music, timing, &loc)?;
     }
-    events::place(&mut sl, music, index, timing, notation, &mut loc)?;
-    points::attach(&mut sl, music, &loc, timing, notation)?;
+    events::place(&mut sl, music, index, timing, notation, &mut loc, &pages.geometry)?;
+    points::attach(&mut sl, music, &loc, timing, notation, &pages.geometry)?;
     spans::attach(&mut sl, music, &loc, index);
     lyrics::attach(&mut sl, music, &loc);
     if mixed {
@@ -106,7 +107,7 @@ pub fn layout_score<'d>(
     let groups = bars::groups(music, &staves, &loc);
     let input = bars::breaks(&sl, music);
     let plan = nota_projection::phrase::LinePlan::new(score.print.lines, music, index, timing);
-    pass::finish_mixed_score(&mut sl, &input, groups, &plan)?;
+    pass::finish_mixed_score(&mut sl, &input, groups, &plan, pages)?;
     Ok(sl)
 }
 

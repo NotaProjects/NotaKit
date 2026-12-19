@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../.generated/audio-resources",
+    "paths": { "@notakit/audio": ["../.generated/audio/audio/index.d.ts"] },
+    "noEmit": false,
+    "declaration": true
+  },
+  "include": ["index.ts"]
+}

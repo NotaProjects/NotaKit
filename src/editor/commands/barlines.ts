@@ -1,16 +1,16 @@
+import type { HitLayer } from '../interaction/pageLayers'
 import type { Fragment } from '../../engine/layout'
 import { element } from '../../engine/svg'
 import type { ToolPage } from '../controls/toolbar/toolPage'
 
 // 小节线直接使用原谱的小节序号。双线和简五两层共用同一个编辑目标。
 export function bindBarlines(
-  svg: SVGSVGElement,
+  { svg, node }: HitLayer,
   { hits, timeline, ptPerUnit }: Fragment,
   open: (page: ToolPage) => void,
   lane?: string,
   selectBreak?: (bar: number) => void
 ) {
-  const nodes = Array.from(svg.querySelectorAll<SVGElement>('*'))
   const breaks = new Map<number, { x: number; firstBottom: number; lastTop: number }>()
   const lines = new Map<
     string,
@@ -33,7 +33,7 @@ export function bindBarlines(
       line.x = Math.min(x, line.x)
       line.right = Math.max(right, line.right)
     } else lines.set(key, { at, before, bar, x, right, y, height: bottom - y })
-    const group = nodes[hit.el]
+    const group = node(hit.el)
     group.dataset.line = (before ? 'before' : 'after') + at
   }
   for (const { at, before, bar, x, right, y, height } of lines.values()) {
@@ -78,7 +78,7 @@ export function bindBarlines(
     const label = page ? '强制分页' : '强制换行'
     const mark = element('g', {
       transform: 'translate(' + (x + 6 / ptPerUnit) + ' ' + y + ') scale(' + 1 / ptPerUnit + ')',
-      class: 'nk-break', 'data-break-after': bar, role: 'button', tabindex: 0,
+      class: 'nk-break', 'data-break-after': bar, role: 'button', 'aria-pressed': 'false', tabindex: 0,
       'aria-label': '第 ' + (bar + 1) + ' 小节后' + label,
     })
     const title = element('title', {})

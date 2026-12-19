@@ -12,7 +12,12 @@ impl Transaction {
             .find(|p| p.staves.iter().any(|s| s.id == staff))
             .ok_or("找不到谱表")?;
         let id = self.ids.alloc();
-        p.voices.push(Voice { id, staff, name });
+        p.voices.push(Voice {
+            id,
+            staff,
+            name,
+            instrument: None,
+        });
         super::split_voice::assign_names(
             p.voices
                 .iter_mut()
@@ -113,6 +118,7 @@ impl Transaction {
             for staff in &p.staves {
                 if affected.contains(&staff.id) && !p.voices.iter().any(|v| v.staff == staff.id) {
                     p.voices.push(Voice {
+                        instrument: None,
                         id: self.ids.alloc(),
                         name: String::new(),
                         staff: staff.id,
@@ -124,6 +130,7 @@ impl Transaction {
         if music.voices().next().is_none() {
             let p = music.parts.first_mut().ok_or("请保留最后一个分部")?;
             p.voices.push(Voice {
+                instrument: None,
                 id: self.ids.alloc(),
                 name: String::new(),
                 staff: p.staves[0].id,

@@ -36,6 +36,7 @@ const groups: Record<string, Entry[]> = {
     [[modifier, 'C'], '复制音符或小节'],
     [[modifier, 'V'], '粘贴到选区后面'],
     [['Delete'], '或', [backspace], '删除选中内容'],
+    [[modifier, backspace], '连同时值删除选中的音符或休止符'],
     [[modifier, 'Z'], '撤销'],
     [shiftedCommand('Z'), '或', [modifier, 'Y'], '重做'],
   ],

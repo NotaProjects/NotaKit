@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, watch } from 'vue'
 import { ArrowUpRight, ChevronRight, LockKeyhole, Search, X } from '@lucide/vue'
-import { expressions, dynamics, markCatalog, markLabels, NotaGlyph, ornaments, type Dynamic } from '@notakit/vue'
+import { instruments, InstrumentSelect, expressions, dynamics, markCatalog, markLabels, NotaGlyph, ornaments, type Dynamic } from '@notakit/vue'
 import { useStudio } from '../../composables/workspace'
 
 const props = defineProps<{ floating?: boolean; initial?: string }>()
 const { editor, state, settings, run, tool, notify, voices, request, playback, library, floatPalette, displayAccidental, copy, selectedBars, bar } = useStudio()
+const instrumentName = (id?: string) => instruments.find(item => item.id === id)?.name ?? id ?? '播放器默认'
 const structure = ref(false)
 const query = ref('')
 const scroll = ref<HTMLElement>()
@@ -150,7 +151,11 @@ function apply(name: string) {
     <div v-else class="scroll tree">
       <button :aria-pressed="!state.lane" @click="run(() => editor.setLane(''))">全部声部</button>
       <template v-for="(row, i) in voices" :key="row.voice">
-        <strong v-if="!i || row.part !== voices[i-1].part">{{ row.partLabel }}</strong>
+        <template v-if="!i || row.part !== voices[i-1].part">
+          <strong>{{ row.partLabel }}</strong>
+          <InstrumentSelect :aria-label="row.partLabel + ' 乐器'" :value="row.partInstrument" fallback="播放器默认"
+            @choose="editor.setInstrument('part', row, $event)" />
+        </template>
         <span v-if="!i || row.staff !== voices[i-1].staff">{{ row.staffLabel }}</span>
         <div class="voice">
           <button :title="row.label" :aria-pressed="state.lane === row.lane" :disabled="!row.lane" @click="run(() => editor.setLane(row.lane === state.lane ? '' : row.lane!))">
@@ -159,6 +164,8 @@ function apply(name: string) {
           <button title="独奏" :aria-label="row.label + ' 独奏'" :aria-pressed="!!playback.mix.get(row.voice)?.solo" @click="run(() => playback.setVoice(row.voice,'solo'))">S</button>
           <button title="静音" :aria-label="row.label + ' 静音'" :aria-pressed="!!playback.mix.get(row.voice)?.mute" @click="run(() => playback.setVoice(row.voice,'mute'))">M</button>
         </div>
+        <InstrumentSelect class="voice-instrument" :aria-label="row.label + ' 乐器'" :value="row.voiceInstrument"
+          :fallback="'跟随分部 · ' + instrumentName(row.partInstrument)" @choose="editor.setInstrument('voice', row, $event)" />
       </template>
       <button @click="tool('voices')">管理谱表与声部…</button>
     </div>

@@ -1,4 +1,4 @@
-import type { PageLayout, Session } from '@engine/nota_wasm'
+import { PageLayout, type Session } from '@engine/nota_wasm'
 import type { Timeline } from '../notation/timeline'
 import type { Command } from '../core/snapshot'
 import type { Score } from '../core/score'
@@ -24,6 +24,7 @@ export interface LayoutSize {
 export interface LayoutResult {
   /** 编辑视图的单页更新。svg 仅包含该页，hits 和 pages 仍为整谱。页码从 0 开始。 */
   updatedPage?: number
+  pageOffsets?: { hit: number; el: number }[]
   hits?: Hit[]
   size: LayoutSize
   pages?: number[]
@@ -44,19 +45,57 @@ export interface BeatIssue {
   voice?: number
 }
 
-export function layout(session: Session, score: Score, view: View, options: RenderOptions, preview?: Command, cache?: PageLayout): Fragment {
+// 每个视图保留上一版纸面坐标。屏幕平移只改显示副本，超宽定位始终使用纸面坐标。
+export class PagedLayout {
+  readonly engine = new PageLayout()
+  private previous?: Pick<LayoutResult, 'pageOffsets' | 'hits'>
+
+  restore(result: Pick<LayoutResult, 'updatedPage' | 'pageOffsets' | 'hits'>) {
+    const page = result.updatedPage
+    const offsets = result.pageOffsets
+    const prior = this.previous
+    if (page !== undefined) {
+      const old = prior?.pageOffsets
+      const hits = prior?.hits
+      if (!hits || !old || !offsets || old.length !== offsets.length || !offsets[page] || old[page].hit !== offsets[page].hit)
+        throw Error('无法匹配上一次排版的命中表')
+      const merged = hits.slice(0, offsets[page].hit).concat(result.hits ?? [])
+      // 改音可能增加加线、升降号等图元。后续页的元素序号和父记录序号分别平移。
+      const next = offsets[page + 1]
+      if (next) {
+        const before = old[page + 1]
+        const el = next.el - before.el
+        const up = next.hit - before.hit
+        if (merged.length !== next.hit) throw Error('更新页的命中记录不完整')
+        for (let i = before.hit; i < hits.length; i++) {
+          const h = hits[i]
+          merged.push(el || up ? {
+            ...h,
+            el: h.el < 0 ? h.el : h.el + el,
+            up: h.up < 0 ? h.up : h.up + up,
+          } : h)
+        }
+      }
+      result.hits = merged
+    }
+    this.previous = offsets ? { pageOffsets: offsets, hits: result.hits } : undefined
+  }
+}
+
+export function layout(session: Session, score: Score, view: View, options: RenderOptions, preview?: Command, cache?: PagedLayout): Fragment {
   const mode = view === 'original' ? 'jianpu' : view
   const settings = encodeOptions({ ...options, mode })
   const engine = getEngine()
-  const result = decodeLayout(cache && !preview
-    ? cache.layout(engine, session, settings)
-    : engine.layout(session, settings, preview && JSON.stringify(preview)))
+  const result = cache && !preview
+    ? decodeLayout(cache.engine.layout(engine, session, settings), cache)
+    : decodeLayout(engine.layout(session, settings, preview && JSON.stringify(preview)))
   if (!('hits' in result) || !Array.isArray(result.hits)) throw Error('无法定位谱面元素')
   return { ...result, hits: result.hits, timeline: score.timeline, issues: score.timeline.issues }
 }
 
-export function decodeLayout(json: string): LayoutResult {
+export function decodeLayout(json: string, cache?: PagedLayout): LayoutResult {
   const { availableWidthPt, requiredWidthPt, ...result } = JSON.parse(json)
+  cache?.restore(result)
   const overflowPt = Math.max(0, requiredWidthPt - availableWidthPt)
   const size: LayoutSize = { availableWidthPt, requiredWidthPt, overflowPt }
   if (overflowPt > 0) {

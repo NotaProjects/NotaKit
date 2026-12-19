@@ -5,6 +5,19 @@ use crate::{Command, Selection};
 use nota_score::*;
 
 impl Transaction {
+    pub(crate) fn run_edit(&mut self, command: Command, previous: &NotaScore) -> Result<()> {
+        // 单独改音不会移动事件。只有延音线依赖端点音高，涉及它或批量修改时仍走完整引用修复。
+        if let Command::SetPitch { note, .. } = command {
+            let tied = previous.music()?.marks.iter().any(
+                |m| matches!(m.kind, MarkKind::Tie { from, to } if from == note || to == note),
+            );
+            if !tied {
+                return self.execute(command);
+            }
+        }
+        self.run(command, previous)
+    }
+
     pub(crate) fn run(&mut self, command: Command, previous: &NotaScore) -> Result<()> {
         let command = match command {
             Command::Relation { intent } => Command::Batch {
@@ -190,6 +203,23 @@ impl Transaction {
                 };
                 t.bracket = bracket;
             }
+            SetPartInstrument { part, instrument } => {
+                music
+                    .parts
+                    .iter_mut()
+                    .find(|p| p.id == part)
+                    .ok_or("找不到分部")?
+                    .instrument = instrument
+            }
+            SetVoiceInstrument { voice, instrument } => {
+                music
+                    .parts
+                    .iter_mut()
+                    .flat_map(|p| &mut p.voices)
+                    .find(|v| v.id == voice)
+                    .ok_or("找不到声部")?
+                    .instrument = instrument
+            }
             RenamePart { part, name } => {
                 music
                     .parts
@@ -370,6 +400,7 @@ impl Transaction {
             } => {
                 let id = self.ids.alloc();
                 music.parts.push(Part {
+                    instrument: None,
                     id,
                     name,
                     staves: vec![],

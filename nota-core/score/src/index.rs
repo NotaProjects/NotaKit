@@ -16,13 +16,14 @@ pub struct Index<'a> {
     pub notes: BTreeMap<NoteId, (EventId, usize)>,
     pub sequence: Vec<EventId>,
     next: BTreeMap<EventId, EventId>,
-    ids: BTreeSet<u32>,
+    ids: Option<BTreeSet<u32>>,
     error: Option<String>,
 }
 impl<'a> Index<'a> {
     fn register<T: Identity>(&mut self, id: T) {
+        let Some(ids) = &mut self.ids else { return };
         let n = id.into();
-        if n == 0 || n >= u32::MAX / 2 || !self.ids.insert(n) {
+        if n == 0 || n >= u32::MAX / 2 || !ids.insert(n) {
             self.error = Some(format!("对象编号 {n} 无效或重复"));
         }
     }
@@ -78,8 +79,17 @@ impl<'a> Index<'a> {
             }
         }
     }
-    fn build(m: &'a Music) -> Self {
-        let mut idx = Self::default();
+    pub(crate) fn for_document(score: &'a NotaScore) -> Self {
+        match &score.body {
+            Body::Symbols(_) => Self::default(),
+            Body::Music(m) => Self::build(m, false),
+        }
+    }
+    fn build(m: &'a Music, check_ids: bool) -> Self {
+        let mut idx = Self {
+            ids: check_ids.then(BTreeSet::new),
+            ..Self::default()
+        };
         for p in &m.parts {
             idx.register(p.id);
             for s in &p.staves {
@@ -118,6 +128,15 @@ impl<'a> Index<'a> {
         }
         idx
     }
+    /// 索引按原谱小节顺序建立，倚音和嵌套组与所在小节一起取出。
+    pub fn events_in(&self, bars: &std::ops::Range<usize>) -> &[EventId] {
+        let offset = |bar| {
+            self.sequence
+                .partition_point(|id| self.events[id].measure < bar)
+        };
+        &self.sequence[offset(bars.start)..offset(bars.end)]
+    }
+
     pub fn next_timed(&self, event: EventId) -> Option<EventId> {
         self.next.get(&event).copied()
     }
@@ -136,7 +155,7 @@ impl<'a> Index<'a> {
 }
 impl Music {
     pub fn index(&self) -> Result<Index<'_>> {
-        let mut idx = Index::build(self);
+        let mut idx = Index::build(self, true);
         match idx.error.take() {
             Some(e) => Err(e),
             None => Ok(idx),
@@ -147,9 +166,18 @@ impl Music {
     }
 }
 impl NotaScore {
+    pub fn event_index(&self) -> Result<Index<'_>> {
+        match &self.body {
+            Body::Music(m) => m.index(),
+            Body::Symbols(_) => Ok(Index::default()),
+        }
+    }
+
     pub fn ids(&self) -> Ids {
         Ids(match &self.body {
-            Body::Music(m) => Index::build(m).ids.last().copied(),
+            Body::Music(m) => Index::build(m, true)
+                .ids
+                .and_then(|ids| ids.last().copied()),
             Body::Symbols(s) => s.iter().map(|v| v.id.0).max(),
         }
         .unwrap_or(0))
