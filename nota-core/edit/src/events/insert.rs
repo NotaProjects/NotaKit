@@ -83,6 +83,26 @@ impl Transaction {
                     }
                 }
             }
+            if at.overwrite
+                && target
+                    .as_ref()
+                    .is_none_or(|(slot, _)| slot.parents.is_empty())
+            {
+                let seq = music.measures[m].voices.entry(voice).or_default();
+                let index = target.map_or(seq.len(), |(_, pos)| pos);
+                let Ok([Node::Event(event)]) = <[Node; 1]>::try_from(nodes) else {
+                    return Err("按拍位录入需要一个音符或休止符".into());
+                };
+                return self.enter_at(
+                    Slot {
+                        measure: m,
+                        voice,
+                        parents: vec![],
+                        index,
+                    },
+                    event,
+                );
+            }
             if let Some((slot, pos)) = target {
                 slot.sequence(music).splice(pos..pos, nodes);
             } else {

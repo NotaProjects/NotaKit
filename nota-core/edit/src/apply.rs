@@ -356,6 +356,7 @@ impl Transaction {
                     .ok_or("找不到记号")?
                     .kind = kind
             }
+            ContinueMeasure { voice } => self.continue_measure(voice)?,
             InsertMeasure {
                 before,
                 voice,

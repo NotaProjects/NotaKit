@@ -25,6 +25,7 @@ try {
 - `createEditor(input, options)` 可以省略输入来新建空谱。传入 NotaScript 文本时默认 `textOnly: true`，提交须能无损回写谱码。传入 NotaScore 对象时默认 `textOnly: false`，保存时用 `getScore()` 或 `getScoreJSON()` 保留结构。
 - `select(index, extend?, tone?)` 和 `selection` 使用从 0 开始的事件序号，传 `-1` 清除选择。传 `true` 扩选，第三个参数是和弦内单音 ID。`selectMeasure(bar)` 使用从 0 开始的小节序号。跨编辑保留目标时使用稳定 ID，可调用 `selectTarget(eventId, measureId?)` 重新定位。
 - `writeLetter('F')` 和 `writeDegree(7)` 按上下文选音区，第二个参数为 `true` 时向和弦加音。指定绝对音高用 `writePitch`。可用 `setEntry(true)` 进入录入模式，`setDuration('quarter', true)` 选择附点四分音符。选中已有事件时可直接改音，`remove('rest')` 删除选音并补休止。
+- 使用 `continuousEntry: 'overwrite'` 可按 Studio 的方式连续录入。固定拍号下覆盖同声部的拍位，跨小节自动拆分，余下的半截后音改为休止。撤销一次即可恢复原谱。
 - 创建时开启 `continuousEntry: true` 后，录入遇到已有音时检查 `pendingEntry`。让用户选定处理方式后调用 `resolveEntry('insert' | 'replace' | 'cancel')`。查看 `notice` 了解最近的操作提示。
 - `capabilities` 给出当前选择的限制原因，独立符号模式没有音乐选区。连音组的 `remaining` 是精确分数。操作会再次校验，切换选区后重新读取能力。
 

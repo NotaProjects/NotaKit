@@ -6,15 +6,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"],
     "paths": {
-      "@engine/*": ["./.generated/*"],
-      "@notakit/core": ["./src/browser.ts"],
-      "@notakit/vue": ["./src/index.ts"],
-      "@notakit/polyphone": ["./polyphone/index.ts"],
-      "@notakit/audio-resources": ["./audio-resources/index.ts"],
-      "@notakit/audio": ["./src/audio/index.ts"],
-      "@notakit/vue/style.css": ["./src/editor/styles/editor.css"],
-      "@notakit/formats": ["./formats/index.ts"],
-      "@notakit/formats/*": ["./formats/*"]
+      "@engine/*": ["./.generated/*"]
     },
     "strict": true,
     "noEmit": true,
@@ -24,5 +16,5 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "studio/src/**/*.ts", "studio/src/**/*.vue", "tests/**/*.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "*.config.ts"]
 }

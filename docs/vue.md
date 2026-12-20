@@ -8,7 +8,7 @@
 
 ## 本地安装
 
-从 GitHub Actions 的 Playground 工作流下载并解压 `notakit-vue-*` 构件，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:vue`。包版本取自当前提交的[发布标签](../README.md#自动构建)。没有版本标签时使用 Alpha 开发版号，未提交的改动不会改变版本号。
+从 GitHub Releases 下载 `notakit-vue-<版本>.tgz`，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:vue`。包版本取自当前提交的[发布标签](../README.md#自动构建)。没有版本标签时使用 Alpha 开发版号，未提交的改动不会改变版本号。
 
 将安装包复制到使用 Vue 3.5 的 Vite 项目，按实际文件名安装。
 
@@ -20,9 +20,9 @@ pnpm add ./notakit-vue-0.1.0.tgz
 
 ## 编辑与预览
 
-在 [Playground 的接入选项](https://visotc.github.io/NotaKit/playground/#setup) 中选取「标题与署名」示例，修改主色、谱式和输入方式，观察谱面和生成的 Vue 代码。勾选「临时隐藏谱头」会生成 `:layout-options="{ showHeader: false }"`，保留原始谱码。复制代码时会带上当前乐谱，请先检查标题和歌词。
+在 [Playground 的接入选项](https://notaprojects.github.io/NotaWebsite/playground/#setup) 中选取「标题与署名」示例，修改主色、谱式和输入方式，观察谱面和生成的 Vue 代码。勾选「临时隐藏谱头」会生成 `:layout-options="{ showHeader: false }"`，保留原始谱码。复制代码时会带上当前乐谱，请先检查标题和歌词。
 
-Playground 只记住界面偏好，乐谱随页面关闭而丢弃。文件拖入和[下载分享](playground.md#下载和分享)由演示页面实现。嵌入组件后，保存位置与时机由宿主决定，详见[保存方式](capabilities.md#保存方式)。
+Playground 只记住界面偏好，乐谱随页面关闭而丢弃。文件拖入和下载分享由演示页面实现。嵌入组件后，保存位置与时机由宿主决定，详见[保存方式](capabilities.md#保存方式)。
 
 ```vue
 <script setup lang="ts">
@@ -147,9 +147,9 @@ const editor = useNotaEditor()
 
 ### 在试卷中切换编辑目标
 
-[题干插谱示例](https://visotc.github.io/NotaKit/playground/#inline)把短谱放在题干和选项里。编辑弹窗使用独立草稿，确认后只替换选中的谱例，取消则丢弃本次修改。
+[题干插谱示例](https://notaprojects.github.io/NotaWebsite/playground/#inline)把短谱放在题干和选项里。编辑弹窗使用独立草稿，确认后只替换选中的谱例，取消则丢弃本次修改。
 
-在 [Playground 的乐理试卷](https://visotc.github.io/NotaKit/playground/#exam)里，每道题有自己的 `source`。只有当前题目的 `NotaView` 接收编辑实例，其他题目传入 `null`。点「完成」后所有题目都只读，工具栏和键盘一起卸载。
+在 [Playground 的乐理试卷](https://notaprojects.github.io/NotaWebsite/playground/#exam)里，每道题有自己的 `source`。只有当前题目的 `NotaView` 接收编辑实例，其他题目传入 `null`。点「完成」后所有题目都只读，工具栏和键盘一起卸载。
 
 ```vue
 <script setup lang="ts">
@@ -180,11 +180,11 @@ const questions = ref([
 
 ### 浮动工具栏和可收起的软键盘
 
-[浮动工具栏示例](https://visotc.github.io/NotaKit/playground/#floating)在桌面和手机上都把 `NotaToolbar` 放在可移动的容器里，把 `NotaKeyboard` 放在底部。拖动上沿或聚焦手柄后按方向键，可以把工具栏移出谱面，在浏览器可视区域内摆放。点击谱面上方的空停靠位或工具栏上的「归位」即可放回。点「收起软键盘」腾出谱面空间，再点「展开软键盘」继续编辑。
+[浮动工具栏示例](https://notaprojects.github.io/NotaWebsite/playground/#floating)在桌面和手机上都把 `NotaToolbar` 放在可移动的容器里，把 `NotaKeyboard` 放在底部。拖动上沿或聚焦手柄后按方向键，可以把工具栏移出谱面，在浏览器可视区域内摆放。点击谱面上方的空停靠位或工具栏上的「归位」即可放回。点「收起软键盘」腾出谱面空间，再点「展开软键盘」继续编辑。
 
 布局由宿主页面控制。工具栏和谱面分别放置。拖动时，停靠位保留原高度并捕获指针，Vue 的 `<Teleport to="body">` 把工具栏移到页面外层。工具栏与谱面仍使用同一个 `editor`，音符拖动由 `NotaView` 处理。用 `v-if` 挂载或卸载控件，把 `useNotaEditor()` 留在父组件里，选区和撤销历史就能保留。打印时隐藏手柄、开关和底栏，谱面会自动使用干净的打印副本。
 
-自制工具栏可以从 `@notakit/vue` 导入 `NotaToolButton` 和 `useFloatingPanel`。按钮通过默认插槽显示内容，`label` 提供无障碍名称，`shortcut`、`hint` 和 `disabled` 可选。`useFloatingPanel(panel, home?)` 接受面板和停靠位的元素引用。将返回的 `floating` 绑定到面板的 `:style`，在手柄上使用 `v-on="handle"`，调用 `reset()` 归位。参见[浮动工具栏示例源码](../src/playground/demos/floating.ts)。
+自制工具栏可以从 `@notakit/vue` 导入 `NotaToolButton` 和 `useFloatingPanel`。按钮通过默认插槽显示内容，`label` 提供无障碍名称，`shortcut`、`hint` 和 `disabled` 可选。`useFloatingPanel(panel, home?)` 接受面板和停靠位的元素引用。将返回的 `floating` 绑定到面板的 `:style`，在手柄上使用 `v-on="handle"`，调用 `reset()` 归位。在浮动工具栏示例中点「接入代码」可查看实现。
 
 在「自由组合」里点「接入代码」可复制所选场景的完整 Vue 示例。示例使用当前谱码、当前题号和控件开关状态，浮动示例包含拖动和边界处理。切换场景保留本页的乐谱，刷新页面会恢复初始示例。
 
@@ -200,7 +200,7 @@ const questions = ref([
 
 ## Headless Editor
 
-[Playground · 自定义控件](https://visotc.github.io/NotaKit/playground/#headless) 默认只挂载谱面和自制的工具栏、键盘。点击「全部力度」可单独使用官方力度面板。打开右上方的工具栏和软键盘，可以用官方控件继续编辑，或撤销刚才的操作。「接入代码」包含当前谱码和控件开关状态。
+[Playground · 自定义控件](https://notaprojects.github.io/NotaWebsite/playground/#headless) 默认只挂载谱面和自制的工具栏、键盘。点击「全部力度」可单独使用官方力度面板。打开右上方的工具栏和软键盘，可以用官方控件继续编辑，或撤销刚才的操作。「接入代码」包含当前谱码和控件开关状态。
 
 `useNotaEditor()` 在 Vue 的 `setup` 中创建实例，在挂载后初始化。可以把实例作为普通 prop 传给任意子组件。官方组件、面板、实体键盘快捷键和自定义控件通过同一套公开状态与命令操作乐谱。只做命令编辑时可以不挂载视图。
 
@@ -234,7 +234,7 @@ const { state } = editor
 
 ### 制谱工作台集成
 
-[Nota Studio](../studio/README.md) 展示通过公开入口组合工具栏、属性检查器、符号库和纸张视图的完整应用。Studio 使用无谱码绑定的 `useNotaEditor()`。保存可以订阅 `editor.onDocumentChange(listener)`，返回值用于退订。该回调按 Vue 更新批次合并，载入另一份乐谱、改变谱式、修改内容和撤销重做均可触发。初次就绪、选音和缩放不触发。请在编辑器就绪后单独处理初始载入。
+[Nota Studio](https://nota.tonyliu.net/) 展示通过公开入口组合工具栏、属性检查器、符号库和纸张视图的完整应用。Studio 使用无谱码绑定的 `useNotaEditor()`。保存可以订阅 `editor.onDocumentChange(listener)`，返回值用于退订。该回调按 Vue 更新批次合并，载入另一份乐谱、改变谱式、修改内容和撤销重做均可触发。初次就绪、选音和缩放不触发。请在编辑器就绪后单独处理初始载入。
 
 - `state.selectedNotes` 按选区索引给出各事件的只读属性，可用来判断多选是否含多个时值或力度。
 - `state.beat` 按当前拍号的分母 `unit` 计拍。拍号为 4/4 时，第二个八分音符的位置为 `{ number: 1, numerator: 1, denominator: 2, unit: 4 }`，即第一拍后半拍。没有确定位置或拍号时返回 `undefined`。`state.beatIssues` 给出拍数不足或超出的小节。
@@ -272,7 +272,7 @@ const { state } = editor
 - `previewMeasure(bar, action)` 查询插入或删除小节对重复组的影响，`action` 为 `'before'`、`'after'` 或 `'delete'`。有结果时，`affected` 给出受影响的对象 ID，`policies` 给出可选策略。确认后用 `editMeasure(bar, action, at, policy)` 提交。位置或乐谱变化后应重新查询并确认。
 - `copyMusic(bar?)` 导出谱内片段，`pasteMusic(clip, after?)` 粘贴。使用 `await editor.cutMusic(write, bar?)` 剪切时，宿主的 `write(clip)` 必须在写入成功后才完成 Promise。失败时抛错，编辑器保留原内容。保存整谱见下文的 `getScoreJSON()`。不依赖 Vue 的用法见[无框架编辑会话](editor.md)。
 
-选中音符后，`writePitch` 修改音高。进入连续录入后，它在光标处插入新音。开启和弦模式，点击已有音高可移除该音，保留最后一个音。`useNotaEditor({ pitchInput: 'register' })` 默认让实体按键使用键盘音区，`'nearby'` 按相邻音确定音区。修改选区或预选输入状态不会产生新的撤销步骤。批量修改一组音的力度或符头可一次撤销。
+选中音符后，`writePitch` 修改音高。默认进入连续录入后，它在光标处插入新音。设置 `continuousEntry: 'overwrite'` 时，固定拍号下按时值直接覆盖后音，跨小节会自动拆分并加延音线。开启和弦模式，点击已有音高可移除该音，保留最后一个音。`useNotaEditor({ pitchInput: 'register' })` 默认让实体按键使用键盘音区，`'nearby'` 按相邻音确定音区。修改选区或预选输入状态不会产生新的撤销步骤。批量修改一组音的力度或符头可一次撤销。
 
 ## 面板与打开请求
 

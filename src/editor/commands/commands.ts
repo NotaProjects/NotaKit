@@ -142,7 +142,7 @@ export function createCommands(read: () => SessionInput | undefined, options: { 
   })
   const canWritePitch = () => enabled() && !state.symbols && !state.single
   const canToggleChord = () => canWritePitch() && selection.value.count <= 1
-  const canRemove = () => enabled() && (state.symbols ? !!state.symbolCursor : !!state.note || selectedBreak.value !== undefined)
+  const canRemove = () => enabled() && (state.symbols ? !!state.symbolCursor : !!state.note || selectedBreak.value !== undefined || doc()?.emptyMeasure != null)
   function setDuration(value: Duration, dotted = state.dotted) {
     if (!enabled() || !allDurations.includes(value)) return false
     if (state.symbols) return !!insert(active(), value + 'Note')

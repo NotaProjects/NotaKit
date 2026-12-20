@@ -3,7 +3,14 @@ import { Editor } from '../src/core/edit'
 import { pitchName } from '../src/core/pitch'
 import { bars } from '../src/core/score'
 import { writeSource, SourceError } from '../src/notation'
-import { blank, syntaxSamples as samples } from '../src/examples/samples'
+
+const blank = '[nota view=mixed,time=4/4]'
+const samples = {
+  两小节旋律: blank + ' C4 C4 G4 G4 | A4 A4 G4/2',
+  和弦与双段歌词:
+    blank +
+    ' !mf !lyric("一","满") C3 !lyric("闪","天") C#4 !slur{!lyric("一","都") G4/4. !lyric("闪","是") G4/8 | !lyric("亮","小") Ab4} !lyric("晶","星") <A4 C5> !lyric("晶","星") G5/2',
+}
 
 function open(source: string) {
   const editor = new Editor(source)

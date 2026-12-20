@@ -6,6 +6,22 @@ use nota_score::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 impl Transaction {
+    // 预览和实际续录共用同一套分部、终止线和整小节休止规则。
+    pub(crate) fn continue_measure(&mut self, voice: VoiceId) -> Result<()> {
+        self.insert_measure(None, Some(voice), false, true)?;
+        let music = self.state.score.music_mut()?;
+        for (&id, seq) in &mut music.measures.last_mut().unwrap().voices {
+            if id != voice {
+                seq.push(Node::Event(Event::new(
+                    self.ids.alloc(),
+                    EventKind::BarRest,
+                    None,
+                )));
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn insert_measure(
         &mut self,
         before: Option<MeasureId>,

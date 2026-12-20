@@ -10,7 +10,6 @@ impl Transaction {
         let new = duration.value()?;
         let music = self.state.score.music_mut()?;
         let mut slot = Slot::find(music, Target::Event(id))?;
-        let protected = marked_events(&music.marks);
         let seq = slot.sequence(music);
         let i = slot.index;
         if !events(&seq[i]).iter().any(|e| e.id == id) {
@@ -34,8 +33,14 @@ impl Transaction {
             if let (Some(start), Some(capacity)) = (at.start, times.capacity(at.measure)) {
                 if start < capacity {
                     let room = capacity.checked_sub(start)?;
-                    if old <= room && room < new {
-                        return self.extend_across(slot, new, room, capacity, &protected);
+                    if old <= room {
+                        let music = self.state.score.music_mut()?;
+                        let Node::Event(mut event) = slot.sequence(music).remove(i) else {
+                            unreachable!()
+                        };
+                        event.duration = Some(duration);
+                        self.write_span(slot, event, old, room, capacity, &times)?;
+                        return Ok(());
                     }
                 }
             }
@@ -46,18 +51,19 @@ impl Transaction {
         if old > new {
             self.fill_gap(&slot, old.checked_sub(new)?)?;
         } else {
+            let protected = marked_events(&music.marks);
             self.make_room(&slot, new.checked_sub(old)?, &protected, false)?;
         }
         Ok(())
     }
 
-    // 从指定位置起覆盖一段时间。整音移除交给事务修复引用，末音按需缩短。
+    // 从指定位置起覆盖一段时间。整音移除交给事务修复引用，被覆盖的末音余下的拍位改写为休止。
     fn make_room(
         &mut self,
         slot: &Slot,
         mut span: Fraction,
         protected: &BTreeSet<EventId>,
-        crossing: bool,
+        strict: bool,
     ) -> Result<()> {
         let music = self.state.score.music_mut()?;
         let seq = slot.sequence(music);
@@ -71,7 +77,7 @@ impl Transaction {
                 EventKind::Rest => plain_rest(e, protected),
                 _ => false,
             }) else {
-                if crossing {
+                if strict {
                     return Err(format!(
                         "第 {} 小节有不能覆盖的内容，请先调整该小节",
                         slot.measure + 1
@@ -82,12 +88,9 @@ impl Transaction {
             let length = e.duration.ok_or("事件缺少时值")?.value()?;
             if span < length {
                 let left = length.checked_sub(span)?;
-                if e.kind == EventKind::Rest {
-                    seq.drain(i..=end);
-                    return self.fill_gap(slot, left);
-                }
-                seq.drain(i..end);
-                return fit_duration(music, slot, left, &mut self.ids);
+                // 音头已经被覆盖，不能让原音在剩余拍位重新起音。
+                seq.drain(i..=end);
+                return self.fill_gap(slot, left);
             }
             span = span.checked_sub(length)?;
             end += 1;

@@ -1,12 +1,12 @@
 # 播放与录入试听
 
-想先听听效果，可以在 [Playground](playground.md#播放与录入试听) 里选「钢琴小品」，打开「播放与试听」。先听两手合奏时的倚音、渐强弱和速度变化，再展开「声部混音」，分别听左手和右手。控件的实现见 [PlaybackDemo.vue](../src/playground/demos/PlaybackDemo.vue)。
+想先听听效果，可以在 [Playground](https://notaprojects.github.io/NotaWebsite/playground/#view) 里选「钢琴小品」，打开「播放与试听」。先听两手合奏时的倚音、渐强弱和速度变化，再展开「声部混音」，分别听左手和右手。
 
 `@notakit/audio` 用 Web Audio 播放随包分发的钢琴采样，不依赖 Vue 或后端。如果只展示或编辑乐谱，默认组件不会加载播放器和音色，也不会创建 `AudioContext`。
 
 ## 安装
 
-在仓库中运行 `pnpm pack:audio` 生成音频包，再根据乐谱来源选择接入方式。需要本机资源库或外部音源时，用 `pnpm pack:audio-resources`、`pnpm pack:polyphone` 分别打包。标签构建会为三个包分别上传同版本的 GitHub Actions 构件。
+在仓库中运行 `pnpm pack:audio` 生成音频包，再根据乐谱来源选择接入方式。需要本机资源库或外部音源时，用 `pnpm pack:audio-resources`、`pnpm pack:polyphone` 分别打包。也可以从 GitHub Releases 下载这三个包的同版本安装文件。
 
 - **已有 Vue 编辑器**　直接[绑定编辑会话](#绑定编辑器与多个视图)，播放器就能沿用当前选区和事件 ID。
 - **只有谱码或 NotaScore**　用 `@notakit/core` 生成时间轴。项目已使用 Vue 包时，也可以直接用它提供的同名函数。

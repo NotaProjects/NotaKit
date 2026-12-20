@@ -91,7 +91,7 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
       } else discardPages()
       const scoreLayout = layout(editor.session, editor.score, view.value, options, undefined, pages)
       const fragment = placeholder ? layout(editor.session, editor.score, view.value, options, placeholder) : tail ? layout(editor.session, editor.score, view.value, options, {
-        type: 'insertMeasure', voice: tail.voice, keepRelative: true,
+        type: 'continueMeasure', voice: tail.voice,
       }) : scoreLayout
       const svg = host.present(fragment, scoreLayout)
       if (view.value === 'staff' || view.value === 'mixed') screen.append(drag.layer)
@@ -115,8 +115,10 @@ export function attachScore(host: ViewHost, editor: Editor, ctx: InteractionCont
         const measures = new Set(fragment.timeline.bars.map(bar => bar.id))
         for (let i = targets.length - 1; i >= 0; i--) {
           const target = targets[i]
-          if (!target.measure || measures.has(target.measure)) continue
-          if (target.voice !== tail.voice) {
+          if (target.measure ? measures.has(target.measure) : editor.score.timeline.byId.has(target.id)) continue
+          // 其他声部的预览休止只参与显示，还没有正式事件 ID。
+          if (!target.measure || target.voice !== tail.voice) {
+            delete target.group.dataset.note
             target.box.remove()
             targets.splice(i, 1)
             continue

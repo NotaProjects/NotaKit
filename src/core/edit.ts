@@ -95,7 +95,7 @@ export class Editor {
   }
   state: State
   notice = ''
-  constructor(source: string, textOnly = true, private continuousEntry = false) {
+  constructor(source: string, textOnly = true, private continuousEntry: boolean | 'overwrite' = false) {
     this.handle = native(() => new Session(source, textOnly), source)
     this.state = initial(readSession(this.session))
   }
@@ -232,7 +232,7 @@ export class Editor {
       const result: EditResult = JSON.parse(this.session.apply(JSON.stringify(command)))
       // 核心没有写入时会返回下一小节的首事件。工作台保留原光标和本次输入直至用户决定。
       const entry = command.type === 'write' ? (command.intent as { input: ReturnType<typeof inputEvent> }) : command
-      if (this.continuousEntry && (command.type === 'insert' || command.type === 'write') && !result.changed && result.warnings.length && before) {
+      if (this.continuousEntry === true && (command.type === 'insert' || command.type === 'write') && !result.changed && result.warnings.length && before) {
         const next = this.score.timeline.byId.get(result.selection.events[0])
         if (next && next.bar === this.score.timeline.items[this.state.selected].bar + 1) {
           this.holdEntry(next, entry.input as ReturnType<typeof inputEvent>, true)
@@ -342,13 +342,14 @@ export class Editor {
     const target = this.score.notes[before ? index : index - 1]
     const laneVoice = this.state.lane ? this.score.timeline.voices.get(this.state.lane) : undefined
     const voice = this.state.voice ?? laneVoice
-    const at = empty ? { ...empty, stay: true } : group
+    const position = empty ? { ...empty, stay: true } : group
       ? { group }
       : measure && !this.note
         ? { measure, voice, stay: true }
         : target && (!laneVoice || this.score.timeline.items[before ? index : index - 1]?.voice === laneVoice)
           ? { [before ? 'before' : 'after']: target.id }
           : { voice }
+    const at = this.continuousEntry === 'overwrite' ? { ...position, overwrite: true } : position
     const input = inputEvent(pitch, this.state)
     // 只有刚刚明确选择了替换时才逐音确认。主动在节内插入仍直接执行。
     if (this.replaced && target?.id === this.replaced && !before && !empty && !group) {
@@ -379,7 +380,10 @@ export class Editor {
     } })
   }
   overwriteRest(event: number, pitch: NoteInput) {
-    return this.apply({ type: 'write', intent: { mode: 'overwrite', event, input: inputEvent(pitch, this.state) } })
+    const input = inputEvent(pitch, this.state)
+    if (this.continuousEntry === 'overwrite')
+      return this.apply({ type: 'insert', at: { before: event, overwrite: true }, input })
+    return this.apply({ type: 'write', intent: { mode: 'overwrite', event, input } })
   }
   replacePitch(pitch: Pitch, index?: number) {
     if (!this.note) return
@@ -389,7 +393,21 @@ export class Editor {
       mode: 'pitch', event: this.note.id, note, input: inputEvent(pitch, this.state), natural: !!pitch.natural,
     } })
   }
+  // 整节无音时才能用退格移除小节，不能连带删除其他谱表的音乐。
+  get emptyMeasure() {
+    const { bars, items } = this.score.timeline
+    if (bars.length < 2 || (!this.note && this.state.measure == null) || this.selection.count > 1) return
+    const current = items[this.state.selected]
+    if (current && (current.note.pitches.length || this.state.entering)) return
+    const bar = current ? bars[current.bar] : bars.find(b => b.id === this.state.measure)
+    if (!bar) return
+    if (current && bar.items.some(t => t.voice === current.voice && t.index !== current.index)) return
+    if (bar.items.every(({ note }) => !note.hidden && !note.pitches.length &&
+      (!note.kind || note.kind === 'barRest' || note.kind === 'blankBar'))) return bar.id
+  }
   remove(mode: SelectionDelete = 'rest') {
+    const measure = this.emptyMeasure
+    if (measure != null && (!this.note || mode !== 'remove')) return this.apply({ type: 'editMeasure', action: 'delete', measure })
     if (!this.note) return
     return this.apply({ type: 'erase', events: this.eventIds, note: this.state.tone,
       mode: this.state.entering ? 'backspace' : mode })

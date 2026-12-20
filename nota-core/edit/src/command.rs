@@ -46,6 +46,8 @@ pub struct Position {
     pub after: Option<EventId>,
     pub group: Option<GroupId>,
     pub stay: bool,
+    /// 固定拍号下按拍位写入，区别于显式插入、复制和粘贴片段。
+    pub overwrite: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -290,6 +292,9 @@ pub enum Command {
         cascade: bool,
     },
 
+    ContinueMeasure {
+        voice: VoiceId,
+    },
     InsertMeasure {
         before: Option<MeasureId>,
         voice: Option<VoiceId>,

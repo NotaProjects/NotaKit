@@ -13,7 +13,7 @@ NotaCore 是用 Rust 编写的乐谱引擎。它以 [NotaScore](score-model.md) 
 
 ## 安装与初始化
 
-从 GitHub Actions 的 Playground 工作流下载并解压 `notakit-core-*` 构件，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:core`。在接入项目中按实际文件名安装。
+从 GitHub Releases 下载 `notakit-core-<版本>.tgz`，或按 [README](../README.md#运行) 构建引擎后运行 `pnpm pack:core`。在接入项目中按实际文件名安装。
 
 ```sh
 pnpm add ./notakit-core-0.1.0.tgz

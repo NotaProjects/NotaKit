@@ -29,8 +29,8 @@ export interface NotaEditorOptions {
   /** 在可编辑谱面上为署名提供原位编辑入口。 */
   onEditText?: (target: { field: keyof ScoreHeader; label: string; anchor: DOMRect }) => void
   source?: string
-  /** 撤销后保留录入状态。续录遇到已有小节时，由宿主展示待录音并调用 resolveEntry。 */
-  continuousEntry?: boolean
+  /** 撤销后保留录入状态。true 时遇到下一小节已有内容由宿主确认，'overwrite' 按拍位直接覆盖。 */
+  continuousEntry?: boolean | 'overwrite'
   /** 选音删除默认原位补休止。remove 连同时值移除，录入时始终回退。 */
   selectionDelete?: SelectionDelete
   pitchInput?: 'register' | 'nearby'

@@ -8,7 +8,7 @@ import type { SourceModel } from './view/viewHost'
 export type EditorMode = Display | 'symbols'
 
 export function useSource(
-  props: { source?: string; mode?: EditorMode; continuousEntry?: boolean },
+  props: { source?: string; mode?: EditorMode; continuousEntry?: boolean | 'overwrite' },
   publish: ((value: string) => void) | undefined,
   invalid: (e: SourceError) => void,
   modeChanged: (mode: EditorMode) => void

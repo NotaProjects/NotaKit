@@ -33,4 +33,4 @@ for (const name of ['nota_wasm', 'nota_node']) {
 }
 for (const name of ['Bravura.woff2', 'bravura_metadata.json', 'BravuraText.otf', 'Tinos-Regular.woff2', 'Tinos-Bold.woff2'])
   copyFileSync('nota-core/scene/assets/' + name, output + '/' + name)
-bundleLicenses(output + '/public/licenses', target)
+bundleLicenses(output + '/licenses', target)

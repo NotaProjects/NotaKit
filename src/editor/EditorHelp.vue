@@ -33,7 +33,7 @@ const guides = computed<Record<string, string[][]>>(() => props.symbols ? {
     [shortcuts.modifier + ' + ' + shortcuts.backspace, '连同时值删除选中的音符或休止符。'],
     ['整小节', '点小节线可换线型，或点「选中本小节」。'],
     ['点选首尾', '选范围记号后，依次点起音和结束音。'],
-    ['时值', '改长会缩短或覆盖同声部的后音，跨小节自动加延音线。改短会补休止。用撤销找回原音。'],
+    ['时值', '改长会覆盖后音，余下的拍位补休止，跨小节自动加延音线。改短会补休止。用撤销找回原音。'],
   ],
   记号: [
     ['符号', props.expanded ? '点「符」打开力度、连音组和其他记号。' : '点工具栏的速度、奏法或反复图标直接选择，也可点「符」浏览全部分类。'],
@@ -80,7 +80,7 @@ const guides = computed<Record<string, string[][]>>(() => props.symbols ? {
         <p>
           简谱与五线谱编辑器
           <span>
-            <a href="https://github.com/VisoTC/NotaKit" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://github.com/NotaProjects/NotaKit" target="_blank" rel="noopener noreferrer">GitHub</a>
             (<a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">Apache-2.0</a>)
           </span>
         </p>

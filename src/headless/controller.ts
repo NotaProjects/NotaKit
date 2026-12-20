@@ -10,7 +10,7 @@ export { SourceError } from '../notation/reader'
 export interface EditorOptions {
   /** 开启后，每次提交都必须能无损写回 NotaScript。 */
   textOnly?: boolean
-  continuousEntry?: boolean
+  continuousEntry?: boolean | 'overwrite'
 }
 
 /** 与 Vue 共享编辑会话与命令，宿主自行决定输入方式和视图。 */

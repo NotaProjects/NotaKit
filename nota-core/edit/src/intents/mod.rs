@@ -68,6 +68,16 @@ impl WriteIntent {
         let e = loc.event;
         let empty = Batch { commands: vec![] };
         if let WriteMode::Enter(at) = mode {
+            if at.overwrite && matches!(e.kind, EventKind::BarRest | EventKind::BlankBar) {
+                return Ok(Insert {
+                    at: Position {
+                        before: Some(event),
+                        overwrite: true,
+                        ..Default::default()
+                    },
+                    input,
+                });
+            }
             if e.kind != EventKind::BlankBar {
                 return Ok(Insert { at, input });
             }

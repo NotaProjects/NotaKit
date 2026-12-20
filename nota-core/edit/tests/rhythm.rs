@@ -70,15 +70,13 @@ fn dot_partially_covers_a_chord_and_removing_it_fills_only_the_gap() {
         duration: Duration { unit: 4, dots: 1 },
     })
     .unwrap();
-    assert_eq!(events(&e), ids);
-    assert_eq!(
-        write(e.score()).unwrap(),
-        r#"[nota time=4/4] C4/4. !lyric("风") <D4 F4>/8 E4 F4"#
-    );
+    assert_ne!(events(&e)[1], ids[1]);
+    assert_eq!(events(&e)[2..], ids[2..]);
+    assert_eq!(write(e.score()).unwrap(), "[nota time=4/4] C4/4. R/8 E4 F4");
     retime(&mut e, ids[0], 4);
     assert_eq!(
         write(e.score()).unwrap(),
-        r#"[nota time=4/4] C4 R/8 !lyric("风") <D4 F4>/8 E4 F4"#
+        "[nota time=4/4] C4 R/8 R/8 E4 F4"
     );
     assert!(timing(e.score()).unwrap().issues.is_empty());
 }
@@ -92,7 +90,7 @@ fn lengthening_across_the_bar_trims_only_the_current_voice() {
     retime(&mut e, ids[2], 1);
     assert_eq!(
         write(e.score()).unwrap(),
-        "[nota time=4/4] !voice(a){C4/2 E4/2 ~ | E4/2 G4/2} !voice(b){A3/1 | B3/1}"
+        "[nota time=4/4] !voice(a){C4/2 E4/2 ~ | E4/2 R/2} !voice(b){A3/1 | B3/1}"
     );
     assert!(timing(e.score()).unwrap().issues.is_empty());
 }
@@ -152,7 +150,7 @@ fn dotted_chord_continues_across_meter_change_without_overwriting_the_whole_next
     .unwrap();
     assert_eq!(
         write(e.score()).unwrap(),
-        "[nota time=4/4] C4/2 E4 <F4~ A4~> | !toTime(3/4) <F4 A4>/8 D4/8 E4 F4"
+        "[nota time=4/4] C4/2 E4 <F4~ A4~> | !toTime(3/4) <F4 A4>/8 R/8 E4 F4"
     );
     assert!(timing(e.score()).unwrap().issues.is_empty());
 }
@@ -203,7 +201,7 @@ fn batch_lengthening_can_cover_a_new_tie_in_the_same_undo_step() {
 }
 
 #[test]
-fn split_tail_keeps_the_outgoing_tie() {
+fn overwritten_attack_removes_its_outgoing_tie() {
     let mut e = editor("[nota time=4/4] C4/8 D4/2.~ D4/8");
     let ids = events(&e);
     retime(&mut e, ids[0], 4);
@@ -213,20 +211,16 @@ fn split_tail_keeps_the_outgoing_tie() {
         times.events[&ids[2]].start,
         Some(Fraction::new(7, 8).unwrap())
     );
-    assert_eq!(write(e.score()).unwrap().matches(" ~ ").count(), 2);
+    assert_eq!(write(e.score()).unwrap().matches(" ~ ").count(), 0);
 }
 
 #[test]
 fn lengthening_uses_only_the_required_time_from_adjacent_events() {
     for (source, index, expected) in [
         ("C4/8 R/16 R D4", 0, "C4 R/8. D4"),
-        ("C4/8 R/16 D4 R/8", 0, "C4 D4/8. R/8"),
+        ("C4/8 R/16 D4 R/8", 0, "C4 R/8. R/8"),
         ("C4/8 X/8 D4", 0, "C4 D4"),
-        (
-            "C4/8 !tremolo(2){D4 F4} G4",
-            0,
-            "C4 !tremolo(2){D4/8 F4/8} G4",
-        ),
+        ("C4/8 !tremolo(2){D4 F4} G4", 0, "C4 R/8 G4"),
         ("C4/8 !hidden R/8 R/8", 0, "C4 !hidden R/8 R/8"),
         ("C4/8 | R/8 D4", 0, "C4 | R/8 D4"),
         (
@@ -333,4 +327,59 @@ fn remaining_tuplet_preserves_unit_and_does_not_pull_events_across_boundary() {
     );
     assert!(write(e.score()).unwrap().contains("unit=8"));
     assert!(e.apply(Command::AbsorbNext { group }).is_err());
+}
+
+#[test]
+fn entry_crosses_the_bar_and_replaces_the_rest_of_the_cut_note_with_silence() {
+    for (source, expected) in [
+        ("C4 D4 E4 | G4/2 A4 B4 |]", "C4 D4 E4 F4 ~ | F4 R A4 B4 |]"),
+        (
+            "C4 D4 E4 R | G4/2 A4 B4 |]",
+            "C4 D4 E4 F4 ~ | F4 R A4 B4 |]",
+        ),
+        ("C4 D4 E4 |]", "C4 D4 E4 F4 ~ | F4 R/2. |]"),
+    ] {
+        let mut e = editor(&format!("[nota time=4/4] {source}"));
+        let original = e.score().clone();
+        let after = events(&e)[2];
+        let result = e
+            .apply(Command::Insert {
+                at: Position {
+                    after: Some(after),
+                    overwrite: true,
+                    ..Default::default()
+                },
+                input: chord('F', 2),
+            })
+            .unwrap();
+        assert_eq!(
+            write(e.score()).unwrap(),
+            format!("[nota time=4/4] {expected}")
+        );
+        assert_eq!(result.selection.events, [events(&e)[4]]);
+        assert!(timing(e.score()).unwrap().issues.is_empty());
+        assert!(e.undo());
+        assert_eq!(e.score(), &original);
+        assert!(!e.can_undo());
+    }
+}
+
+#[test]
+fn writing_a_second_voice_completes_the_first_and_continues_both() {
+    let mut e = editor("[nota time=4/4] !voice(a){C5/2 |]} !voice(b){C4 D4 E4}");
+    let after = events(&e)[3];
+    e.apply(Command::Insert {
+        at: Position {
+            after: Some(after),
+            overwrite: true,
+            ..Default::default()
+        },
+        input: chord('F', 2),
+    })
+    .unwrap();
+    assert_eq!(
+        write(e.score()).unwrap(),
+        "[nota time=4/4] !voice(a){C5/2 R/2 | !barRest |]} !voice(b){C4 D4 E4 F4 ~ | F4 R/2.}"
+    );
+    assert!(timing(e.score()).unwrap().issues.is_empty());
 }

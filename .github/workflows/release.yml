@@ -1,0 +1,119 @@
+name: NotaKit
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event.created && !github.event.deleted
+    outputs:
+      packages: notakit-packages-${{ steps.build.outputs.id }}
+      commit: ${{ steps.build.outputs.commit }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify release tag points to main history
+        if: contains(github.ref_name, '-') == false
+        run: git merge-base --is-ancestor HEAD refs/remotes/origin/main
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Identify build
+        id: build
+        run: |
+          node --input-type=module >> "$GITHUB_OUTPUT" <<'JS'
+          import { buildId, packageVersion } from './scripts/version.ts'
+          console.log(`commit=${packageVersion.gitHead}`)
+          console.log(`id=${buildId}`)
+          console.log(`version=${packageVersion.version}`)
+          JS
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: rustup target add wasm32-unknown-unknown
+      - uses: actions/cache@v4
+        id: bindgen
+        with:
+          path: ~/.cargo/bin/wasm-bindgen
+          key: wasm-bindgen-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('nota-core/Cargo.lock') }}
+      - name: Install wasm-bindgen from Cargo.lock
+        if: steps.bindgen.outputs.cache-hit != 'true'
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/{getline; print $3; exit}' nota-core/Cargo.lock | tr -d '"')
+          cargo install wasm-bindgen-cli --version "=$version" --locked --bin wasm-bindgen
+      - run: cargo test --workspace --locked --manifest-path nota-core/Cargo.toml
+      - run: pnpm engine
+      - run: pnpm typecheck
+      - run: pnpm pack:core
+      - run: node --test tests/core.mjs
+      - run: pnpm pack:editor
+      - run: node --test tests/headless.mjs
+      - run: pnpm exec playwright install --with-deps chrome
+      - run: pnpm pack:vue
+      - run: node --test tests/vue.mjs
+      - run: pnpm pack:audio
+      - run: pnpm pack:audio-resources
+      - run: pnpm pack:polyphone
+      - run: pnpm test
+      - run: pnpm pack:formats
+      - run: node --test tests/formats.mjs
+      - name: Collect tested packages
+        env:
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          mkdir packages
+          for package in core editor vue audio audio-resources polyphone formats; do
+            file=".generated/notakit-$package-$VERSION.tgz"
+            tar -xOzf "$file" package/package.json | jq -e \
+              --arg name "@notakit/$package" --arg version "$VERSION" --arg commit "$(git rev-parse HEAD)" \
+              '.name == $name and .version == $version and .gitHead == $commit'
+            cp "$file" packages/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notakit-packages-${{ steps.build.outputs.id }}
+          path: packages/
+          if-no-files-found: error
+
+  release:
+    if: contains(github.ref_name, '-') == false
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ${{ needs.build.outputs.packages }}
+          path: packages
+      - name: Bundle packages and generate checksums
+        working-directory: packages
+        run: |
+          zip -0 "notakit-${GITHUB_REF_NAME#v}.zip" *.tgz
+          sha256sum *.tgz *.zip > SHA256SUMS
+      - name: Publish GitHub Release
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" > "$RUNNER_TEMP/commit.json"
+          jq -er --arg commit "$COMMIT" 'select(.sha == $commit) | .commit.message' \
+            "$RUNNER_TEMP/commit.json" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "NotaKit $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" *.tgz *.zip SHA256SUMS

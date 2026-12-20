@@ -31,7 +31,7 @@
 
 - [x] 记录实施时的 dev 提交，检查已合入的编辑器、SVG 和 Playground 改动。下文路径以审计基线为准，已完成的工作直接补验收证据。
 - [x] 对照 [NotaScore](score-model.md) 和 [NotaScript](music-syntax.md) 确认语义。复用 `tests/` 和 `nota-core/*/tests/` 中的用例，记录原有失败。若旧结果与契约冲突，单独说明预期变化。
-- [x] 固定完整 [K.265 谱例](../src/examples/mozart-k265.nota)、字体、纸张、排版模式和浏览器环境。记录两种谱面下的页数、系统起始小节、关键页截图、演奏顺序和总时长。另取小谱覆盖空小节、转调、跨谱表、连音组及反复。
+- [x] 固定完整 [K.265 谱例](https://github.com/NotaProjects/NotaKit/blob/v0.1.3/src/examples/mozart-k265.nota)、字体、纸张、排版模式和浏览器环境。记录两种谱面下的页数、系统起始小节、关键页截图、演奏顺序和总时长。另取小谱覆盖空小节、转调、跨谱表、连音组及反复。
 - [x] 记录大谱首次打开、连续选音、拖音预览的耗时及快照大小，保留相同环境和操作序列用于阶段四复测。
 
 ## 阶段一 · 统一音高与音乐上下文（P0）
@@ -176,7 +176,7 @@
 
 ### 完整 K.265 对照
 
-使用 [K.265 原谱](../src/examples/mozart-k265.nota)，SHA-256 前 16 位为 `13c43881f1bd85a8`。两轮均用项目字体、A4、谱内 1.6 mm 行距、默认自动排版和原有强制换行换页，Chrome 159.0.8154.110，视口 1100 × 1500。按 `layout` 的五线谱和简谱入口分别输出完整 SVG，取所有系统的起始小节序列及全部命中数据比较。通过 `printPages` 生成打印页面，Chrome 导出 A4 PDF 后用 `pdftoppm -r 88 -png` 逐页比较。
+使用 [K.265 原谱](https://github.com/NotaProjects/NotaKit/blob/v0.1.3/src/examples/mozart-k265.nota)，SHA-256 前 16 位为 `13c43881f1bd85a8`。两轮均用项目字体、A4、谱内 1.6 mm 行距、默认自动排版和原有强制换行换页，Chrome 159.0.8154.110，视口 1100 × 1500。按 `layout` 的五线谱和简谱入口分别输出完整 SVG，取所有系统的起始小节序列及全部命中数据比较。通过 `printPages` 生成打印页面，Chrome 导出 A4 PDF 后用 `pdftoppm -r 88 -png` 逐页比较。
 
 | 项目 | 五线谱 | 简谱 |
 | --- | --- | --- |
@@ -475,6 +475,6 @@ NotaCore 在内部按关联谱行计算，跨 WASM 时一次返回变化页的�
 
 - 在 `95b5c09` 打出 Core、Editor、Vue、Audio、Formats 五个本地 tgz，在独立工程安装，未配置源码别名。Node.js 完成结构化改谱、撤销重做、时间轴比对、内嵌字体 SVG 和 ABC 导入。无框架包通过 ES2022、NodeNext、无 DOM 的严格类型检查。
 - 在独立浏览器工程中，无框架入口在主线程和 Web Worker 都能按 G 大调第七级改音，得到 MIDI 66。两者各自加载同一份 WASM 资源，不加载字体。Vue 入口实际展示谱面、把 C4 改成 E4 并撤销。两个入口都未加载音频、音色或格式转换资源。
-- 另将三个应用和共享资源复制到干净的 Vite 工程，使用已安装的 Vue、Core、Audio、Formats 包，去掉仓库的 alias 和 TS paths。补齐官网 Core 导入、样式、录音依赖和采样署名后，构建与类型检查通过。参见 [Studio 独立使用](../studio/README.md#独立使用)。应用共享 `src/examples/`、`src/site.css` 和同源文件交接模块 `src/site/dropWindow.ts`。拆仓前需明确共享资源的归属、版本注入、同源交接和站点链接。
+- 另将三个应用和共享资源复制到干净的 Vite 工程，使用已安装的 Vue、Core、Audio、Formats 包，去掉仓库的 alias 和 TS paths。补齐官网 Core 导入、样式、录音依赖和采样署名后，构建与类型检查通过。参见 [Studio 独立使用](https://github.com/NotaProjects/NotaKit/blob/v0.1.3/studio/README.md#独立使用)。应用共享 `src/examples/`、`src/site.css` 和同源文件交接模块 `src/site/dropWindow.ts`。拆仓前需明确共享资源的归属、版本注入、同源交接和站点链接。
 - Formats 保留同步、无 WASM 的运行方式，开发时从 `nota-score` 生成静态表。运行 `pnpm generate:theory` 并检查 `git diff --exit-code -- formats/core/tables.ts` 可复核生成结果。外部文件的单位换算、舍入和损失提示留在转换器。
 - [Editor](editor.md) 当前为本地私有包。Vue 与 Editor 共用源码中的会话及命令，各自构建，不要求使用 Vue 的项目另装 Editor。继续使用单仓和现有版本策略，没有拆成多个 workspace 包，也没有将 Editor 加入标签发布清单。
